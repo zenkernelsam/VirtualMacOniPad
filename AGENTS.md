@@ -19,7 +19,7 @@
 
 - 11/14用户正常iCloud2FA后已实证OctagonReady/CKKS23ready；旧“Untrusted”是此前未验证时点，不能继续当当前失败。AppStore密码到akd/AuthKit返回0，后续Storetype2slot-1 ADI -45061/AMS307；重点是独立Storeprofile，不能继续密码补位或填keybag。
 - 后续native Store provider+AMSStoreCompat+GuestTools进度与媒体按钮源码已完成待最终包，机制与群友独立持久化/failclosed一致；真实SDK9HTTPS200/28适配fixture都不替代系统3媒体UI登录。新证据.diag/20261220-provider/，工作日志/AMS审计追加。
-- 281保留已交付回滚；新包不要混入.previous备份/私人profile，也不要写进VMGPU或外部群友目录。真实运行期需要新accountsd映射与正常UI验收，不做自签私权限冒充原生客户端，不把diagnostic误称完整成功。
+- 最新已交付完整包285功能源5cca6900d5，GuestTools285-038ae90ca66a43d1，已复制iPad指定File Provider但未安装；281保留回滚。285的SDK/协议验收不等于3媒体正常UI已登录。新包不要混入.previous备份/私人profile，也不要写进VMGPU或外部群友目录。真实运行期需要新accountsd映射与正常UI验收，不做自签私权限冒充原生客户端，不把diagnostic误称完整成功。
 
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 

@@ -1086,3 +1086,12 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 真实源码28项协议fixture+ASan/UBSan通过；初6失败（requestform、GUID、ID截断、无timeout、concurrentinstall等）已修。客户端C协议与provider一致，cap8/120s、旧状态failclosed与freshinode。新库仍须真实accountsd加载/正常UI媒体登录验收；Apple原生accountsd有libraryvalidation，当前旧进程无新库不构成新spawn已验，不假称已通。
 - GuestTools准备spinner/busy/最长110/200秒提示、ADI/媒体身份/库加载分开；命令后台有界提前drain，immutablepolicy串行publish与ACK顺序，准确客机uid/path/starttime刷新，Store准备不重启akd或改iCloudidentity。新增10key覆盖37语言372key。仅fixtureprintf真实执行，其余所有kill/mock/defaults隔离，未动当前用户账户。
 - 最新完整build/签名/包归属/文件交付收据随后追加；不主动安装/重启iPad或VM，不注入正在运行的进程。用户原授权无人值守完成必要源码与可交付包，但系统媒体账号正常UI/2FA仍必须真实验收。
+
+
+### 2026-12-20 build285完整交付
+
+- 功能源5cca6900d5，version2:1.2.3+285.5cca6900d5，完整包VirtualMac_1.2.3_5cca6900d5.deb，22,652,088 bytes，SHA2568ba79389bef211ed5faa4c88d6529d1684289f24196a66707b4e100913bd86bd，GuestTools285-038ae90ca66a43d1。
+- 新App/GuestTools/provider/AMS库从源码重编，VMM/install/network等逐字未改依赖CoW复用（101,602,933 bytes；59源/71MachO核对），不冒充重建旧Apple组件。93platform/min14.5、91trustcache CDHash、8strict签名、57guest文件无个人身份/token/state及全stage无previous/backup通过；正式旧包归属测试0冲突，14.5完整ABI缺DSC明确跳过。
+- 复制本repo release、飞牛本地和用户指定iPad内部File Provider目录，iPad实际地址恢复192.168.64.1:22，旧192.168.68.66不可达；严格knownhost验证不改SSH身份。上传独立temporary后验size/hash、目录owner501/mode0644、rename正式文件，无覆盖旧281。NAS远端同步未确认。
+- 本轮群友备份210项SHA再次全匹配，外部目录只读。机制对齐独立ADI/真实初始化/持久化/failclosed；Store是本项目针对新日志增加，不编造群友已验3媒体成功。
+- 未安装新包、未重启VM/iPad或注入运行中进程、未写用户正式身份/AccountsDB/keychain。真实系统accountsd映射/媒体UI账号/DRM播放仍待285首启验证；当前281保留回滚。完整receipt在.diag/20261220-account-build/final-verification-receipt.json。

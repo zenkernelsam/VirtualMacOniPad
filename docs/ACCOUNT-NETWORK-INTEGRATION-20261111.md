@@ -122,3 +122,14 @@ build278 在已有 `com.vm.sepbridge 0.9.1` 时发生 dpkg 文件归属冲突，
 未提交的后续代码在12/20恢复并补完：单独Storeprofile/macOS账户协议、S/J/F/C传输、真实Applechallenge/finish、原生AMS请求与错误语义适配；Store和GS身份分目录，GS文件逐字不变。9个真实HTTPS200与28个实际适配fixture分别验证真实SDK加密交换和原生API边界，它们不是系统App Store/Music/TV登录证明。
 
 GuestTools新增准备进度及单独媒体身份按钮。只有准备成功/独立server运行/库与安全策略完整才注入相应profile；媒体初始化不影响已恢复iCloud。新包保留281回滚，不用旧已映射进程/旧日志宣称新库已加载；实际accountsd库加载、媒体UI与DRM/播放另验。所有现用户身份、keychain、Accounts DB均不打包，也没有本轮主动登录/注入/重启。
+
+
+### build285最终包与使用
+
+`VirtualMac_1.2.3_5cca6900d5.deb`，version `2:1.2.3+285.5cca6900d5`，**22,652,088 bytes**，SHA256 `8ba79389bef211ed5faa4c88d6529d1684289f24196a66707b4e100913bd86bd`。预期 GuestTools `285-038ae90ca66a43d1`。已复制正式release、飞牛本地与iPad指定File Provider目录；两端SHA一致，未安装。最后文档提交不改变包的功能来源。
+
+正常关闭VM后安装，启动确认App285和上述GuestTools标记。保留独立iCloud profile与已有身份；Guest Tools的“Prepare Media Identity”单独准备Store身份，成功后在正常App Store/Music/TV窗口分别登录。媒体准备最长200秒，加载界面有进度，失败保留身份与错误；它不等于自动登录，未知/错误状态不启用媒体adapter。
+
+新原生accountsd必须实际映射AMS库、type2请求与真实finish返回匹配，才能判断这层修复在系统中执行。当前测试包括真实SDK官方9HTTPS200和28个实际适配协议fixture，两种证据各有范围，不能替代正常UI/2FA/媒体内容访问。若新包首次登录仍失败，按时间窗取accountsd/AMS/AK错误而不是全局补密码或写active标记。281包与用户身份均保留回滚，不自动重置账户信任。
+
+最终93个平台版本、91trustcache、8严格签名、57guest文件及旧包0归属冲突通过；完整14.5 ABI因缺DSC未验，NAS远端同步未验。

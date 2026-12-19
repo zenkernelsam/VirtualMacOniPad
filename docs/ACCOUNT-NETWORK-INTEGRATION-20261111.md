@@ -113,3 +113,12 @@ build278 在已有 `com.vm.sepbridge 0.9.1` 时发生 dpkg 文件归属冲突，
 ### build281安装冲突修正版
 
 功能源52e9eba317，deb `VirtualMac_1.2.3_52e9eba317.deb`，22,490,272 bytes，SHA256 `e6c9ad8d3357bff7f85402a4a712f671b8ebfe2703f948ce1864d9a1fc2a6134`。预期GuestTools `281-bba6cd928743ae40`。新包与真实旧包非目录归属交集为0；平台/签名/trustcache/私人状态排除复验通过。已复制正式release/飞牛本地/iPad指定File Provider目录，尚未安装；不要继续尝试有冲突的278。
+
+
+## 2026-12-20 后续修复与群友方案对齐
+
+群友的已证明机制是VM独立ADI、真实AppleHTTPS初始化、重装/重启身份保留、不完整身份停止、不回退iPadMID。本项目保持这些语义与原vm-state-a兼容数据格式，使用原生provider去除Python与未公开路由依赖；并增加UUID+uid绑定保护克隆身份复用。11/14用户实际iCloud正常2FA后OctagonReady、23CKKSready已经达到相同结果；没有群友3种系统媒体全部登录证据。
+
+未提交的后续代码在12/20恢复并补完：单独Storeprofile/macOS账户协议、S/J/F/C传输、真实Applechallenge/finish、原生AMS请求与错误语义适配；Store和GS身份分目录，GS文件逐字不变。9个真实HTTPS200与28个实际适配fixture分别验证真实SDK加密交换和原生API边界，它们不是系统App Store/Music/TV登录证明。
+
+GuestTools新增准备进度及单独媒体身份按钮。只有准备成功/独立server运行/库与安全策略完整才注入相应profile；媒体初始化不影响已恢复iCloud。新包保留281回滚，不用旧已映射进程/旧日志宣称新库已加载；实际accountsd库加载、媒体UI与DRM/播放另验。所有现用户身份、keychain、Accounts DB均不打包，也没有本轮主动登录/注入/重启。

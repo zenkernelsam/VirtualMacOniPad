@@ -715,7 +715,7 @@ static void VZGuestToolsInstallPayload(uint64_t generation,
              "test -f /Library/VirtualMac/install-guest-payload.sh && "
              "test -f /Library/VirtualMac/apply-sep-bridge.sh && "
              "/usr/bin/codesign --verify --strict '/Library/VirtualMac/Virtual Mac Guest Tools.app' && "
-             "for code in OpenGLPVGCompat.dylib AppleAccountSignInCompat.dylib SEPBridgeCompat.dylib independent-identity-provider; do "
+             "for code in OpenGLPVGCompat.dylib AppleAccountSignInCompat.dylib SEPBridgeCompat.dylib AMSStoreCompat.dylib independent-identity-provider; do "
              "/usr/bin/codesign --verify --strict \"/Library/VirtualMac/$code\" || exit 1; done",
             build];
         VZGuestToolsRun(@"/bin/sh", @[@"-c", check],

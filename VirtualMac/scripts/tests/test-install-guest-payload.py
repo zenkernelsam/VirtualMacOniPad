@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 INSTALLER = Path(__file__).resolve().parents[2] / "vz/guest/install-guest-payload.sh"
-LIBRARIES = ("OpenGLPVGCompat.dylib", "AppleAccountSignInCompat.dylib", "SEPBridgeCompat.dylib")
+LIBRARIES = ("OpenGLPVGCompat.dylib", "AppleAccountSignInCompat.dylib", "SEPBridgeCompat.dylib", "AMSStoreCompat.dylib")
 
 
 def run(command, **kwargs):

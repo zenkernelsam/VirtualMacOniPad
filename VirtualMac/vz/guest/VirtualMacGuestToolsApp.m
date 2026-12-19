@@ -1,6 +1,82 @@
 #import <AppKit/AppKit.h>
 #import <dlfcn.h>
 #import <signal.h>
+#import <sys/sysctl.h>
+#import <sys/stat.h>
+#import <libproc.h>
+
+typedef struct { pid_t pid; struct timeval started; } VMGuestAkdSnapshot;
+static NSString * const VMGuestAkdPath =
+    @"/System/Library/PrivateFrameworks/AuthKit.framework/Versions/A/Support/akd";
+
+static BOOL VMGuestAkdMatches(struct kinfo_proc *process, VMGuestAkdSnapshot *snapshot)
+{
+    if (process->kp_eproc.e_ucred.cr_uid != getuid() ||
+        strcmp(process->kp_proc.p_comm, "akd")) return NO;
+    char path[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    if (proc_pidpath(process->kp_proc.p_pid, path, sizeof(path)) <= 0 ||
+        strcmp(path, VMGuestAkdPath.fileSystemRepresentation)) return NO;
+    snapshot->pid = process->kp_proc.p_pid;
+    snapshot->started = process->kp_proc.p_starttime;
+    return snapshot->pid > 1;
+}
+
+static VMGuestAkdSnapshot VMCurrentGuestAkd(void)
+{
+    VMGuestAkdSnapshot result = {.pid = -1};
+    int vm = 0; size_t vmSize = sizeof(vm);
+    if (sysctlbyname("kern.hv_vmm_present", &vm, &vmSize, NULL, 0) || vm != 1)
+        return result;
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0}; size_t size = 0;
+    if (sysctl(mib, 4, NULL, &size, NULL, 0) || !size) return result;
+    struct kinfo_proc *processes = malloc(size);
+    if (!processes) return result;
+    if (!sysctl(mib, 4, processes, &size, NULL, 0))
+        for (size_t i = 0; i < size / sizeof(*processes); i++)
+            if (VMGuestAkdMatches(&processes[i], &result)) break;
+    free(processes); return result;
+}
+
+static BOOL VMGuestAkdUnchanged(VMGuestAkdSnapshot original)
+{
+    struct kinfo_proc process = {0}; size_t size = sizeof(process);
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, original.pid};
+    VMGuestAkdSnapshot now = {.pid = -1};
+    return original.pid > 1 && !sysctl(mib, 4, &process, &size, NULL, 0) &&
+        size == sizeof(process) && VMGuestAkdMatches(&process, &now) &&
+        now.pid == original.pid && now.started.tv_sec == original.started.tv_sec &&
+        now.started.tv_usec == original.started.tv_usec;
+}
+
+static BOOL VMGuestBridgeMapped(NSString *mapping, pid_t pid)
+{
+    if (pid <= 1 || !mapping.length) return NO;
+    NSString *pidHeader = [NSString stringWithFormat:@"[%d]", pid];
+    return [mapping containsString:pidHeader] &&
+        [mapping containsString:@"/Library/VirtualMac/SEPBridgeCompat.dylib"];
+}
+
+static BOOL VMRefreshGuestAkdSnapshot(VMGuestAkdSnapshot original)
+{
+    if (!VMGuestAkdUnchanged(original)) return NO;
+    if (kill(original.pid, SIGTERM)) return NO;
+    NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + 2.0;
+    while (VMGuestAkdUnchanged(original) &&
+        NSProcessInfo.processInfo.systemUptime < deadline)
+        [NSThread sleepForTimeInterval:0.05];
+    return !VMGuestAkdUnchanged(original) || kill(original.pid, SIGKILL) == 0;
+}
+static BOOL VMStoreIdentityReady(NSDictionary *status)
+{
+    id value = status[@"storeReady"];
+    return [value isKindOfClass:NSNumber.class] && [value boolValue];
+}
+
+static BOOL VMStoreAdapterEnabled(BOOL requested, BOOL providerReady,
+                                  NSDictionary *status, BOOL security, BOOL libraryExists)
+{
+    return requested && providerReady && VMStoreIdentityReady(status) && security && libraryExists;
+}
 #import "SEPBridgeNetwork.h"
 
 static NSString * const VMOpenGLKey = @"OpenGLAcceleration";
@@ -36,8 +112,30 @@ static NSString *VML(NSString *key)
 @property(nonatomic, copy) NSString *identityPort;
 @property(nonatomic) BOOL identityStarting;
 @property(nonatomic) BOOL identityPreparing;
+@property(nonatomic) BOOL storePreparing;
 @property(nonatomic, copy) NSString *hostRelayToken;
 @property(nonatomic, copy) NSString *hostRelayAddress;
+@property(nonatomic, retain) NSMenuItem *identityMenuItem;
+@property(nonatomic, retain) NSMenuItem *identityStatusItem;
+@property(nonatomic, retain) NSMenuItem *bridgeStatusItem;
+@property(nonatomic, retain) NSMenuItem *storeMenuItem;
+@property(nonatomic, retain) NSMenuItem *storeStatusItem;
+@property(nonatomic, retain) NSTimer *identityStatusTimer;
+@property(nonatomic, retain) NSDictionary *identityStatus;
+@property(nonatomic) BOOL statusChecking;
+@property(nonatomic) BOOL bridgeLoaded;
+@property(nonatomic) BOOL policyRefreshing;
+@property(nonatomic) BOOL policyRefreshPending;
+@property(nonatomic) BOOL akdRefreshPending;
+@property(nonatomic) BOOL securityPolicyAvailable;
+@property(nonatomic) BOOL securityPolicyChecked;
+@property(nonatomic, retain) NSAlert *identityProgressAlert;
+@property(nonatomic, retain) NSMutableDictionary *publishedEnvironment;
+@property(nonatomic) BOOL akdRefreshing;
+@property(nonatomic) BOOL akdRefreshAgain;
+@property(nonatomic) NSUInteger identityGeneration;
+@property(nonatomic, retain) NSDictionary *environmentSnapshot;
+@property(nonatomic) BOOL environmentPolicyAvailable;
 @end
 
 @implementation VMGuestToolsDelegate
@@ -115,17 +213,50 @@ static NSString *VML(NSString *key)
     task.standardError = pipe;
     @try {
         [task launch];
-        [task waitUntilExit];
-        NSData *data = [pipe.fileHandleForReading readDataToEndOfFile];
-        return [[[NSString alloc] initWithData:data
+        NSMutableDictionary *resultBox = [NSMutableDictionary dictionary];
+        dispatch_semaphore_t drained = dispatch_semaphore_create(0);
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            @autoreleasepool {
+                NSData *data = [pipe.fileHandleForReading readDataToEndOfFile];
+                @synchronized(resultBox) { if (data) resultBox[@"data"] = data; }
+                dispatch_semaphore_signal(drained);
+            }
+        });
+        NSTimeInterval limit = [arguments containsObject:@"--prepare-store"] ? 205.0 :
+            [arguments containsObject:@"--prepare"] ? 115.0 : 5.0;
+        NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + limit;
+        while (task.running && NSProcessInfo.processInfo.systemUptime < deadline)
+            [NSThread sleepForTimeInterval:0.025];
+        if (task.running) [task terminate];
+        NSTimeInterval cleanup = NSProcessInfo.processInfo.systemUptime + 0.5;
+        while (task.running && NSProcessInfo.processInfo.systemUptime < cleanup)
+            [NSThread sleepForTimeInterval:0.025];
+        if (task.running) kill(task.processIdentifier, SIGKILL); // only our own tool child
+        if (dispatch_semaphore_wait(drained,
+            dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC))) return @"";
+        NSData *data = resultBox[@"data"];
+        NSString *result = [[[NSString alloc] initWithData:data
             encoding:NSUTF8StringEncoding] autorelease] ?: @"";
+#if !OS_OBJECT_USE_OBJC
+        dispatch_release(drained);
+#endif
+        return result;
     } @catch (__unused NSException *exception) { return @""; }
 }
 
 - (void)setEnvironmentVariable:(NSString *)name value:(NSString *)value
 {
+    if (!self.publishedEnvironment)
+        self.publishedEnvironment = [NSMutableDictionary dictionary];
+    id requested = value ?: (id)NSNull.null;
+    if ([self.publishedEnvironment[name] isEqual:requested]) return;
     [self outputForExecutable:@"/bin/launchctl"
         arguments:value ? @[@"setenv", name, value] : @[@"unsetenv", name]];
+    NSString *actual = [[self outputForExecutable:@"/bin/launchctl"
+        arguments:@[@"getenv", name]] stringByTrimmingCharactersInSet:
+            NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (value ? [actual isEqualToString:value] : !actual.length)
+        self.publishedEnvironment[name] = requested;
 }
 
 - (NSString *)dockIconCacheDirectory
@@ -303,11 +434,15 @@ static NSString *VML(NSString *key)
     // leaving its signed persistent LocalPolicy untouched. Modern csrutil
     // reports that persistent startup policy, so query the enforcement ABI
     // used by dyld and the kernel instead.
+    return self.securityPolicyAvailable;
+}
+
+- (BOOL)querySecurityPolicy
+{
     int (*csr_check_fn)(uint32_t) = dlsym(RTLD_DEFAULT, "csr_check");
-    BOOL unrestrictedFilesystem = csr_check_fn && csr_check_fn(1U << 1) == 0;
     NSString *bootArguments = [self outputForExecutable:@"/usr/sbin/nvram"
                                       arguments:@[@"boot-args"]];
-    return unrestrictedFilesystem &&
+    return csr_check_fn && csr_check_fn(1U << 1) == 0 &&
         [bootArguments containsString:@"-arm64e_preview_abi"];
 }
 
@@ -349,34 +484,96 @@ static NSString *VML(NSString *key)
 
 - (void)applyOpenGL
 {
-    BOOL requested = [self preferenceForKey:VMOpenGLKey defaultValue:YES] &&
-        [self guestSupportsOpenGL] && [self hostAllowsOpenGL];
-    BOOL enabled = requested && [self securityPolicySupportsOpenGL] &&
+    if ([NSThread isMainThread]) {
+        if (self.policyRefreshing) { self.policyRefreshPending = YES; return; }
+        self.environmentSnapshot = @{
+            @"openGL": @([self preferenceForKey:VMOpenGLKey defaultValue:YES] &&
+                [self guestSupportsOpenGL] && [self hostAllowsOpenGL]),
+            @"account": @([self preferenceForKey:VMAccountSignInKey defaultValue:NO]),
+            @"identity": @(self.hostRelayToken.length == 64 && self.hostRelayAddress.length &&
+                self.identityServer.running && self.identityPort.length &&
+                [self preferenceForKey:VMSEPBridgeKey defaultValue:NO]),
+            @"store": @(VMStoreIdentityReady(self.identityStatus)),
+            @"storeRequested": @([self preferenceForKey:VMSEPBridgeKey defaultValue:NO]),
+            @"providerReady": @(self.identityServer.running && self.identityPort.length &&
+                self.identityToken.length == 64),
+            @"port": self.identityPort ?: @"", @"token": self.identityToken ?: @"",
+            @"relayToken": self.hostRelayToken ?: @"", @"relayAddress": self.hostRelayAddress ?: @""};
+        self.environmentPolicyAvailable = self.securityPolicyAvailable;
+        self.policyRefreshing = YES;
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            @autoreleasepool {
+                if (!self.securityPolicyChecked) {
+                    self.environmentPolicyAvailable = [self querySecurityPolicy];
+                    self.securityPolicyAvailable = self.environmentPolicyAvailable;
+                    self.securityPolicyChecked = YES;
+                }
+                [self applyOpenGL];
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.policyRefreshing = NO;
+                if (self.policyRefreshPending) {
+                    self.policyRefreshPending = NO; [self applyOpenGL];
+                } else {
+                    [self publishReady];
+                    if (self.akdRefreshPending) {
+                        self.akdRefreshPending = NO; [self refreshGuestAkd];
+                    }
+                }
+            });
+        });
+        return;
+    }
+    NSDictionary *snapshot = self.environmentSnapshot;
+    BOOL requested = [snapshot[@"openGL"] boolValue];
+    BOOL enabled = requested && self.environmentPolicyAvailable &&
         [NSFileManager.defaultManager fileExistsAtPath:[VMLibrary
             stringByAppendingPathComponent:@"OpenGLPVGCompat.dylib"]];
     NSMutableArray *libraries = [NSMutableArray array];
     if (enabled)
         [libraries addObject:[VMLibrary
             stringByAppendingPathComponent:@"OpenGLPVGCompat.dylib"]];
-    if ([self accountSignInAdapterAvailable])
+    BOOL identity = [snapshot[@"identity"] boolValue] &&
+        self.environmentPolicyAvailable && [NSFileManager.defaultManager
+            fileExistsAtPath:[VMLibrary stringByAppendingPathComponent:@"SEPBridgeCompat.dylib"]];
+    if (([snapshot[@"account"] boolValue] || identity) &&
+        self.environmentPolicyAvailable && [NSFileManager.defaultManager
+            fileExistsAtPath:[VMLibrary stringByAppendingPathComponent:@"AppleAccountSignInCompat.dylib"]])
         [libraries addObject:[VMLibrary
             stringByAppendingPathComponent:@"AppleAccountSignInCompat.dylib"]];
-    if ([self sepIdentityBridgeAvailable])
+    if (identity)
         [libraries addObject:[VMLibrary
             stringByAppendingPathComponent:@"SEPBridgeCompat.dylib"]];
+    BOOL store = VMStoreAdapterEnabled([snapshot[@"storeRequested"] boolValue],
+        [snapshot[@"providerReady"] boolValue], @{@"storeReady": snapshot[@"store"] ?: @NO},
+        self.environmentPolicyAvailable, [NSFileManager.defaultManager fileExistsAtPath:
+            [VMLibrary stringByAppendingPathComponent:@"AMSStoreCompat.dylib"]]);
+    if (store) [libraries addObject:[VMLibrary stringByAppendingPathComponent:@"AMSStoreCompat.dylib"]];
+    if (!store) [self setEnvironmentVariable:@"VM_STORE_IDENTITY" value:nil];
     // This changes only the requested Aqua environment variable and leaves
     // unrelated values intact.
-    [self setEnvironmentVariable:@"DYLD_INSERT_LIBRARIES"
-        value:libraries.count
-            ? [libraries componentsJoinedByString:@":"] : nil];
-    BOOL identity = [self sepIdentityBridgeAvailable];
-    [self setEnvironmentVariable:@"VM_SEP_BRIDGE" value:identity ? @"1" : nil];
+    // Publish dependencies before activation. When disabling, remove the
+    // loader/enable values first, before clearing any token or port.
+    if (!identity) {
+        if (!store) [self setEnvironmentVariable:@"DYLD_INSERT_LIBRARIES"
+            value:libraries.count ? [libraries componentsJoinedByString:@":"] : nil];
+        [self setEnvironmentVariable:@"VM_SEP_BRIDGE" value:nil];
+        [self setEnvironmentVariable:@"VM_INDEPENDENT_IDENTITY" value:nil];
+    }
+    [self setEnvironmentVariable:@"VM_INDEPENDENT_IDENTITY_PORT" value:identity || store ? snapshot[@"port"] : nil];
+    [self setEnvironmentVariable:@"VM_INDEPENDENT_IDENTITY_TOKEN" value:identity || store ? snapshot[@"token"] : nil];
+    [self setEnvironmentVariable:@"VM_SEP_REMOTE_TOKEN" value:identity ? snapshot[@"relayToken"] : nil];
+    [self setEnvironmentVariable:@"VM_SEP_HOST" value:identity ? snapshot[@"relayAddress"] : nil];
     [self setEnvironmentVariable:@"VM_SEP_FAKE_NONVM" value:identity ? @"1" : nil];
-    [self setEnvironmentVariable:@"VM_INDEPENDENT_IDENTITY" value:identity ? @"1" : nil];
-    [self setEnvironmentVariable:@"VM_INDEPENDENT_IDENTITY_PORT" value:identity ? self.identityPort : nil];
-    [self setEnvironmentVariable:@"VM_INDEPENDENT_IDENTITY_TOKEN" value:identity ? self.identityToken : nil];
-    [self setEnvironmentVariable:@"VM_SEP_REMOTE_TOKEN" value:identity ? self.hostRelayToken : nil];
-    [self setEnvironmentVariable:@"VM_SEP_HOST" value:identity ? self.hostRelayAddress : nil];
+    if (store) [self setEnvironmentVariable:@"VM_STORE_IDENTITY" value:@"1"];
+    if (identity || store) {
+        if (identity) {
+            [self setEnvironmentVariable:@"VM_INDEPENDENT_IDENTITY" value:@"1"];
+            [self setEnvironmentVariable:@"VM_SEP_BRIDGE" value:@"1"];
+        }
+        [self setEnvironmentVariable:@"DYLD_INSERT_LIBRARIES"
+            value:[libraries componentsJoinedByString:@":"]];
+    }
     // loginwindow can restore applications before an ordinary LaunchAgent is
     // scheduled, so those processes cannot inherit a value published by this
     // menu extra. While acceleration is enabled, turn off saved-application
@@ -397,14 +594,72 @@ static NSString *VML(NSString *key)
     return [result isKindOfClass:NSDictionary.class] ? result : @{};
 }
 
+- (void)refreshGuestAkd
+{
+    if (self.akdRefreshing) { self.akdRefreshAgain = YES; return; }
+    self.akdRefreshing = YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @autoreleasepool {
+            VMGuestAkdSnapshot original = VMCurrentGuestAkd();
+            (void)VMRefreshGuestAkdSnapshot(original);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.akdRefreshing = NO;
+                if (self.akdRefreshAgain) {
+                    self.akdRefreshAgain = NO; [self refreshGuestAkd];
+                } else [self refreshIdentityStatus];
+            });
+        }
+    });
+}
+
+- (void)refreshIdentityStatus
+{
+    if (self.statusChecking || self.identityPreparing || self.storePreparing) return;
+    self.statusChecking = YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @autoreleasepool {
+            NSDictionary *status = [[self independentIdentityStatus] retain];
+            BOOL policy = [self querySecurityPolicy];
+            VMGuestAkdSnapshot akd = VMCurrentGuestAkd();
+            NSString *mapping = akd.pid > 1 ? [self outputForExecutable:@"/usr/bin/vmmap"
+                arguments:@[@"-w", [NSString stringWithFormat:@"%d", akd.pid]]] : @"";
+            BOOL mapped = VMGuestAkdUnchanged(akd) && VMGuestBridgeMapped(mapping, akd.pid);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.identityStatus = status; [status release];
+                self.bridgeLoaded = mapped;
+                self.securityPolicyAvailable = policy;
+                self.securityPolicyChecked = YES;
+                self.statusChecking = NO;
+                [self applyOpenGL]; [self startIndependentIdentity]; [self updateMenu];
+            });
+        }
+    });
+}
+
+- (void)identityStatusTick:(NSTimer *)timer
+{
+    (void)timer; [self refreshIdentityStatus];
+}
+
+- (void)stopIdentityTask:(NSTask *)task
+{
+    if (!task.running) return;
+    [task terminate];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC),
+        dispatch_get_main_queue(), ^{
+            if (task.running) kill(task.processIdentifier, SIGKILL); // own provider only
+        });
+}
+
 - (void)startIndependentIdentity
 {
     if (self.identityStarting || self.identityPreparing || self.identityServer.running ||
         ![self preferenceForKey:VMSEPBridgeKey defaultValue:NO] ||
         NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 15 ||
         ![self securityPolicySupportsOpenGL] ||
-        ![[self independentIdentityStatus][@"ready"] boolValue]) return;
+        ![self.identityStatus[@"ready"] boolValue]) return;
     self.identityStarting = YES;
+    NSUInteger generation = ++self.identityGeneration;
     unsigned char random[32]; arc4random_buf(random, sizeof(random));
     NSMutableString *token = [NSMutableString string];
     for (unsigned i = 0; i < sizeof(random); i++) [token appendFormat:@"%02x", random[i]];
@@ -425,23 +680,35 @@ static NSString *VML(NSString *key)
     @catch (__unused NSException *exception) { self.identityStarting = NO; self.identityServer = nil; return; }
     // A missing startup line must not hang the menu extra indefinitely.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5LL * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        if (self.identityStarting && self.identityServer == task && task.running) [task terminate];
+        if (self.identityStarting && self.identityServer == task && task.running)
+            [self stopIdentityTask:task];
     });
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_BACKGROUND, 0), ^{
-        NSData *line = [pipe.fileHandleForReading availableData];
+        NSMutableData *line = [NSMutableData data];
+        while (line.length < 16) {
+            NSData *byte = [pipe.fileHandleForReading readDataOfLength:1];
+            if (!byte.length || ((const uint8_t *)byte.bytes)[0] == '\n') break;
+            [line appendData:byte];
+        }
         NSString *text = [[[NSString alloc] initWithData:line encoding:NSUTF8StringEncoding] autorelease];
         NSString *port = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         BOOL valid = port.length && port.length <= 5 &&
             [port rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet].location == NSNotFound &&
             port.integerValue >= 1024 && port.integerValue <= 65535;
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (generation != self.identityGeneration || self.identityServer != task) {
+                [self stopIdentityTask:task]; return;
+            }
             self.identityStarting = NO;
-            if (!valid || !task.running) { self.identityServer = nil; self.identityPort = nil; [self applyOpenGL]; return; }
+            if (!valid || !task.running) {
+                [self stopIdentityTask:task];
+                self.identityServer = nil; self.identityPort = nil; [self applyOpenGL]; return;
+            }
             self.identityPort = port;
+            self.akdRefreshPending = YES;
             [self applyOpenGL];
             // Guest akd must inherit the new user environment. This occurs once
             // at provider startup, never on every menu opening/request.
-            [self outputForExecutable:@"/usr/bin/killall" arguments:@[@"akd"]];
         });
     });
 }
@@ -449,9 +716,13 @@ static NSString *VML(NSString *key)
 - (void)showAppleServices:(NSMenuItem *)sender
 {
     (void)sender;
+    if (self.identityPreparing || self.identityStarting || self.storePreparing) {
+        [self.identityProgressAlert.window makeKeyAndOrderFront:nil]; return;
+    }
+    [self refreshIdentityStatus];
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
     alert.messageText = VML(@"Apple Services Identity");
-    alert.informativeText = [[self independentIdentityStatus][@"ready"] boolValue]
+    alert.informativeText = [self.identityStatus[@"ready"] boolValue]
         ? VML(@"Independent identity is ready. iCloud and media sign-in still require verification in their apps.")
         : VML(@"Prepare a separate identity for this Virtual Mac before signing in. Existing account data is preserved.");
     if (!self.hostRelayToken.length)
@@ -462,15 +733,31 @@ static NSString *VML(NSString *key)
     [alert addButtonWithTitle:VML(@"Cancel")];
     NSModalResponse choice = [alert runModal];
     if (choice == NSAlertSecondButtonReturn) {
+        NSAlert *waiting = [[[NSAlert alloc] init] autorelease];
+        waiting.messageText = VML(@"Apple Services Identity");
+        waiting.informativeText = VML(@"Identity preparation and Apple sign-in are separate. Apple Account may keep loading while it contacts Apple; wait for the system page to confirm sign-in. Media services must be checked in each app.");
+        [waiting addButtonWithTitle:VML(@"OK")]; [waiting runModal];
         [NSWorkspace.sharedWorkspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings"]];
     } else if (choice == NSAlertThirdButtonReturn) {
+        self.identityGeneration++;
         [self.preferences setBool:NO forKey:VMSEPBridgeKey];
-        if (self.identityServer.running) [self.identityServer terminate];
+        [self stopIdentityTask:self.identityServer];
         self.identityServer = nil; self.identityPort = nil; self.identityToken = nil;
+        self.akdRefreshPending = YES;
         [self applyOpenGL];
-        [self outputForExecutable:@"/usr/bin/killall" arguments:@[@"akd"]];
     } else if (choice == NSAlertFirstButtonReturn && !self.identityPreparing) {
         self.identityPreparing = YES;
+        [self updateMenu];
+        NSAlert *progress = [[[NSAlert alloc] init] autorelease];
+        progress.messageText = VML(@"Preparing independent identity…");
+        progress.informativeText = VML(@"Preparation can take up to 110 seconds. Keep Guest Tools open; your existing account data is preserved.");
+        NSProgressIndicator *spinner = [[[NSProgressIndicator alloc]
+            initWithFrame:NSMakeRect(0, 0, 280, 24)] autorelease];
+        spinner.style = NSProgressIndicatorStyleSpinning;
+        spinner.indeterminate = YES; [spinner startAnimation:nil];
+        progress.accessoryView = spinner;
+        self.identityProgressAlert = progress;
+        [progress.window makeKeyAndOrderFront:nil];
         // Initial HTTPS provisioning has its own 110s budget. Auth requests
         // subsequently use existing state only, avoiding the old 15s race.
         dispatch_async(dispatch_get_global_queue(QOS_CLASS_BACKGROUND, 0), ^{
@@ -479,7 +766,14 @@ static NSString *VML(NSString *key)
             BOOL ready = [[self independentIdentityStatus][@"ready"] boolValue];
             dispatch_async(dispatch_get_main_queue(), ^{
                 self.identityPreparing = NO;
+                [self.identityProgressAlert.window orderOut:nil];
+                self.identityProgressAlert = nil;
+                NSMutableDictionary *status = [self.identityStatus mutableCopy];
+                if (!status) status = [NSMutableDictionary new];
+                status[@"ready"] = @(ready);
+                self.identityStatus = status; [status release];
                 if (ready) { [self.preferences setBool:YES forKey:VMSEPBridgeKey]; [self startIndependentIdentity]; }
+                [self updateMenu];
                 NSAlert *result = [[[NSAlert alloc] init] autorelease];
                 result.messageText = VML(@"Apple Services Identity");
                 result.informativeText = ready
@@ -489,6 +783,49 @@ static NSString *VML(NSString *key)
             });
         });
     }
+}
+
+- (void)showMediaIdentity:(NSMenuItem *)sender
+{
+    (void)sender;
+    if (self.identityPreparing || self.identityStarting || self.storePreparing) {
+        [self.identityProgressAlert.window makeKeyAndOrderFront:nil]; return;
+    }
+    if (![self preferenceForKey:VMSEPBridgeKey defaultValue:NO]) return;
+    self.storePreparing = YES;
+    [self updateMenu];
+    NSAlert *progress = [[[NSAlert alloc] init] autorelease];
+    progress.messageText = VML(@"Prepare Media Identity");
+    progress.informativeText = VML(@"Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved.");
+    NSProgressIndicator *spinner = [[[NSProgressIndicator alloc]
+        initWithFrame:NSMakeRect(0, 0, 280, 24)] autorelease];
+    spinner.style = NSProgressIndicatorStyleSpinning;
+    spinner.indeterminate = YES; [spinner startAnimation:nil];
+    progress.accessoryView = spinner;
+    self.identityProgressAlert = progress;
+    [progress.window makeKeyAndOrderFront:nil];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_BACKGROUND, 0), ^{
+        @autoreleasepool {
+            [self outputForExecutable:[VMLibrary stringByAppendingPathComponent:@"independent-identity-provider"]
+                arguments:@[@"--prepare-store"]];
+            NSDictionary *status = [[self independentIdentityStatus] retain];
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.storePreparing = NO;
+                [self.identityProgressAlert.window orderOut:nil];
+                self.identityProgressAlert = nil;
+                self.identityStatus = status; [status release];
+                // Media preparation does not replace the running provider or
+                // refresh akd: an already successful iCloud session stays intact.
+                [self applyOpenGL]; [self updateMenu];
+                NSAlert *result = [[[NSAlert alloc] init] autorelease];
+                result.messageText = VML(@"Prepare Media Identity");
+                result.informativeText = VMStoreIdentityReady(self.identityStatus)
+                    ? VML(@"Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries.")
+                    : VML(@"Identity preparation failed. Existing identity was kept; check the Guest Tools log and try again.");
+                [result runModal];
+            });
+        }
+    });
 }
 
 - (NSImage *)statusImageNamed:(NSString *)name
@@ -511,6 +848,21 @@ static NSString *VML(NSString *key)
     self.statusItem.button.image = [self statusImageNamed:enabled
         ? @"vm.laptopcomputer.badge.checkmark" : @"vm.laptopcomputer"];
     self.statusItem.button.imageScaling = NSImageScaleProportionallyDown;
+    self.identityMenuItem.enabled = !self.identityPreparing && !self.identityStarting && !self.storePreparing;
+    self.storeMenuItem.enabled = !self.identityPreparing && !self.identityStarting && !self.storePreparing &&
+        [self preferenceForKey:VMSEPBridgeKey defaultValue:NO];
+    self.storeStatusItem.title = self.storePreparing ? VML(@"Prepare Media Identity") :
+        VMStoreIdentityReady(self.identityStatus)
+            ? VML(@"Media identity: ready; sign-in unverified") : VML(@"Identity Preparation Required");
+    self.identityStatusItem.title = self.identityPreparing || self.identityStarting
+        ? VML(@"Preparing independent identity…")
+        : [self.identityStatus[@"ready"] boolValue]
+            ? VML(@"Independent identity: ready") : VML(@"Identity Preparation Required");
+    self.bridgeStatusItem.title = self.bridgeLoaded
+        ? VML(@"Guest bridge: loaded; sign-in unverified")
+        : VML(@"Guest bridge: waiting for akd to load");
+    if (![self preferenceForKey:VMSEPBridgeKey defaultValue:NO])
+        self.bridgeStatusItem.title = VML(@"Disabled");
 }
 
 - (void)menuWillOpen:(NSMenu *)menu
@@ -523,6 +875,7 @@ static NSString *VML(NSString *key)
     [self applyOpenGL];
     [self startIndependentIdentity];
     [self updateMenu];
+    [self refreshIdentityStatus];
 }
 
 - (void)showOpenGLUnavailable
@@ -613,8 +966,21 @@ static NSString *VML(NSString *key)
         : VML(@"OpenGL Acceleration requires macOS Sonoma or later.")
         action:@selector(toggleOpenGL:) representedObject:nil];
     [menu addItem:self.openGLMenuItem];
-    [menu addItem:[self itemWithTitle:VML(@"Apple Services Identity")
-        action:@selector(showAppleServices:) representedObject:nil]];
+    self.identityMenuItem = [self itemWithTitle:VML(@"Apple Services Identity")
+        action:@selector(showAppleServices:) representedObject:nil];
+    [menu addItem:self.identityMenuItem];
+    self.identityStatusItem = [self itemWithTitle:VML(@"Identity Preparation Required")
+        action:nil representedObject:nil];
+    self.bridgeStatusItem = [self itemWithTitle:VML(@"Guest bridge: waiting for akd to load")
+        action:nil representedObject:nil];
+    self.identityStatusItem.enabled = NO; self.bridgeStatusItem.enabled = NO;
+    [menu addItem:self.identityStatusItem]; [menu addItem:self.bridgeStatusItem];
+    self.storeMenuItem = [self itemWithTitle:VML(@"Prepare Media Identity")
+        action:@selector(showMediaIdentity:) representedObject:nil];
+    self.storeStatusItem = [self itemWithTitle:VML(@"Identity Preparation Required")
+        action:nil representedObject:nil];
+    self.storeStatusItem.enabled = NO;
+    [menu addItem:self.storeMenuItem]; [menu addItem:self.storeStatusItem];
     [menu addItem:NSMenuItem.separatorItem];
     [menu addItem:[self itemWithTitle:VML(@"Download Xcode")
         action:@selector(openWebItem:) representedObject:@"xcode"]];
@@ -641,7 +1007,9 @@ static NSString *VML(NSString *key)
         @"https://nfzerox.github.io/virtual-mac/issues/"]];
     self.statusItem.menu = menu;
     [self updateMenu];
-    [self publishReady];
+    [self refreshIdentityStatus];
+    self.identityStatusTimer = [NSTimer scheduledTimerWithTimeInterval:15.0
+        target:self selector:@selector(identityStatusTick:) userInfo:nil repeats:YES];
 }
 
 @end

@@ -22,8 +22,9 @@ static int VMIdentityIO(int fd, void *bytes, size_t length, BOOL writing) {
     }
     return 0;
 }
-static NSDictionary *VMIdentityPayload(NSError **error) {
+static NSDictionary *VMIdentityRequest(unsigned char operation, NSDictionary *parameters, NSError **error) {
     NSMutableData *body = nil;
+    NSData *encoded = nil;
     id payload = nil;
     const char *port = getenv("VM_INDEPENDENT_IDENTITY_PORT");
     const char *hex = getenv("VM_INDEPENDENT_IDENTITY_TOKEN");
@@ -41,7 +42,14 @@ static NSDictionary *VMIdentityPayload(NSError **error) {
         if (*tail) goto unavailable;
         request[i] = (unsigned char)value;
     }
-    request[32] = 'P';
+    if (operation != 'P' && operation != 'S' && operation != 'J' && operation != 'F' && operation != 'C') goto unavailable;
+    if (operation == 'J' || operation == 'F' || operation == 'C') {
+        if (![parameters isKindOfClass:NSDictionary.class]) goto unavailable;
+        encoded = [NSPropertyListSerialization dataWithPropertyList:parameters
+            format:NSPropertyListBinaryFormat_v1_0 options:0 error:error];
+        if (!encoded.length || encoded.length > 65536) goto unavailable;
+    }
+    request[32] = operation;
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) goto unavailable;
     int yes = 1;
@@ -55,8 +63,13 @@ static NSDictionary *VMIdentityPayload(NSError **error) {
     address.sin_port = htons((uint16_t)number);
     uint32_t length = 0;
     if (connect(fd, (void *)&address, sizeof(address)) ||
-        VMIdentityIO(fd, request, sizeof(request), YES) ||
-        VMIdentityIO(fd, &length, sizeof(length), NO)) { close(fd); goto unavailable; }
+        VMIdentityIO(fd, request, sizeof(request), YES)) { close(fd); goto unavailable; }
+    if (encoded) {
+        length = htonl((uint32_t)encoded.length);
+        if (VMIdentityIO(fd,&length,sizeof(length),YES) ||
+            VMIdentityIO(fd,(void *)encoded.bytes,encoded.length,YES)) { close(fd); goto unavailable; }
+    }
+    if (VMIdentityIO(fd,&length,sizeof(length),NO)) { close(fd); goto unavailable; }
     length = ntohl(length);
     if (!length || length > 65536) { close(fd); goto unavailable; }
     body = [NSMutableData dataWithLength:length];
@@ -64,7 +77,13 @@ static NSDictionary *VMIdentityPayload(NSError **error) {
     close(fd);
     payload = [NSPropertyListSerialization propertyListWithData:body
         options:NSPropertyListImmutable format:NULL error:error];
-    if ([payload isKindOfClass:NSDictionary.class] &&
+    if ((operation == 'J' || operation == 'F' || operation == 'C') &&
+        [payload isKindOfClass:NSDictionary.class]) return payload;
+    if (operation == 'S' && [payload isKindOfClass:NSDictionary.class] &&
+        [payload[@"storeEnabled"] isKindOfClass:NSNumber.class] &&
+        [payload[@"storeEnabled"] boolValue] &&
+        [payload[@"storeHeaders"] isKindOfClass:NSDictionary.class]) return payload;
+    if (operation == 'P' && [payload isKindOfClass:NSDictionary.class] &&
         [payload[@"independentEnabled"] isKindOfClass:NSNumber.class] &&
         [payload[@"independentEnabled"] boolValue] &&
         [payload[@"anisetteArchive"] isKindOfClass:NSData.class] &&
@@ -73,6 +92,12 @@ unavailable:
     if (error) *error = [NSError errorWithDomain:@"VirtualMacIndependentIdentity"
         code:1 userInfo:@{NSLocalizedDescriptionKey:@"Independent identity is not ready"}];
     return nil;
+}
+static NSDictionary *VMIdentityPayloadForOperation(unsigned char operation, NSError **error) {
+    return VMIdentityRequest(operation,nil,error);
+}
+static NSDictionary *VMIdentityPayload(NSError **error) {
+    return VMIdentityPayloadForOperation('P',error);
 }
 static id VMIdentityAnisette(NSDictionary *payload, NSError **error) {
     Class cls = NSClassFromString(@"AKAnisetteData");

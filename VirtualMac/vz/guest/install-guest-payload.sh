@@ -14,6 +14,7 @@ items='Virtual Mac Guest Tools.app
 OpenGLPVGCompat.dylib
 AppleAccountSignInCompat.dylib
 SEPBridgeCompat.dylib
+AMSStoreCompat.dylib
 independent-identity-provider
 install-guest-payload.sh
 apply-sep-bridge.sh'

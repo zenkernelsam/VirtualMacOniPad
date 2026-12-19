@@ -1,4 +1,4 @@
-// Account-free independent ADI provider. Only --prepare may contact Apple;
+// Account-free independent ADI provider. Only --prepare / --prepare-store may contact Apple;
 // --payload/--serve import an immutable local snapshot with networking denied.
 // No passwords, account sessions, iPad identity, or SDK login APIs are used.
 #import <Foundation/Foundation.h>
@@ -6,6 +6,11 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <objc/message.h>
 #include <apple_auth/client_c_api.h>
+#include <apple_auth/core.hpp>
+#include <map>
+#include <memory>
+#include <cmath>
+#include <poll.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -38,6 +43,16 @@ struct VMClient {
     VMClient() = default;
     VMClient(const VMClient &) = delete;
     VMClient &operator=(const VMClient &) = delete;
+};
+struct VMStoreClient {
+    aauth_store_client *value = nullptr;
+    ~VMStoreClient() { if (value) aauth_store_client_free(value); }
+    VMStoreClient() = default;
+    VMStoreClient(const VMStoreClient &) = delete;
+};
+struct VMProfile {
+    aauth_profile *value = nullptr;
+    ~VMProfile() { if (value) aauth_profile_free(value); }
 };
 static NSData *VMJSONData(id object) {
     NSData *data = [NSJSONSerialization dataWithJSONObject:object options:0 error:nil];
@@ -113,8 +128,10 @@ static int VMOpenRoot(BOOL create) {
     return VMOpenDirectoryAt(root.value, @"VirtualMacIndependentIdentity", create, YES);
 }
 static NSData *VMReadAt(int directory, NSString *name, BOOL optional = NO) {
+    VMRequire(name.length && ![name containsString:@"/"] && ![name isEqual:@"."] &&
+        ![name isEqual:@".."], "unsafe-state-name");
     VMFD file(openat(directory, name.fileSystemRepresentation,
-        O_RDONLY | O_NOFOLLOW | O_CLOEXEC));
+        O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC));
     if (file.value < 0 && optional && errno == ENOENT) return nil;
     VMRequire(file.value >= 0, "state-file-unavailable");
     VMCheckPrivate(file.value, NO);
@@ -128,10 +145,29 @@ static NSData *VMReadAt(int directory, NSString *name, BOOL optional = NO) {
         if (count < 0 && errno == EINTR) continue;
         VMRequire(count > 0, "state-read-failed"); done += (size_t)count;
     }
+    struct stat after, named;
+    VMRequire(fstat(file.value, &after) == 0 && fstatat(directory, name.fileSystemRepresentation,
+        &named, AT_SYMLINK_NOFOLLOW) == 0 && S_ISREG(named.st_mode) &&
+        after.st_dev == status.st_dev && after.st_ino == status.st_ino &&
+        after.st_size == status.st_size && after.st_mtimespec.tv_sec == status.st_mtimespec.tv_sec &&
+        after.st_mtimespec.tv_nsec == status.st_mtimespec.tv_nsec &&
+        after.st_ctimespec.tv_sec == status.st_ctimespec.tv_sec &&
+        after.st_ctimespec.tv_nsec == status.st_ctimespec.tv_nsec &&
+        named.st_dev == status.st_dev && named.st_ino == status.st_ino, "state-changed-during-read");
     return data;
 }
 static void VMWriteAt(int directory, NSString *name, NSData *data) {
+    VMRequire(name.length && ![name containsString:@"/"] && ![name isEqual:@"."] &&
+        ![name isEqual:@".."], "unsafe-state-name");
+    VMCheckPrivate(directory, YES);
     VMRequire(data.length > 0 && data.length <= VMStateLimit, "state-write-size-invalid");
+    // Refuse unsafe existing targets and a replacement race. Publication
+    // always renames a fresh inode; its destination is never opened to write.
+    struct stat original;
+    BOOL existed = fstatat(directory, name.fileSystemRepresentation, &original, AT_SYMLINK_NOFOLLOW) == 0;
+    VMRequire(existed ? (S_ISREG(original.st_mode) && original.st_uid == getuid() &&
+        (original.st_mode & 077) == 0 && original.st_nlink == 1) : errno == ENOENT,
+        "unsafe-state-write-target");
     NSString *temporary = [@".pending-" stringByAppendingString:NSUUID.UUID.UUIDString];
     VMFD file(openat(directory, temporary.fileSystemRepresentation,
         O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
@@ -142,10 +178,27 @@ static void VMWriteAt(int directory, NSString *name, NSData *data) {
         if (count < 0 && errno == EINTR) continue;
         VMRequire(count > 0, "state-write-failed"); done += (size_t)count;
     }
+    struct stat current;
+    BOOL existsNow = fstatat(directory, name.fileSystemRepresentation, &current, AT_SYMLINK_NOFOLLOW) == 0;
+    VMRequire(existed ? (existsNow && current.st_dev == original.st_dev &&
+        current.st_ino == original.st_ino && current.st_size == original.st_size &&
+        current.st_mtimespec.tv_sec == original.st_mtimespec.tv_sec &&
+        current.st_mtimespec.tv_nsec == original.st_mtimespec.tv_nsec) : (!existsNow && errno == ENOENT),
+        "state-write-target-changed");
     VMRequire(fsync(file.value) == 0 &&
         renameat(directory, temporary.fileSystemRepresentation,
                  directory, name.fileSystemRepresentation) == 0 && fsync(directory) == 0,
         "state-publish-failed");
+}
+static void VMPublishStoreProfile(int store, NSData *profile) {
+    NSData *previous = VMReadAt(store, @"adi.pb", YES);
+    if (previous) {
+        // Keep a recoverable private copy. Never overwrite an inode which a
+        // running loader may still have mapped, or discard the old profile.
+        NSString *backup = [@".adi-previous-" stringByAppendingString:NSUUID.UUID.UUIDString];
+        VMWriteAt(store, backup, previous);
+    }
+    VMWriteAt(store, @"adi.pb", profile);
 }
 static int VMLockAt(int directory, NSString *name) {
     int descriptor = openat(directory, name.fileSystemRepresentation,
@@ -224,6 +277,27 @@ static BOOL VMAllowedRequest(NSString *urlString, NSString *method, NSDictionary
     }
     return YES;
 }
+static BOOL VMAllowedStoreRequest(NSString *urlString, NSString *method, NSDictionary *headers) {
+    NSURLComponents *url = [NSURLComponents componentsWithString:urlString];
+    if (![url.scheme isEqual:@"https"] || (url.port && url.port.integerValue != 443) ||
+        url.user || url.password || url.fragment || ![headers isKindOfClass:NSDictionary.class]) return NO;
+    for (id name in headers) {
+        id value = headers[name];
+        if (![name isKindOfClass:NSString.class] || ![value isKindOfClass:NSString.class] ||
+            [@[@"cookie", @"authorization", @"proxy-authorization"] containsObject:[name lowercaseString]] ||
+            [name rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet].location != NSNotFound ||
+            [value rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet].location != NSNotFound) return NO;
+    }
+    if ([method isEqual:@"GET"] && [url.host isEqual:@"bag.itunes.apple.com"] &&
+        [url.percentEncodedPath isEqual:@"/bag.xml"])
+        return [url.percentEncodedQuery isEqual:@"os=OS%20X&osVersion=13.1&deviceClass=Macintosh&product=TestFlight&productVersion=4.4.0&profile=Accounts&profileVersion=1&format=json"];
+    if ([method isEqual:@"GET"] && [urlString isEqual:@"https://init.itunes.apple.com/bag.xml?ix=6"]) return YES;
+    if (!url.query && [url.host isEqual:@"gsa.apple.com"] &&
+        (([method isEqual:@"GET"] && [url.percentEncodedPath isEqual:@"/grandslam/GsService2/lookup"]) ||
+         ([method isEqual:@"POST"] && [url.percentEncodedPath isEqual:@"/grandslam/MidService/startMachineProvisioning"]))) return YES;
+    return [method isEqual:@"POST"] &&
+        [urlString isEqual:@"https://auth.itunes.apple.com/auth/v1/otp/1.5/finish"];
+}
 @interface VMProvisionHTTP : NSObject <NSURLSessionDataDelegate>
 @property(nonatomic, strong) NSMutableData *body;
 @property(nonatomic, strong) NSHTTPURLResponse *response;
@@ -255,7 +329,7 @@ static BOOL VMAllowedRequest(NSString *urlString, NSString *method, NSDictionary
     (void)session; (void)task; self.error = error; dispatch_semaphore_signal(self.done);
 }
 @end
-struct VMTransportContext { double deadline; BOOL network; unsigned requests = 0; };
+struct VMTransportContext { double deadline; BOOL network; unsigned requests = 0; BOOL store = NO; };
 static double VMMonotonic(void) { return NSProcessInfo.processInfo.systemUptime; }
 static int VMTransport(void *opaque, const aauth_http_request *request, aauth_http_response *response) {
     VMTransportContext *context = (VMTransportContext *)opaque;
@@ -264,14 +338,15 @@ static int VMTransport(void *opaque, const aauth_http_request *request, aauth_ht
             VMRequire(context->network && request && response && request->url &&
                 request->method && request->headers_json && request->body_size <= VMStateLimit &&
                 (!request->body_size || request->body), "offline-network-denied");
-            VMRequire(++context->requests <= 3 && context->deadline > VMMonotonic(), "preparation-budget-exhausted");
+            VMRequire(++context->requests <= (context->store ? 5U : 3U) && context->deadline > VMMonotonic(), "preparation-budget-exhausted");
             NSDictionary *headers = VMJSON([NSData dataWithBytes:request->headers_json
                 length:strlen(request->headers_json)]);
             NSString *url = @(request->url), *method = @(request->method);
             NSURLComponents *endpoint = [NSURLComponents componentsWithString:url];
             fprintf(stderr,"independent-identity: provisioning phase=%u host=%s path=%s\n",
                 context->requests, endpoint.host.UTF8String ?: "", endpoint.path.UTF8String ?: "");
-            VMRequire(VMAllowedRequest(url, method, headers), "provisioning-endpoint-rejected");
+            VMRequire(context->store ? VMAllowedStoreRequest(url, method, headers) :
+                VMAllowedRequest(url, method, headers), "provisioning-endpoint-rejected");
 #ifdef VM_INDEPENDENT_PROVIDER_TESTING
             const char *test = getenv("VM_INDEPENDENT_TEST_TRANSPORT");
             if (test) return AAUTH_NETWORK_ERROR; // Never present in the production binary.
@@ -433,6 +508,244 @@ static void VMPrepareAtRoot(int root, NSString *machine) {
 static void VMPrepare(void) {
     VMFD root(VMOpenRoot(YES)); VMPrepareAtRoot(root.value, VMMachineHash());
 }
+static void VMDecodeHex(NSString *string, uint8_t *output, size_t count) {
+    VMRequire([string isKindOfClass:NSString.class] && string.length == 2 * count, "invalid-store-hardware-binding");
+    const char *text = string.UTF8String;
+    auto digit = [](char c) { return c >= '0' && c <= '9' ? c - '0' :
+        c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; };
+    for (size_t i = 0; i < count; ++i) {
+        int high = digit(text[2*i]), low = digit(text[2*i+1]);
+        VMRequire(high >= 0 && low >= 0, "invalid-store-hardware-binding");
+        output[i] = (uint8_t)((high << 4) | low);
+    }
+}
+static NSDictionary *VMStoreIdentity(NSData *data) {
+    id identity = VMJSON(data);
+    VMRequire([identity isKindOfClass:NSDictionary.class] && [identity[@"version"] isEqual:@1] &&
+        [identity[@"device_id"] isKindOfClass:NSString.class] && [identity[@"device_id"] length] == 36 &&
+        [identity[@"guid"] isKindOfClass:NSString.class] && [identity[@"guid"] length] == 12,
+        "invalid-store-identity");
+    uint8_t hardware[20], guid[6];
+    VMDecodeHex(identity[@"hardware_hash"], hardware, sizeof hardware);
+    VMDecodeHex(identity[@"guid"], guid, sizeof guid);
+    return identity;
+}
+static NSDictionary *VMStoreHeaders(int store) {
+    NSDictionary *identity = VMStoreIdentity(VMReadAt(store, @"identity.json"));
+    NSData *adi = VMReadAt(store, @"adi.pb");
+    uint8_t hardware[20]; VMDecodeHex(identity[@"hardware_hash"], hardware, sizeof hardware);
+    VMProfile profile;
+    VMRequire(aauth_profile_import((const uint8_t *)adi.bytes, adi.length, hardware, "adi.pb", &profile.value) == AAUTH_OK,
+        "invalid-store-profile");
+    int kind = 0;
+    VMRequire(aauth_profile_kind(profile.value, &kind) == AAUTH_OK && kind == AAUTH_PROFILE_STORE,
+        "wrong-store-profile-kind");
+    uint32_t counter;
+    VMRequire(aauth_time_counter((int64_t)time(NULL), &counter) == AAUTH_OK, "store-clock-invalid");
+    uint8_t machine[AAUTH_MACHINE_ID_SIZE], otp[AAUTH_OTP_SIZE];
+    VMRequire(aauth_profile_machine_id(profile.value, machine, sizeof machine) == AAUTH_OK &&
+        aauth_profile_otp(profile.value, counter, otp, sizeof otp) == AAUTH_OK, "store-headers-unavailable");
+    // The audited SDK Store profile envelope is format 4: 8-byte header and
+    // 16-byte OTP, without GrandSlam's 4-byte platform trailer (format 5).
+    uint8_t envelope[8 + AAUTH_OTP_SIZE] = {0, 0, 0, 4, 0, 0, 0, AAUTH_OTP_SIZE};
+    memcpy(envelope + 8, otp, sizeof otp);
+    return @{@"X-Apple-AMD-M":[[NSData dataWithBytes:machine length:sizeof machine] base64EncodedStringWithOptions:0],
+             @"X-Apple-AMD":[[NSData dataWithBytes:envelope length:sizeof envelope] base64EncodedStringWithOptions:0]};
+}
+static NSDictionary *VMLoadStorePayload(int root, NSString *machine) {
+    VMFD state(VMOpenDirectoryAt(root, VMActiveState(root), NO, YES));
+    VMRequire(VMBound(state.value, machine), "store-state-unbound-or-cloned");
+    VMFD store(VMOpenDirectoryAt(state.value, @"store", NO, YES));
+    VMFD lock(VMLockAt(store.value, @".provider-lock"));
+    return @{@"storeEnabled":@YES, @"storeHeaders":VMStoreHeaders(store.value)};
+}
+static void VMPrepareStoreAtRoot(int root, NSString *machine) {
+    VMFD initialization(VMLockAt(root, @".initialization-lock"));
+    VMFD state(VMOpenDirectoryAt(root, VMActiveState(root), NO, YES));
+    VMRequire(VMBound(state.value, machine), "store-state-unbound-or-cloned");
+    // Store preparation never replaces or writes GrandSlam identity/profile.
+    NSData *grandIdentity = VMReadAt(state.value, @"identity.json");
+    NSData *grandAdi = VMReadAt(state.value, @"adi.pb");
+    (void)grandIdentity; (void)grandAdi;
+    VMFD store(VMOpenDirectoryAt(state.value, @"store", YES, YES));
+    VMFD lock(VMLockAt(store.value, @".provider-lock"));
+    NSData *existingIdentity = VMReadAt(store.value, @"identity.json", YES);
+    NSData *existingAdi = VMReadAt(store.value, @"adi.pb", YES);
+    VMRequire(existingIdentity || !existingAdi, "store-identity-missing-beside-profile");
+    if (existingIdentity) (void)VMStoreIdentity(existingIdentity);
+    if (existingAdi) { (void)VMStoreHeaders(store.value); return; }
+    // SDK file writes are isolated from the authoritative Store directory.
+    // Persist the independent identity before any HTTP; retry the exact same
+    // identity after a failure, while keeping GrandSlam and old Store data.
+    VMFD work(VMOpenDirectoryAt(store.value, @".native-preparing", YES, YES));
+    if (existingIdentity) VMWriteAt(work.value, @"identity.json", existingIdentity);
+    else {
+        NSData *pendingIdentity = VMReadAt(work.value, @"identity.json", YES);
+        if (pendingIdentity) (void)VMStoreIdentity(pendingIdentity);
+    }
+    NSData *pendingAdi = VMReadAt(work.value, @"adi.pb", YES);
+    if (pendingAdi) {
+        VMRequire(VMReadAt(work.value, @"identity.json", YES) != nil, "store-work-identity-missing");
+        (void)VMStoreHeaders(work.value);
+    }
+    char path[MAXPATHLEN];
+    VMRequire(fcntl(work.value, F_GETPATH, path) == 0, "store-directory-path-unavailable");
+    struct stat pinnedDirectory; VMRequire(fstat(work.value, &pinnedDirectory) == 0, "store-directory-stat-failed");
+    VMTransportContext context = {VMMonotonic() + 110.0, YES, 0, YES};
+    aauth_client_options options = {}; options.transport = VMTransport; options.context = &context;
+    VMStoreClient client;
+    VMRequire(aauth_store_client_create(path, AAUTH_STORE_MACOS_ACCOUNTS, &options, nullptr, nullptr, &client.value) == AAUTH_OK,
+        "invalid-store-sdk-state");
+    NSData *createdIdentity = VMReadAt(work.value, @"identity.json");
+    (void)VMStoreIdentity(createdIdentity);
+    if (existingIdentity) VMRequire([existingIdentity isEqual:createdIdentity], "store-identity-replaced");
+    else VMWriteAt(store.value, @"identity.json", createdIdentity);
+    aauth_status result = aauth_store_client_provision(client.value);
+    struct stat currentDirectory;
+    VMRequire(lstat(path, &currentDirectory) == 0 && S_ISDIR(currentDirectory.st_mode) &&
+        currentDirectory.st_dev == pinnedDirectory.st_dev && currentDirectory.st_ino == pinnedDirectory.st_ino,
+        "store-directory-replaced");
+    VMRequire(result == AAUTH_OK && VMMonotonic() <= context.deadline,
+        "store-preparation-failed-identity-preserved");
+    VMRequire([createdIdentity isEqual:VMReadAt(work.value, @"identity.json")] &&
+        [createdIdentity isEqual:VMReadAt(store.value, @"identity.json")], "store-identity-replaced");
+    (void)VMStoreHeaders(work.value);
+    VMPublishStoreProfile(store.value, VMReadAt(work.value, @"adi.pb"));
+    (void)VMStoreHeaders(store.value);
+    VMRequire([grandIdentity isEqual:VMReadAt(state.value, @"identity.json")] &&
+        [grandAdi isEqual:VMReadAt(state.value, @"adi.pb")], "grandslam-state-changed");
+}
+struct VMStoreSession {
+    std::unique_ptr<apple_auth::ProvisioningSession> provisioning;
+    apple_auth::HardwareId hardware;
+    std::string machine, activeState, storeIdentityHash;
+    dev_t stateDevice = 0, storeDevice = 0;
+    ino_t stateInode = 0, storeInode = 0;
+    double deadline;
+};
+static std::map<uint32_t, VMStoreSession> VMStoreSessions;
+static std::string VMDataHash(NSData *data) {
+    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
+    char text[65];
+    for (unsigned i = 0; i < sizeof digest; ++i) snprintf(text + 2*i, 3, "%02x", digest[i]);
+    return text;
+}
+static void VMExpireStoreSessions(void) {
+    for (auto current = VMStoreSessions.begin(); current != VMStoreSessions.end();) {
+        if (current->second.deadline <= VMMonotonic()) current = VMStoreSessions.erase(current);
+        else ++current;
+    }
+}
+static NSDictionary *VMStoreBegin(int root, NSString *machine, NSDictionary *request) {
+    VMExpireStoreSessions();
+    VMRequire(VMStoreSessions.size() < 8, "store-session-limit");
+    id challenge = request[@"challenge"];
+    VMRequire([challenge isKindOfClass:NSData.class] && [challenge length] > 0 &&
+        [challenge length] <= VMPayloadLimit, "invalid-store-challenge");
+    NSString *active = VMActiveState(root);
+    VMFD state(VMOpenDirectoryAt(root, active, NO, YES));
+    VMRequire(VMBound(state.value, machine), "store-state-unbound-or-cloned");
+    VMFD store(VMOpenDirectoryAt(state.value, @"store", NO, YES));
+    VMFD lock(VMLockAt(store.value, @".provider-lock"));
+    NSData *identityData = VMReadAt(store.value, @"identity.json");
+    NSDictionary *identity = VMStoreIdentity(identityData);
+    if (VMReadAt(store.value, @"adi.pb", YES)) (void)VMStoreHeaders(store.value);
+    VMStoreSession session;
+    struct stat stateIdentity, storeIdentity;
+    VMRequire(fstat(state.value, &stateIdentity) == 0 && fstat(store.value, &storeIdentity) == 0,
+        "store-session-directory-stat-failed");
+    session.stateDevice = stateIdentity.st_dev; session.stateInode = stateIdentity.st_ino;
+    session.storeDevice = storeIdentity.st_dev; session.storeInode = storeIdentity.st_ino;
+    VMDecodeHex(identity[@"hardware_hash"], session.hardware.data(), session.hardware.size());
+    time_t now = time(NULL);
+    VMRequire(now >= 0 && (uint64_t)now <= UINT32_MAX, "store-clock-invalid");
+    session.provisioning = std::make_unique<apple_auth::ProvisioningSession>(
+        apple_auth::ByteView((const uint8_t *)[challenge bytes], [challenge length]),
+        session.hardware, (uint32_t)now, apple_auth::ProfileKind::store);
+    session.machine = machine.UTF8String;
+    session.activeState = active.UTF8String;
+    session.storeIdentityHash = VMDataHash(identityData);
+    session.deadline = VMMonotonic() + 120.0;
+    auto bytes = session.provisioning->request();
+    NSData *clientData = [NSData dataWithBytes:bytes.data() length:bytes.size()];
+    uint32_t identifier;
+    do { arc4random_buf(&identifier, sizeof identifier); }
+    while (!identifier || VMStoreSessions.count(identifier));
+    VMStoreSessions.emplace(identifier, std::move(session));
+    return @{@"sessionID":@(identifier), @"clientData":clientData, @"guid":identity[@"guid"]};
+}
+static uint32_t VMStoreSessionID(id value) {
+    VMRequire([value isKindOfClass:NSNumber.class] &&
+        CFGetTypeID((__bridge CFTypeRef)value) != CFBooleanGetTypeID(), "invalid-store-session-id");
+    double numeric = [value doubleValue];
+    VMRequire(std::isfinite(numeric) && numeric > 0 && numeric <= UINT32_MAX &&
+        std::floor(numeric) == numeric, "invalid-store-session-id");
+    return [value unsignedIntValue];
+}
+static void VMCheckStoreSessionBinding(int root, NSString *machine, const VMStoreSession &session,
+                                      int state, int store) {
+    VMRequire(session.machine == machine.UTF8String &&
+        session.activeState == VMActiveState(root).UTF8String && VMBound(state, machine),
+        "store-session-binding-changed");
+    struct stat currentState, currentStore;
+    VMRequire(fstat(state, &currentState) == 0 && fstat(store, &currentStore) == 0 &&
+        currentState.st_dev == session.stateDevice && currentState.st_ino == session.stateInode &&
+        currentStore.st_dev == session.storeDevice && currentStore.st_ino == session.storeInode,
+        "store-session-directory-changed");
+    VMRequire(session.storeIdentityHash == VMDataHash(VMReadAt(store, @"identity.json")),
+        "store-identity-changed-during-session");
+}
+static NSDictionary *VMStoreCancel(int root, NSString *machine, NSDictionary *request) {
+    VMExpireStoreSessions();
+    uint32_t identifier = VMStoreSessionID(request[@"sessionID"]);
+    // Idempotent for this token-authenticated, currently bound VM. A wrong
+    // machine or changed active state never cancels another live exchange.
+    VMFD state(VMOpenDirectoryAt(root, VMActiveState(root), NO, YES));
+    VMRequire(VMBound(state.value, machine), "store-state-unbound-or-cloned");
+    auto found = VMStoreSessions.find(identifier);
+    if (found != VMStoreSessions.end()) {
+        VMFD store(VMOpenDirectoryAt(state.value, @"store", NO, YES));
+        VMCheckStoreSessionBinding(root, machine, found->second, state.value, store.value);
+        VMStoreSessions.erase(found);
+    }
+    return @{@"cancelled":@YES};
+}
+static NSDictionary *VMStoreFinish(int root, NSString *machine, NSDictionary *request) {
+    VMExpireStoreSessions();
+    uint32_t identifier = VMStoreSessionID(request[@"sessionID"]);
+    auto found = VMStoreSessions.find(identifier);
+    VMRequire(found != VMStoreSessions.end(), "unknown-or-expired-store-session");
+    // Consume once even for malformed finish data. A fresh challenge must
+    // produce a new exchange; no cross-session or replay substitution.
+    VMStoreSession session = std::move(found->second); VMStoreSessions.erase(found);
+    VMRequire(session.machine == machine.UTF8String &&
+        session.activeState == VMActiveState(root).UTF8String, "store-session-binding-changed");
+    id trust = request[@"transportKey"], setting = request[@"settingInfo"];
+    VMRequire([trust isKindOfClass:NSData.class] && [trust length] == 16 &&
+        [setting isKindOfClass:NSData.class] && [setting length] > 0 && [setting length] <= VMPayloadLimit,
+        "invalid-store-finish-material");
+    VMFD state(VMOpenDirectoryAt(root, @(session.activeState.c_str()), NO, YES));
+    VMRequire(VMBound(state.value, machine), "store-state-unbound-or-cloned");
+    VMFD store(VMOpenDirectoryAt(state.value, @"store", NO, YES));
+    VMFD lock(VMLockAt(store.value, @".provider-lock"));
+    VMCheckStoreSessionBinding(root, machine, session, state.value, store.value);
+    if (VMReadAt(store.value, @"adi.pb", YES)) (void)VMStoreHeaders(store.value);
+    apple_auth::Block key; memcpy(key.data(), [trust bytes], key.size());
+    apple_auth::Profile completed = session.provisioning->finish(
+        apple_auth::ByteView((const uint8_t *)[setting bytes], [setting length]), key);
+    VMRequire(completed.kind() == apple_auth::ProfileKind::store, "wrong-store-completed-profile");
+    auto exported = completed.export_file(session.hardware, "adi.pb");
+    apple_auth::Profile checked = apple_auth::Profile::import_file(exported, session.hardware, "adi.pb");
+    VMRequire(checked.kind() == apple_auth::ProfileKind::store, "invalid-exported-store-profile");
+    VMCheckStoreSessionBinding(root, machine, session, state.value, store.value);
+    VMPublishStoreProfile(store.value, [NSData dataWithBytes:exported.data() length:exported.size()]);
+    (void)VMStoreHeaders(store.value); // authenticated import validates publication
+    return @{@"finished":@YES};
+}
+static void VMPrepareStore(void) {
+    VMFD root(VMOpenRoot(NO)); VMPrepareStoreAtRoot(root.value, VMMachineHash());
+}
 static NSData *VMFrame(NSDictionary *payload) {
     NSData *body = [NSPropertyListSerialization dataWithPropertyList:payload
         format:NSPropertyListBinaryFormat_v1_0 options:0 error:nil];
@@ -450,7 +763,7 @@ static BOOL VMWriteAll(int descriptor, NSData *data) {
     }
     return YES;
 }
-static BOOL VMReadAuthenticatedRequest(int descriptor, const unsigned char token[32]) {
+static char VMReadAuthenticatedRequest(int descriptor, const unsigned char token[32]) {
     unsigned char request[33]; size_t done = 0;
     double deadline = VMMonotonic() + 2.0;
     while (done < sizeof request) {
@@ -464,7 +777,30 @@ static BOOL VMReadAuthenticatedRequest(int descriptor, const unsigned char token
     }
     unsigned difference = 0;
     for (size_t i = 0; i < 32; ++i) difference |= token[i] ^ request[i];
-    return difference == 0 && request[32] == 'P';
+    return difference == 0 && (request[32] == 'P' || request[32] == 'S' || request[32] == 'J' || request[32] == 'F' || request[32] == 'C') ? request[32] : 0;
+}
+static BOOL VMReadSocketBytes(int descriptor, void *output, size_t count) {
+    size_t done = 0; double deadline = VMMonotonic() + 2.0;
+    while (done < count) {
+        double remaining = deadline - VMMonotonic(); if (remaining <= 0) return NO;
+        struct timeval timeout = {(time_t)remaining, (suseconds_t)((remaining - (time_t)remaining) * 1000000)};
+        setsockopt(descriptor, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout);
+        ssize_t length = read(descriptor, (char *)output + done, count - done);
+        if (length < 0 && errno == EINTR) continue;
+        if (length <= 0) return NO; done += (size_t)length;
+    }
+    return YES;
+}
+static NSDictionary *VMReadRequestBody(int descriptor) {
+    uint32_t framed;
+    VMRequire(VMReadSocketBytes(descriptor, &framed, sizeof framed), "store-request-frame-missing");
+    uint32_t length = ntohl(framed);
+    VMRequire(length > 0 && length <= VMPayloadLimit, "store-request-size-invalid");
+    NSMutableData *body = [NSMutableData dataWithLength:length];
+    VMRequire(VMReadSocketBytes(descriptor, body.mutableBytes, body.length), "store-request-truncated");
+    id request = [NSPropertyListSerialization propertyListWithData:body options:NSPropertyListImmutable format:NULL error:nil];
+    VMRequire([request isKindOfClass:NSDictionary.class], "store-request-plist-invalid");
+    return request;
 }
 static void VMServe(void) {
     const char *tokenText = getenv("VM_INDEPENDENT_IDENTITY_TOKEN");
@@ -497,13 +833,27 @@ static void VMServe(void) {
     VMRequire(getsockname(listener.value, (struct sockaddr *)&address, &size) == 0, "server-port-unavailable");
     printf("%u\n", ntohs(address.sin_port)); fflush(stdout);
     for (;;) { @autoreleasepool {
+        VMExpireStoreSessions();
+        struct pollfd event = {listener.value, POLLIN, 0};
+        int available = poll(&event, 1, 1000);
+        if (available == 0 || (available < 0 && errno == EINTR)) continue;
+        VMRequire(available > 0, "server-poll-failed");
         VMFD connection(accept(listener.value, nullptr, nullptr));
         if (connection.value < 0) { if (errno == EINTR) continue; throw std::runtime_error("server-accept-failed"); }
         fcntl(connection.value, F_SETFD, FD_CLOEXEC);
         struct timeval timeout = {2, 0};
         setsockopt(connection.value, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
-        if (!VMReadAuthenticatedRequest(connection.value, token)) continue;
-        try { (void)VMWriteAll(connection.value, VMFrame(VMLoadPayload(root.value, machine))); }
+        char operation = VMReadAuthenticatedRequest(connection.value, token);
+        if (!operation) continue;
+        try {
+            NSDictionary *reply;
+            if (operation == 'J' || operation == 'F' || operation == 'C') {
+                NSDictionary *request = VMReadRequestBody(connection.value);
+                reply = operation == 'J' ? VMStoreBegin(root.value, machine, request) :
+                    operation == 'F' ? VMStoreFinish(root.value, machine, request) : VMStoreCancel(root.value, machine, request);
+            } else reply = operation == 'S' ? VMLoadStorePayload(root.value, machine) : VMLoadPayload(root.value, machine);
+            (void)VMWriteAll(connection.value, VMFrame(reply));
+        }
         catch (...) { uint32_t zero = 0; (void)write(connection.value, &zero, sizeof zero); }
     }}
 }
@@ -513,18 +863,21 @@ int main(int argc, const char **argv) { @autoreleasepool {
     if (argc != 2) return 64;
     std::string command(argv[1]);
     if (command == "--status") {
-        BOOL bound = NO, ready = NO;
+        BOOL bound = NO, ready = NO, storeReady = NO;
         try {
             NSString *machine = VMMachineHash(); VMFD root(VMOpenRoot(NO));
             VMFD state(VMOpenDirectoryAt(root.value, VMActiveState(root.value), NO, YES));
             bound = VMBound(state.value, machine);
-            if (bound) { (void)VMLoadPayload(root.value, machine); ready = YES; }
+            if (bound) { (void)VMLoadPayload(root.value, machine); ready = YES;
+                try { (void)VMLoadStorePayload(root.value, machine); storeReady = YES; } catch (...) {}
+            }
         } catch (...) {}
-        NSData *report = VMJSONData(@{@"ready":@(ready), @"bound":@(bound), @"needsPreparation":@(!ready)});
+        NSData *report = VMJSONData(@{@"ready":@(ready), @"bound":@(bound), @"needsPreparation":@(!ready), @"storeReady":@(storeReady)});
         (void)VMWriteAll(STDOUT_FILENO, report); puts(""); return 0;
     }
     @try { try {
         if (command == "--prepare") { VMPrepare(); puts("prepared"); return 0; }
+        if (command == "--prepare-store") { VMPrepareStore(); puts("store-prepared"); return 0; }
         if (command == "--payload") {
             VMFD root(VMOpenRoot(NO));
             VMRequire(VMWriteAll(STDOUT_FILENO, VMFrame(VMLoadPayload(root.value, VMMachineHash()))), "payload-write-failed");

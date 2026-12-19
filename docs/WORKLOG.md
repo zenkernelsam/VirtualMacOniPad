@@ -1075,3 +1075,14 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 随后正常系统后台请求6次independent-anisette ok1/code0，本地ADI实际接入akd；该时段最近1m原生Provisioning failed查询0条。普通无权限CLI AuthKit probe4099不能算桥失败，不加fakeentitlement/注入。
 - 账户只读仍CloudKitAvailable+有效凭据、OctagonUntrusted/selfexcluded/RenewCredentials、23CKKS waitfortrust/0ready，媒体仍local占位activeauth0。新宿主helper已ownjob启动且监听两真实私网地址，但未出现新的protocol2链/SEP签名请求成功证据，不能宣称完整signing/3媒体登录已验。
 - 用户是否完成正常Apple Account更新验证/2FA及媒体登录尚待确认；Prepare身份不是重新登录。证据 .diag/20261114-build281-enabled/after-akd-refresh/，前后脱敏快照独立保存，未改变账号数据库/keychain或重置Octagon。
+
+
+### 2026-12-20 恢复中断任务：群友机制对齐与独立Store ADI
+
+- 恢复先核git：HEAD1c1e21c，11/14未提交GuestTools异步反馈/Store provider/S/J/F及AMS adapter仍在dirty，最新已交付包281，不重复当作新包成功。群友备份保持只读，其210项校验与机制审计沿用；新增Store能力不能冒充群友已验证3媒体全通。
+- 11/14已实测用户正常iCloud2FA后OctagonReady、CKKS23/23ready、CloudKit有效；AppStore两次密码确实到akd/AuthKit返回0，但accountsd Storetype2 slot-1 AMD/AMD-M失败-45061，nativefinish报AMS307。密码丢失/缺keybag本身=强制失败的旧推断撤回，static与精准时间窗见AMS审计。
+- 本轮nativeProvider明确macos_accounts独立Store身份，不借iPadMID，不把GSprofile当Store。正式tmpfixture本轮9次官方HTTPS200（5准备+4真实challenge/J/F完成），5.483s；AMD-M80/AMD32，GS/Storeidentity逐字保持、旧profile mmap不变，C鉴权幂等、坏finish保留、session0残留。生产两架构strictsign通过。证据.diag/20261220-provider/final-receipt.json；没有用户账户登录或身份目录写入。
+- AMSStoreCompat只accountsd/macOS15.6.1 opt-in type2。整段真实challenge→SDKsession→原生请求encoder/AMSURLSession→验证AppletransportKey/settingInfo→持久化Storeprofile，避免把SDKid传原生CoreADIcleanup；非type2/关闭原样。请求GUID仅换独立StoreGUID，plist保持format、form只改guid保持其他原字节/headers/NSURLProtocolmetadata，60s原生promise timeout，取消F之前C释放。failure不补keybag、不强制账户active/成功。
+- 真实源码28项协议fixture+ASan/UBSan通过；初6失败（requestform、GUID、ID截断、无timeout、concurrentinstall等）已修。客户端C协议与provider一致，cap8/120s、旧状态failclosed与freshinode。新库仍须真实accountsd加载/正常UI媒体登录验收；Apple原生accountsd有libraryvalidation，当前旧进程无新库不构成新spawn已验，不假称已通。
+- GuestTools准备spinner/busy/最长110/200秒提示、ADI/媒体身份/库加载分开；命令后台有界提前drain，immutablepolicy串行publish与ACK顺序，准确客机uid/path/starttime刷新，Store准备不重启akd或改iCloudidentity。新增10key覆盖37语言372key。仅fixtureprintf真实执行，其余所有kill/mock/defaults隔离，未动当前用户账户。
+- 最新完整build/签名/包归属/文件交付收据随后追加；不主动安装/重启iPad或VM，不注入正在运行的进程。用户原授权无人值守完成必要源码与可交付包，但系统媒体账号正常UI/2FA仍必须真实验收。

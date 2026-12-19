@@ -6,6 +6,40 @@
 #include <net/if.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/sysctl.h>
+#include <libproc.h>
+#include <signal.h>
+
+static struct kinfo_proc fixtureAkd;
+static BOOL fixtureIsVM = YES;
+static BOOL fixtureWrongPath;
+static BOOL fixtureTermExits;
+static BOOL fixturePidReused;
+static NSUInteger fixtureTermCount, fixtureKillCount;
+static int fixtureSysctlName(const char *name, void *oldp, size_t *size, void *newp, size_t newsize) {
+    (void)name;(void)size;(void)newp;(void)newsize;
+    *(int *)oldp=fixtureIsVM?1:0;return 0;
+}
+static int fixtureSysctl(int *mib, unsigned count, void *oldp,size_t *size,void *newp,size_t newsize) {
+    (void)count;(void)newp;(void)newsize;
+    if(mib[0]!=CTL_KERN||mib[1]!=KERN_PROC)return -1;
+    if(!oldp){*size=sizeof(fixtureAkd);return 0;}
+    if(mib[2]==KERN_PROC_PID&&mib[3]!=fixtureAkd.kp_proc.p_pid)return -1;
+    memcpy(oldp,&fixtureAkd,sizeof(fixtureAkd));*size=sizeof(fixtureAkd);return 0;
+}
+static int fixturePidPath(int pid,void *output,uint32_t size) {
+    (void)pid;
+    return snprintf(output,size,"%s",fixtureWrongPath?
+        "/System/Library/PrivateFrameworks/AuthKit.framework/akd":
+        "/System/Library/PrivateFrameworks/AuthKit.framework/Versions/A/Support/akd");
+}
+static int fixtureSignal(pid_t pid,int signal) {
+    if(pid!=fixtureAkd.kp_proc.p_pid)return -1;
+    if(signal==SIGTERM){fixtureTermCount++;if(fixtureTermExits)fixtureAkd.kp_proc.p_pid=-1;
+        if(fixturePidReused)fixtureAkd.kp_proc.p_starttime.tv_usec++;}
+    if(signal==SIGKILL){fixtureKillCount++;fixtureAkd.kp_proc.p_pid=-1;}
+    return 0;
+}
 
 static NSString *fixtureConfiguration;
 static struct ifaddrs fixtureInterface;
@@ -23,8 +57,16 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 #define freeifaddrs fixtureFreeIfaddrs
 #define dictionaryWithContentsOfFile VMFixture_dictionaryWithContentsOfFile
 #define main unusedProductionGuestToolsMain
+#define sysctl fixtureSysctl
+#define sysctlbyname fixtureSysctlName
+#define proc_pidpath fixturePidPath
+#define kill fixtureSignal
 #include "../../vz/guest/VirtualMacGuestToolsApp.m"
 #undef main
+#undef sysctl
+#undef sysctlbyname
+#undef proc_pidpath
+#undef kill
 #undef dictionaryWithContentsOfFile
 #undef freeifaddrs
 #undef getifaddrs
@@ -68,6 +110,17 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 - (void)startIndependentIdentity { self.providerCalls++; }
 - (void)updateMenu { self.menuCalls++; }
 - (void)dealloc { [_fixturePreferences release]; [super dealloc]; }
+@end
+
+@interface VMEnvironmentFixture : VMGuestToolsDelegate
+@property(nonatomic,retain) NSMutableArray *events;
+@end
+@implementation VMEnvironmentFixture
+- (void)setEnvironmentVariable:(NSString *)name value:(NSString *)value {
+    (void)value;[self.events addObject:name];
+}
+- (void)setSavedApplicationRelaunchSuppressed:(BOOL)suppressed { (void)suppressed; }
+- (void)dealloc { [_events release];[super dealloc]; }
 @end
 
 #define CHECK(condition) do { if (!(condition)) { fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #condition); return 1; } } while (0)
@@ -139,6 +192,58 @@ int main(void) { @autoreleasepool {
     [delegate applyHostConfiguration];
     CHECK(![preferences boolForKey:VMSEPBridgeKey]);
     CHECK([[preferences stringForKey:VMReadyTokenKey] isEqual:@"boot-D"]);
+    strcpy(fixtureAkd.kp_proc.p_comm,"akd");fixtureAkd.kp_proc.p_pid=999999;
+    fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid();fixtureAkd.kp_proc.p_starttime.tv_sec=1;
+    VMGuestAkdSnapshot original=VMCurrentGuestAkd();CHECK(original.pid==999999);
+    fixtureIsVM=NO;CHECK(VMCurrentGuestAkd().pid==-1);fixtureIsVM=YES;
+    fixtureWrongPath=YES;CHECK(VMCurrentGuestAkd().pid==-1);fixtureWrongPath=NO;
+    fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid()+1;CHECK(VMCurrentGuestAkd().pid==-1);
+    fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid();
+    fixtureTermExits=YES;CHECK(VMRefreshGuestAkdSnapshot(original));
+    CHECK(fixtureTermCount==1&&fixtureKillCount==0);
+    fixtureAkd.kp_proc.p_pid=999999;fixtureTermExits=NO;fixturePidReused=YES;
+    CHECK(VMRefreshGuestAkdSnapshot(original));CHECK(fixtureTermCount==2&&fixtureKillCount==0);
+    fixtureAkd.kp_proc.p_starttime.tv_usec=0;fixturePidReused=NO;
+    CHECK(VMRefreshGuestAkdSnapshot(original));CHECK(fixtureTermCount==3&&fixtureKillCount==1);
+    CHECK(VMGuestBridgeMapped(@"Process: akd [999999]\n/Library/VirtualMac/SEPBridgeCompat.dylib",999999));
+    CHECK(!VMGuestBridgeMapped(@"Process: akd [999998]\n/Library/VirtualMac/SEPBridgeCompat.dylib",999999));
+    CHECK(!VMGuestBridgeMapped(@"VM_SEP_BRIDGE=1",999999));
+    CHECK(!VMStoreIdentityReady(@{}));
+    CHECK(!VMStoreIdentityReady(@{@"ready":@YES}));
+    CHECK(!VMStoreIdentityReady(@{@"storeReady":@"1"}));
+    CHECK(VMStoreIdentityReady(@{@"storeReady":@YES}));
+    CHECK(VMStoreAdapterEnabled(YES,YES,@{@"storeReady":@YES},YES,YES));
+    CHECK(!VMStoreAdapterEnabled(NO,YES,@{@"storeReady":@YES},YES,YES));
+    CHECK(!VMStoreAdapterEnabled(YES,NO,@{@"storeReady":@YES},YES,YES));
+    CHECK(!VMStoreAdapterEnabled(YES,YES,@{@"storeReady":@YES},NO,YES));
+    CHECK(!VMStoreAdapterEnabled(YES,YES,@{@"storeReady":@YES},YES,NO));
+    delegate.storePreparing=YES;
+    [delegate showMediaIdentity:nil];
+    CHECK(delegate.storePreparing); // busy guard must not open UI or launch tools
+    delegate.storePreparing=NO;
+    delegate.identityPreparing=YES;
+    [delegate showAppleServices:nil];
+    CHECK(delegate.identityPreparing); // guarded path never creates UI/tasks
+    NSString *large=[@"" stringByPaddingToLength:131072 withString:@"x" startingAtIndex:0];
+    NSString *drained=[delegate outputForExecutable:@"/usr/bin/printf" arguments:@[@"%s",large]];
+    CHECK([drained isEqual:large]); // exceeds pipe capacity; drain precedes child exit
+    VMEnvironmentFixture *environment=[VMEnvironmentFixture new];
+    environment.events=[NSMutableArray array];environment.environmentPolicyAvailable=YES;
+    // Disable path is exercised with actual applyOpenGL worker implementation.
+    environment.environmentSnapshot=@{@"openGL":@NO,@"identity":@NO,@"account":@NO};
+    dispatch_semaphore_t applied=dispatch_semaphore_create(0);
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{
+        [environment applyOpenGL];dispatch_semaphore_signal(applied);
+    });
+    CHECK(!dispatch_semaphore_wait(applied,dispatch_time(DISPATCH_TIME_NOW,2*NSEC_PER_SEC)));
+    CHECK([environment.events.firstObject isEqual:@"VM_STORE_IDENTITY"]);
+    CHECK([environment.events indexOfObject:@"DYLD_INSERT_LIBRARIES"]<
+        [environment.events indexOfObject:@"VM_INDEPENDENT_IDENTITY_TOKEN"]);
+    CHECK([environment.events indexOfObject:@"VM_SEP_BRIDGE"]<
+        [environment.events indexOfObject:@"VM_INDEPENDENT_IDENTITY_TOKEN"]);
+    CHECK([environment.events indexOfObject:@"VM_STORE_IDENTITY"]<
+        [environment.events indexOfObject:@"DYLD_INSERT_LIBRARIES"]);
+    [environment release];
     puts("PASS real Guest Tools boot-token initialization, same-boot menu/relaunch preservation, new-token policy and type guards; temporary plist and memory-only preferences.");
     [relaunched release]; [delegate release]; [preferences release]; [fixtureMenu release];
     [fixtureConfiguration release];

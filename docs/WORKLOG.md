@@ -1103,3 +1103,12 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 原Disk逻辑512GiB、st_blocks统计425.51GiB，APFS共享克隆block不能据此估算永久删除可回收空间。按AGENTS禁不可回滚删除规则，metadata-only rename原bundle到/var/mobile/Media/VirtualMac/.RetiredVMs/Sequoia-20261220.bundle，不unlink/rm；visibleVMs只Sequoia-SerialAux.bundle。此次释放空间0，未永久删除原盘。
 - 移动前先建立root回滚脚本.restore路径(无覆盖)、读取备份证据；压缩metadata备份因iPad缺gzip失败，不丢原数据，退役bundle自身完整保留且回滚已就绪。随后用未压缩tar拉回原MID/Hardware/config/Identities/Settings与rollback/receipt到.diag/20261220-vm-cleanup。完整Disk与Aux保留原inode于退役目录，不大文件下载。
 - 验后SerialAux Disk等5关键inode保持、4小资产SHA保持；App4326/VMM4483未重启，guest独立身份ready/boundtrue。未修改AccountsDB/keychain、未停服务/进程/注入。恢复入口/var/mobile/Media/VirtualMac/.RetiredVMs/restore-Sequoia-20261220.py(需root，拒覆盖原路径)。当前原机路径不存在，旧手册的原机未动/仍原路径是历史状态。
+
+
+### 2026-12-20 用户明确授权永久删除旧退役VM
+
+- 用户明确指令“直接永久删除”，确认当前Sequoia-SerialAux完全取代旧机。本次授权覆盖此前可回滚暂存，不延伸到任何其他目录。先再次只读确认最后运行路径是SerialAux、App4326/VMM4483、两bundle资产不同inode/linkcount1，退役旧Disk仍237170842/512GiB且无symlink，少于32文件。
+- 原metadata/回滚/配置此前完整取回.diag；用户不要求保留旧盘。使用fd安全shutil.rmtree仅删/var/mobile/Media/VirtualMac/.RetiredVMs/Sequoia-20261220.bundle，耗时26.66s；原盘永久不可恢复，旧restore脚本改名obsolete，当前仅SerialAux可见。
+- 可用空间前1086368387072后增加31149662208 bytes（净29.0104GiB，APFS共享克隆所以不是425.5GiB全额）；不把净变化当精确独占block测量。SerialAux5个关键文件inode/size保持、4小资产SHA保持、独立身份ready/boundtrue；App/VMM PID没变、没有重启/注入/停止服务。
+- 最新285deb在iPad指定File Provider目录已存在，22,652,088 bytes / SHA8ba79389bef211ed5faa4c88d6529d1684289f24196a66707b4e100913bd86bd与本地一致，未重复覆盖或安装。用户计划正常关闭VM后回宿主安装，旧281deb仍保留，旧原VM盘不再是回滚资产。
+- 证据.diag/20261220-vm-permanent-cleanup/，remote deletion receipt同.RetiredVMs。旧Worklog“退役可恢复/暂未释放空间”仅描述前一步，当前以此条为准。

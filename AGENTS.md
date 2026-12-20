@@ -24,7 +24,7 @@
 ### 2026-12-20 VM清理后的实际布局
 
 - VM列表仅保留`Sequoia-SerialAux.bundle`，当前App/VMM运行它，磁盘/Aux/身份/config已独立性核验。
-- 原`Sequoia.bundle`已可回滚退役到`/var/mobile/Media/VirtualMac/.RetiredVMs/Sequoia-20261220.bundle`，不是永久删除，暂未释放空间。root回滚脚本同目录`restore-Sequoia-20261220.py`；原盘/辅助文件inode完整保留。不要按旧文档假定原机仍在原路径或“原机未动”是当前状态。
+- 用户随后明确要求“直接永久删除”，旧退役`/var/mobile/Media/VirtualMac/.RetiredVMs/Sequoia-20261220.bundle`现已永久删除，旧restore脚本已obsolete，不可恢复原盘；可用空间净增加29.01GiB。原metadata备份仅在.diag，不含旧Disk。不要按旧文档假定原盘仍可回滚或“原机未动”是当前状态。
 - 只做inactivebundle rename和小metadata取回，没有重启/停止任何App/VMM/宿主系统服务、没有改iCloud账号。证据`.diag/20261220-vm-cleanup/`；SerialAux关键文件SHA和独立ADIready/bound保持。
 
 ## 1. 十条行为准则（load-bearing，逐条遵守）

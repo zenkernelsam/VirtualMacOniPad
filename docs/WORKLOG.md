@@ -1122,3 +1122,12 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - ownGuestTools重新launch后静默状态，.ready仍周期写说明不能称didFinish完全未调用。增加幂等startGuestTools+mainqueuefallback/阶段日志，现场diagnosticapp freshinode替换（旧.app保存在/Library/.VirtualMac-diagnostic.5eMgXbnM/previous.app），日志initialize/statusready1/policy1/providerstart，新server10204/port49502/env完整。
 - provider启动刷新guestakd后on-demand未自动起来（旧677已退出）；本地gui/501 kickstart无-k后新10314，vmmap确认3库/install20/fake-nonvm，GuestToolsbridge1，最新2m无NoAnisette/hostattestation失败。源码补仅VMsysctl1/currentuid的guestkickstart，PID/path/starttime保护不变；不涉及iPad任何系统进程。
 - 当前登录成功仍待用户正常一次密码/2FA回报，未自行登录/改抑制字段；SDKready/映射不当作iCloud续验成功。sourcefixture/ASan双架构通过，后续新完整包以sourcecommit重编交付，历史285仍保留。
+
+
+### 2026-12-21 build289升级/启动修复交付
+
+- 功能源4151b90a2f，包VirtualMac_1.2.3_4151b90a2f.deb，version2:1.2.3+289.4151b90a2f，22,647,736 bytes，SHA256692d3322405700e6b64222fea037a8ebb67c3e7eb7e5688f588c9c43ebe94b3a，GuestTools289-a08411f7ce408c1f。
+- 新App/GuestTools universal真实重编非单arm64diagnostic；842源码与cleanHEAD核对，93platform/min14.5、91trustcache、8strict签名、57guest无私人state/backup、旧包归属冲突0全部通过。cachedVM/install/network依赖源码逐字未变，完整14.5ABI缺DSC仍跳过。
+- 已复制release、飞牛本地和iPad指定File Provider Storage，上传独立temporary验size/hash/owner501mode644后rename，不覆盖285/281，不安装宿主包、不重启iPad/VM或注入运行中进程。receipt .diag/20261221-guest-upgrade-fix/final-verification-receipt.json。
+- Current guest实际285+本地startupdiagnostic补丁（不是289）：GuestToolsstate ready1/policy1/bridge1；akd10314有3库，5个independent-anisette均ok1/code0。新5m系统日志exit0/0rows，只能描述窗口没有返回事件，不能当登录成功。只读postlocal修复仍OctagonReady/CKKS23ready/CloudKit有效、RenewCredentialstrue；待用户正常更新凭据/2FA验收，不清系统24h提示抑制、不重置账户。
+- 本轮按已授权客机修复做交易和ownGuestTools重生，保留旧.code/rollback，未修改AccountsDB/keychain或用户identity。宿主仍285，正常关VM后安装289可固化启动/升级修复，文档HEAD以后增加不改变包源。

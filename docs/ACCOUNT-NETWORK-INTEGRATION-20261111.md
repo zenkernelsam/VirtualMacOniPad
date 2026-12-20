@@ -142,3 +142,10 @@ GuestTools新增准备进度及单独媒体身份按钮。只有准备成功/独
 当前guest用本地freshinode交易补全285，全部8件签名验证及旧代码回滚保留；随后诊断启动兜底恢复provider/env，客机akd正常唤醒后映射3库、独立identityready/bound、bridgeLoaded1。原有OctagonReady/23CKKSready未重置，用户密码/2FA及本次更新凭据结果仍须正常UI验证。本轮未重启VM或iPad、未部署宿主hook、未修改用户账号/身份文件。
 
 新包同时纳入启动兜底、阶段日志及guestakd刷新后的固定本地唤醒。主线程UI通知是否完全漏掉没有唯一证据（旧ready周期更新），不将启动兜底当作单独根因证明。最终指纹及安装交付以下续记为准。
+
+
+### build289完整交付
+
+`VirtualMac_1.2.3_4151b90a2f.deb`，**22,647,736 bytes**，SHA256 `692d3322405700e6b64222fea037a8ebb67c3e7eb7e5688f588c9c43ebe94b3a`，预期GuestTools `289-a08411f7ce408c1f`。代码4151b90a2f，93平台/91trustcache/8strict签名/私人状态与旧包归属检查通过，已复制iPad指定File Provider目录及release/飞牛本地，未安装。
+
+当前本地guest已手动补全285+诊断启动兜底，5次独立Anisette成功，OctagonReady/CKKS23ready，RenewCredentials提醒仍待用户正常验证；这不是新289整包运行证明。正常关闭VM后安装289再核App289和上述payloadmarker。用户iCloud失败不能据此宣布全解，必须确认正常UI/2FA与本次错误返回。

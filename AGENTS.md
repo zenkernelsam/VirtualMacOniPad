@@ -27,6 +27,12 @@
 - 用户随后明确要求“直接永久删除”，旧退役`/var/mobile/Media/VirtualMac/.RetiredVMs/Sequoia-20261220.bundle`现已永久删除，旧restore脚本已obsolete，不可恢复原盘；可用空间净增加29.01GiB。原metadata备份仅在.diag，不含旧Disk。不要按旧文档假定原盘仍可回滚或“原机未动”是当前状态。
 - 只做inactivebundle rename和小metadata取回，没有重启/停止任何App/VMM/宿主系统服务、没有改iCloud账号。证据`.diag/20261220-vm-cleanup/`；SerialAux关键文件SHA和独立ADIready/bound保持。
 
+### 2026-12-21 最新升级修复状态
+
+- 宿主285但guest仍281导致失败：失败callback发布新config，旧agent单tokenACK误停升级。新289修真实GUIguard/等待不耗repair预算/失败不更新config/ACK校payloadbuild与错误stage；启动幂等fallback+guestakd无-k唤醒。
+- Current guest手动freshinode补全285+诊断启动app，akd10314实际3库/5次独立Anisette成功；OctagonReady/CKKS23ready但RenewCredentials仍true，当前新登录待用户正常验证。没改账号/keychain/identity或宿主系统进程。
+- 最新交付包289功能源4151b90a2f，GuestTools289-a08411f7ce408c1f，SHA692d3322405700e6b64222fea037a8ebb67c3e7eb7e5688f588c9c43ebe94b3a，已复制iPadFileProvider未安装；285/281仍在。源码构建/协议不能冒充实际整包登入成功。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

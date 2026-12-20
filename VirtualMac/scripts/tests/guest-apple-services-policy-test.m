@@ -112,6 +112,26 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 - (void)dealloc { [_fixturePreferences release]; [super dealloc]; }
 @end
 
+@interface VMWakeFixture : VMGuestToolsDelegate
+@property(nonatomic,copy) NSString *command;
+@property(nonatomic,retain) NSArray *arguments;
+@end
+@implementation VMWakeFixture
+- (NSString *)outputForExecutable:(NSString *)path arguments:(NSArray *)arguments {
+    self.command=path;self.arguments=arguments;return @"";
+}
+- (void)dealloc { [_command release];[_arguments release];[super dealloc]; }
+@end
+
+@interface VMLaunchFixture : VMGuestToolsDelegate
+@property(nonatomic) NSUInteger starts;
+@end
+@implementation VMLaunchFixture
+- (void)startGuestTools {
+    if ([self beginGuestToolsInitialization]) self.starts++;
+}
+@end
+
 @interface VMEnvironmentFixture : VMGuestToolsDelegate
 @property(nonatomic,retain) NSMutableArray *events;
 @end
@@ -148,6 +168,19 @@ int main(void) { @autoreleasepool {
     // Production menuWillOpen only discards its parameter; an opaque fixture
     // avoids constructing any actual AppKit menu or opening a UI session.
     NSObject *fixtureMenu = [NSObject new];
+    VMLaunchFixture *launch=[VMLaunchFixture new];
+    NSNotification *launched=[NSNotification notificationWithName:NSApplicationDidFinishLaunchingNotification object:nil];
+    // The fallback starts without AppKit delivery; a later real callback is
+    // routed through the same production state gate and cannot initialize twice.
+    [launch startGuestTools];
+    [launch applicationDidFinishLaunching:launched];
+    CHECK(launch.starts==1&&launch.guestToolsStarted);
+    [launch release];
+    launch=[VMLaunchFixture new];
+    [launch applicationDidFinishLaunching:launched];
+    [launch startGuestTools];
+    CHECK(launch.starts==1&&launch.guestToolsStarted);
+    [launch release];
     delegate.fixturePreferences = preferences;
     CHECK(store(@"boot-A", @YES));
     [delegate applyHostConfiguration];
@@ -196,6 +229,14 @@ int main(void) { @autoreleasepool {
     fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid();fixtureAkd.kp_proc.p_starttime.tv_sec=1;
     VMGuestAkdSnapshot original=VMCurrentGuestAkd();CHECK(original.pid==999999);
     fixtureIsVM=NO;CHECK(VMCurrentGuestAkd().pid==-1);fixtureIsVM=YES;
+    VMWakeFixture *wake=[VMWakeFixture new];
+    CHECK([wake wakeGuestAkd]);
+    CHECK([wake.command isEqual:@"/bin/launchctl"]);
+    CHECK(([wake.arguments isEqual:@[@"kickstart",[NSString stringWithFormat:@"gui/%u/com.apple.akd",getuid()]]]));
+    CHECK(![wake.arguments containsObject:@"-k"]);
+    wake.command=nil;fixtureIsVM=NO;
+    CHECK(![wake wakeGuestAkd]&&!wake.command);fixtureIsVM=YES;
+    [wake release];
     fixtureWrongPath=YES;CHECK(VMCurrentGuestAkd().pid==-1);fixtureWrongPath=NO;
     fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid()+1;CHECK(VMCurrentGuestAkd().pid==-1);
     fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid();

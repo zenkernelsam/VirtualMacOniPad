@@ -37,6 +37,13 @@ static VMGuestAkdSnapshot VMCurrentGuestAkd(void)
     free(processes); return result;
 }
 
+static BOOL VMGuestAkdWakeAllowed(void)
+{
+    int vm = 0; size_t size = sizeof(vm);
+    return getuid() >= 501 && !sysctlbyname("kern.hv_vmm_present", &vm, &size, NULL, 0) &&
+        size == sizeof(vm) && vm == 1;
+}
+
 static BOOL VMGuestAkdUnchanged(VMGuestAkdSnapshot original)
 {
     struct kinfo_proc process = {0}; size_t size = sizeof(process);
@@ -136,6 +143,7 @@ static NSString *VML(NSString *key)
 @property(nonatomic) NSUInteger identityGeneration;
 @property(nonatomic, retain) NSDictionary *environmentSnapshot;
 @property(nonatomic) BOOL environmentPolicyAvailable;
+@property(nonatomic) BOOL guestToolsStarted;
 @end
 
 @implementation VMGuestToolsDelegate
@@ -181,6 +189,9 @@ static NSString *VML(NSString *key)
     self.hostRelayToken = [relayToken isKindOfClass:NSString.class] && [relayToken length] == 64
         ? relayToken : nil;
     self.hostRelayAddress = VMSEPPreferredHost(configuration[@"AppleServicesRelayHosts"]);
+    fprintf(stderr, "[GuestTools] host-config token=%d services=%d relay=%d address=%s\n",
+        self.readyToken.length > 0, [self.preferences boolForKey:VMSEPBridgeKey],
+        self.hostRelayToken.length == 64, self.hostRelayAddress.UTF8String ?: "none");
     [self.preferences synchronize];
 }
 
@@ -601,7 +612,9 @@ static NSString *VML(NSString *key)
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         @autoreleasepool {
             VMGuestAkdSnapshot original = VMCurrentGuestAkd();
-            (void)VMRefreshGuestAkdSnapshot(original);
+            BOOL refreshed = VMRefreshGuestAkdSnapshot(original);
+            BOOL wake = (original.pid < 0 || refreshed) && [self wakeGuestAkd];
+            fprintf(stderr, "[GuestTools] guest-akd refresh=%d wake-requested=%d\n", refreshed, wake);
             dispatch_async(dispatch_get_main_queue(), ^{
                 self.akdRefreshing = NO;
                 if (self.akdRefreshAgain) {
@@ -610,6 +623,16 @@ static NSString *VML(NSString *key)
             });
         }
     });
+}
+
+- (BOOL)wakeGuestAkd
+{
+    if (!VMGuestAkdWakeAllowed()) return NO;
+    NSString *job = [NSString stringWithFormat:@"gui/%u/com.apple.akd", getuid()];
+    [self outputForExecutable:@"/bin/launchctl" arguments:@[@"kickstart", job]];
+    // This requests an on-demand launch, not proof that a new process loaded
+    // the bridge; the separate current-PID mapping check provides that witness.
+    return YES;
 }
 
 - (void)refreshIdentityStatus
@@ -630,6 +653,9 @@ static NSString *VML(NSString *key)
                 self.securityPolicyAvailable = policy;
                 self.securityPolicyChecked = YES;
                 self.statusChecking = NO;
+                fprintf(stderr, "[GuestTools] identity-status ready=%d store=%d policy=%d bridge=%d\n",
+                    [self.identityStatus[@"ready"] boolValue], VMStoreIdentityReady(self.identityStatus),
+                    policy, mapped);
                 [self applyOpenGL]; [self startIndependentIdentity]; [self updateMenu];
             });
         }
@@ -659,6 +685,7 @@ static NSString *VML(NSString *key)
         ![self securityPolicySupportsOpenGL] ||
         ![self.identityStatus[@"ready"] boolValue]) return;
     self.identityStarting = YES;
+    fprintf(stderr, "[GuestTools] provider-start requested\n");
     NSUInteger generation = ++self.identityGeneration;
     unsigned char random[32]; arc4random_buf(random, sizeof(random));
     NSMutableString *token = [NSMutableString string];
@@ -705,6 +732,7 @@ static NSString *VML(NSString *key)
                 self.identityServer = nil; self.identityPort = nil; [self applyOpenGL]; return;
             }
             self.identityPort = port;
+            fprintf(stderr, "[GuestTools] provider-port ready=%d running=%d\n", valid, task.running);
             self.akdRefreshPending = YES;
             [self applyOpenGL];
             // Guest akd must inherit the new user environment. This occurs once
@@ -945,6 +973,13 @@ static NSString *VML(NSString *key)
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
     (void)notification;
+    [self startGuestTools];
+}
+
+- (void)startGuestTools
+{
+    if (![self beginGuestToolsInitialization]) return;
+    fprintf(stderr, "[GuestTools] initialization pid=%d\n", getpid());
     [self applyHostConfiguration];
     [self applyOpenGL];
     [self startIndependentIdentity];
@@ -1012,6 +1047,13 @@ static NSString *VML(NSString *key)
         target:self selector:@selector(identityStatusTick:) userInfo:nil repeats:YES];
 }
 
+- (BOOL)beginGuestToolsInitialization
+{
+    if (self.guestToolsStarted) return NO;
+    self.guestToolsStarted = YES;
+    return YES;
+}
+
 @end
 
 
@@ -1022,6 +1064,10 @@ int main(int argc, const char *argv[])
     NSApplication *application = NSApplication.sharedApplication;
     VMGuestToolsDelegate *delegate = [VMGuestToolsDelegate new];
     application.delegate = delegate;
+    // A command-line LaunchAgent may enter the AppKit event loop without the
+    // normal launch notification. Start from that loop as well; the common
+    // method is idempotent when AppKit delivers its delegate callback.
+    dispatch_async(dispatch_get_main_queue(), ^{ [delegate startGuestTools]; });
     [application run];
     [delegate release];
     [pool drain];

@@ -38,6 +38,7 @@ static BOOL gGuestMenuRestartedForToken;
 // within one connection, a few repairs are enough to recover an interrupted
 // install.  After that, keep probing at a low rate without copying payloads.
 static const NSUInteger kGuestToolsMaxRepairAttempts = 3;
+static NSUInteger gGuestPayloadRepairAttempts;
 static uint64_t gGuestProvisioningGeneration;
 static NSUInteger gGuestConnectionCount;
 
@@ -205,6 +206,7 @@ void VZGuestToolsReset(void)
     gGuestReadyToken = nil;
     gGuestToolsAcknowledged = NO;
     gGuestMenuRestartedForToken = NO;
+    gGuestPayloadRepairAttempts = 0;
 }
 
 BOOL VZGuestToolsConfigureDevice(id configuration)
@@ -357,8 +359,9 @@ static void VZGuestToolsPollProcess(NSNumber *processIdentifier,
                     initWithBase64EncodedString:base64 options:0] autorelease];
                 if (part.length) [output appendData:part];
             }
-            completion([result[@"exitcode"] integerValue] == 0,
-                       output);
+            NSInteger exitCode = [result[@"exitcode"] integerValue];
+            if (exitCode != 0) VZGuestToolsLog(@"guest command PID %@ exited %@", processIdentifier, result[@"exitcode"]);
+            completion(exitCode == 0, output);
             return;
         }
         if (!result || attempts >= 300) {
@@ -510,6 +513,40 @@ static NSData *VZGuestToolsConfigurationData(NSString *build)
     return data;
 }
 
+// A console UID alone can name loginwindow's temporary _mbsetupuser (248)
+// or another system account during login. Require the actual Aqua domain.
+static NSString *VZGuestToolsDesktopGuard(void)
+{
+    return @"uid=$(/usr/bin/stat -f %u /dev/console); "
+           "case $uid in ''|*[!0-9]*) echo VIRTUAL_MAC_WAITING_FOR_DESKTOP; exit 75;; esac; "
+           "test \"$uid\" -ge 501 || { echo VIRTUAL_MAC_WAITING_FOR_DESKTOP; exit 75; }; "
+           "user=$(/usr/bin/id -nu \"$uid\" 2>/dev/null) || { echo VIRTUAL_MAC_WAITING_FOR_DESKTOP; exit 75; }; "
+           "case $user in ''|root|_*|loginwindow) echo VIRTUAL_MAC_WAITING_FOR_DESKTOP; exit 75;; esac; "
+           "test -f /var/db/.AppleSetupDone && "
+           "/bin/launchctl print \"gui/$uid\" >/dev/null 2>&1 || { echo VIRTUAL_MAC_WAITING_FOR_DESKTOP; exit 75; }; ";
+}
+
+static BOOL VZGuestToolsAcknowledgementMatches(NSString *text, NSString *token, NSString *build)
+{
+    NSArray *fields = [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet];
+    return fields.count == 2 && token.length && build.length &&
+        [fields[0] isEqualToString:token] && [fields[1] isEqualToString:build];
+}
+
+static NSString *VZGuestToolsPackagedBuild(void)
+{
+    NSString *path = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:
+        @"GuestTools/VirtualMacGuestTools.tar.gz"];
+    NSData *archive = [NSData dataWithContentsOfFile:path];
+    if (!archive.length) return nil;
+    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(archive.bytes, (CC_LONG)archive.length, digest);
+    NSMutableString *shortDigest = [NSMutableString string];
+    for (NSUInteger index = 0; index < 8; index++) [shortDigest appendFormat:@"%02x", digest[index]];
+    return [NSString stringWithFormat:@"%@-%@",
+        [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"0", shortDigest];
+}
+
 static void VZGuestToolsActivate(BOOL payloadChanged, uint64_t generation,
                                  void (^completion)(BOOL success))
 {
@@ -523,11 +560,7 @@ static void VZGuestToolsActivate(BOOL payloadChanged, uint64_t generation,
         ? @"/bin/launchctl kickstart -k \"$job\" 2>/dev/null || true"
         : @"/bin/launchctl kickstart \"$job\" 2>/dev/null || true";
     NSString *script = [NSString stringWithFormat:
-        @"uid=$(/usr/bin/stat -f %%u /dev/console); "
-         "case $uid in ''|0) "
-             "echo VIRTUAL_MAC_WAITING_FOR_DESKTOP; exit 75;; esac; "
-         "test -f /var/db/.AppleSetupDone || { "
-             "echo VIRTUAL_MAC_WAITING_FOR_DESKTOP; exit 75; }; "
+        @"%@"
          "%@"
          "/usr/bin/xattr -cr /Library/VirtualMac "
              "/Library/LaunchAgents/com.mac.virtual.guest-tools.plist; "
@@ -546,7 +579,7 @@ static void VZGuestToolsActivate(BOOL payloadChanged, uint64_t generation,
          "/bin/launchctl print \"$job\" "
              "2>&1 | /usr/bin/tail -n 24; "
          "echo VIRTUAL_MAC_ACTIVATED",
-         readyResetCommand, registeredJobCommand];
+         VZGuestToolsDesktopGuard(), readyResetCommand, registeredJobCommand];
     VZGuestToolsRun(@"/bin/sh", @[@"-c", script],
         ^(BOOL success, NSData *output) {
             if (generation != __atomic_load_n(&gGuestProvisioningGeneration,
@@ -681,14 +714,7 @@ static void VZGuestToolsInstallPayload(uint64_t generation,
         completion(NO);
         return;
     }
-    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(archive.bytes, (CC_LONG)archive.length, digest);
-    NSMutableString *payloadDigest = [NSMutableString string];
-    for (NSUInteger index = 0; index < 8; ++index)
-        [payloadDigest appendFormat:@"%02x", digest[index]];
-    NSString *build = [NSString stringWithFormat:@"%@-%@",
-        [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]
-            ?: @"0", payloadDigest];
+    NSString *build = VZGuestToolsPackagedBuild();
     NSData *configuration = VZGuestToolsConfigurationData(build);
     if (!configuration.length) {
         completion(NO);
@@ -744,10 +770,9 @@ static void VZGuestToolsInstallPayload(uint64_t generation,
                     return;
                 }
                 NSString *finish = [NSString stringWithFormat:
-                    @"set -e; "
-                     "uid=$(/usr/bin/stat -f %%u /dev/console); "
-                     "case $uid in ''|0) exit 75;; esac; "
-                     "test -f /var/db/.AppleSetupDone; "
+                    @"phase=desktop; trap 'status=$?; test \"$status\" -eq 0 || echo VIRTUAL_MAC_PAYLOAD_FAILED:$phase:$status' 0; set -e; "
+                     "%@"
+                     "phase=unregister; "
                      "/bin/launchctl bootout "
                         "\"gui/$uid/com.mac.virtual.guest-tools\" "
                         "2>/dev/null || true; "
@@ -766,9 +791,12 @@ static void VZGuestToolsInstallPayload(uint64_t generation,
                      "then /usr/bin/defaults delete "
                         "/Library/Preferences/com.apple.loginwindow LoginHook "
                         "2>/dev/null || true; fi; "
+                     "phase=extract; "
                      "stage=$(/usr/bin/mktemp -d /tmp/VirtualMacGuestToolsPayload.XXXXXXXX); "
                      "/usr/bin/tar --no-same-owner -xmzf /tmp/VirtualMacGuestTools.tar.gz -C \"$stage\"; "
+                     "phase=code; "
                      "/bin/sh \"$stage/Library/VirtualMac/install-guest-payload.sh\" \"$stage/Library/VirtualMac\"; "
+                     "phase=metadata; "
                      "/bin/mkdir -p /Library/LaunchAgents; "
                      "/usr/sbin/chown root:wheel "
                         "/tmp/VirtualMacGuestToolsConfiguration.plist; "
@@ -784,6 +812,7 @@ static void VZGuestToolsInstallPayload(uint64_t generation,
                         "'/Library/VirtualMac/Virtual Mac Guest Tools.app'; "
                      "/usr/bin/codesign --verify --strict "
                         "/Library/VirtualMac/OpenGLPVGCompat.dylib; "
+                     "phase=launchagent; "
                      "/bin/cp -f \"$stage/Library/LaunchAgents/com.mac.virtual.guest-tools.plist\" "
                         "/Library/LaunchAgents/com.mac.virtual.guest-tools.plist.new; "
                      "/usr/sbin/chown root:wheel "
@@ -795,7 +824,7 @@ static void VZGuestToolsInstallPayload(uint64_t generation,
                         "/Library/LaunchAgents/com.mac.virtual.guest-tools.plist; "
                      "printf '%%s' '%@' > /Library/VirtualMac/.build; "
                      "# Keep staging and backups for explicit rollback.\n "
-                     "echo VIRTUAL_MAC_PAYLOAD_INSTALLED", build];
+                     "echo VIRTUAL_MAC_PAYLOAD_INSTALLED", VZGuestToolsDesktopGuard(), build];
                 VZGuestToolsRun(@"/bin/sh", @[@"-c", finish],
                     ^(BOOL installed, NSData *finishOutput) {
                     NSString *text = [[[NSString alloc]
@@ -806,27 +835,10 @@ static void VZGuestToolsInstallPayload(uint64_t generation,
                     if (!installed) {
                         VZGuestToolsLog(@"payload setup failed: %@",
                                         text ?: @"unknown error");
-                        // The setup script boots the agent out before
-                        // replacing it. If it stops partway, install the new
-                        // configuration and restart whatever agent is still on
-                        // disk, so it can acknowledge this session's token and
-                        // end the retry loop. A missing agent just fails to
-                        // bootstrap.
-                        VZGuestToolsRun(@"/bin/sh", @[@"-c", update],
-                            ^(BOOL restored, NSData *restoreOutput) {
-                            (void)restored;
-                            (void)restoreOutput;
-                            if (generation != __atomic_load_n(
-                                    &gGuestProvisioningGeneration,
-                                    __ATOMIC_ACQUIRE)) {
-                                completion(NO);
-                                return;
-                            }
-                            VZGuestToolsActivate(NO, generation,
-                                ^(BOOL activated) {
-                                    (void)activated;
-                                    completion(NO);
-                                });
+                        // Keep the old configuration/build together. Publishing
+                        // a new ReadyToken to old code can falsely stop repair.
+                        VZGuestToolsActivate(NO, generation, ^(BOOL activated) {
+                            (void)activated; completion(NO);
                         });
                         return;
                     }
@@ -843,11 +855,9 @@ static void VZGuestToolsProvisionDesktop(NSUInteger attempt)
     uint64_t generation = __atomic_load_n(
         &gGuestProvisioningGeneration, __ATOMIC_ACQUIRE);
     if (gGuestToolsAcknowledged || !gGuestReadyToken.length) return;
-    NSString *probe =
-        @"uid=$(/usr/bin/stat -f %u /dev/console); "
-         "case $uid in ''|0) exit 75;; esac; "
-         "test -f /var/db/.AppleSetupDone || exit 75; "
-         "/bin/cat /tmp/VirtualMacGuestTools.ready 2>/dev/null || true";
+    NSString *probe = [VZGuestToolsDesktopGuard() stringByAppendingString:
+        @"/bin/cat /tmp/VirtualMacGuestTools.ready 2>/dev/null || true; "
+         "printf '\\n'; /bin/cat /Library/VirtualMac/.build 2>/dev/null || true"];
     VZGuestToolsRun(@"/bin/sh", @[@"-c", probe],
         ^(BOOL success, NSData *output) {
             NSString *text = [[[NSString alloc] initWithData:output
@@ -860,7 +870,9 @@ static void VZGuestToolsProvisionDesktop(NSUInteger attempt)
                 if (gGuestRemovalPending) VZGuestToolsUninstall();
                 return;
             }
-            if (success && [text isEqualToString:gGuestReadyToken]) {
+            BOOL currentCode = VZGuestToolsAcknowledgementMatches(text, gGuestReadyToken,
+                VZGuestToolsPackagedBuild());
+            if (success && currentCode) {
                 gGuestToolsAcknowledged = YES;
                 VZGuestToolsLog(@"guest menu extra acknowledged token %@",
                                 gGuestReadyToken);
@@ -883,8 +895,8 @@ static void VZGuestToolsProvisionDesktop(NSUInteger attempt)
             if (attempt == 0 || attempt % 6 == 0)
                 VZGuestToolsLog(@"guest menu extra not acknowledged; %@ attempt %lu",
                     attempt ? @"repair" : @"installing", (unsigned long)attempt + 1);
-            if (attempt >= kGuestToolsMaxRepairAttempts) {
-                if (attempt == kGuestToolsMaxRepairAttempts)
+            if (gGuestPayloadRepairAttempts >= kGuestToolsMaxRepairAttempts) {
+                if (gGuestPayloadRepairAttempts == kGuestToolsMaxRepairAttempts)
                     VZGuestToolsLog(@"guest menu extra still not acknowledged; "
                                     @"suppressing payload repairs until the "
                                     @"guest agent reconnects");
@@ -898,6 +910,7 @@ static void VZGuestToolsProvisionDesktop(NSUInteger attempt)
                     });
                 return;
             }
+            gGuestPayloadRepairAttempts++;
             VZGuestToolsInstallPayload(generation, ^(BOOL installed) {
                 if (!installed && (attempt == 0 || attempt % 6 == 0))
                     VZGuestToolsLog(@"guest payload repair will be retried");

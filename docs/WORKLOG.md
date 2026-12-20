@@ -1112,3 +1112,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 可用空间前1086368387072后增加31149662208 bytes（净29.0104GiB，APFS共享克隆所以不是425.5GiB全额）；不把净变化当精确独占block测量。SerialAux5个关键文件inode/size保持、4小资产SHA保持、独立身份ready/boundtrue；App/VMM PID没变、没有重启/注入/停止服务。
 - 最新285deb在iPad指定File Provider目录已存在，22,652,088 bytes / SHA8ba79389bef211ed5faa4c88d6529d1684289f24196a66707b4e100913bd86bd与本地一致，未重复覆盖或安装。用户计划正常关闭VM后回宿主安装，旧281deb仍保留，旧原VM盘不再是回滚资产。
 - 证据.diag/20261220-vm-permanent-cleanup/，remote deletion receipt同.RetiredVMs。旧Worklog“退役可恢复/暂未释放空间”仅描述前一步，当前以此条为准。
+
+
+### 2026-12-20 至21 修复285实际guest升级未完成 / iCloud新失败
+
+- 用户报告最新安装仍iCloud失败。只读确认宿主dpkg285，但guest /Library/VirtualMac/.build仍281，provider--status只有旧3字段；HostConfig已285/tokenenabled，akd677无桥库，正常错误-7066/BAA-10000/NoAnisette-8004/-43004/服务器-22410。现有iCloud1/CloudKit有效、OctagonReady/CKKS23ready未丢，有RenewCredentials提醒，不重置信任/账号。
+- 宿主VirtualMac.log逐字payload setup failed空输出/WAITING_FOR_DESKTOP，随后旧agent用新token ACK停止修复；当前/tmp完整归档hash038ae90ca66a43d1正确，无新交易/stage，唯一Library交易为11/14旧安装。空输出不能证明具体旧UID，但确定失败callback发布新config+单tokenACK假就绪。源码修统一真实GUI/UID/setupguard、等待不消耗预算、失败不发布config、ACK同时匹配payloadbuild，错误带stage/exitcode。5guard+4真实signedtxn测试通过。
+- 为修当前客机本地执行已授权的可回滚交易：sudo从已核验归档解至/tmp，8件签名preflight通过，freshinode安装成功/Library/.VirtualMac-install.zfc6JtlV/rollback.sh，.build285-038ae90ca66a43d1；旧代码mapping持续保持。只动guest代码/.build，不读写用户身份/keychain/AccountsDB；没安装iPaddeb/没重启VM/iPad/没运行中注入。
+- ownGuestTools重新launch后静默状态，.ready仍周期写说明不能称didFinish完全未调用。增加幂等startGuestTools+mainqueuefallback/阶段日志，现场diagnosticapp freshinode替换（旧.app保存在/Library/.VirtualMac-diagnostic.5eMgXbnM/previous.app），日志initialize/statusready1/policy1/providerstart，新server10204/port49502/env完整。
+- provider启动刷新guestakd后on-demand未自动起来（旧677已退出）；本地gui/501 kickstart无-k后新10314，vmmap确认3库/install20/fake-nonvm，GuestToolsbridge1，最新2m无NoAnisette/hostattestation失败。源码补仅VMsysctl1/currentuid的guestkickstart，PID/path/starttime保护不变；不涉及iPad任何系统进程。
+- 当前登录成功仍待用户正常一次密码/2FA回报，未自行登录/改抑制字段；SDKready/映射不当作iCloud续验成功。sourcefixture/ASan双架构通过，后续新完整包以sourcecommit重编交付，历史285仍保留。

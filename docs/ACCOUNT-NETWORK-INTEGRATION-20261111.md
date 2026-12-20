@@ -133,3 +133,12 @@ GuestTools新增准备进度及单独媒体身份按钮。只有准备成功/独
 新原生accountsd必须实际映射AMS库、type2请求与真实finish返回匹配，才能判断这层修复在系统中执行。当前测试包括真实SDK官方9HTTPS200和28个实际适配协议fixture，两种证据各有范围，不能替代正常UI/2FA/媒体内容访问。若新包首次登录仍失败，按时间窗取accountsd/AMS/AK错误而不是全局补密码或写active标记。281包与用户身份均保留回滚，不自动重置账户信任。
 
 最终93个平台版本、91trustcache、8严格签名、57guest文件及旧包0归属冲突通过；完整14.5 ABI因缺DSC未验，NAS远端同步未验。
+
+
+## 12/21：285宿主升级不等于guest升级完成
+
+用户新失败实机确认宿主285、客机仍281；HostConfig285由失败回调提前发布，使旧agent用新token误ACK停止修复。统一GUI桌面guard、等待不耗修复次数、失败不发布新config、ACK校验真实payloadbuild及阶段错误日志已修。不可把这次当已执行完整285。
+
+当前guest用本地freshinode交易补全285，全部8件签名验证及旧代码回滚保留；随后诊断启动兜底恢复provider/env，客机akd正常唤醒后映射3库、独立identityready/bound、bridgeLoaded1。原有OctagonReady/23CKKSready未重置，用户密码/2FA及本次更新凭据结果仍须正常UI验证。本轮未重启VM或iPad、未部署宿主hook、未修改用户账号/身份文件。
+
+新包同时纳入启动兜底、阶段日志及guestakd刷新后的固定本地唤醒。主线程UI通知是否完全漏掉没有唯一证据（旧ready周期更新），不将启动兜底当作单独根因证明。最终指纹及安装交付以下续记为准。

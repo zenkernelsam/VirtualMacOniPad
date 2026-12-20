@@ -1095,3 +1095,11 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 复制本repo release、飞牛本地和用户指定iPad内部File Provider目录，iPad实际地址恢复192.168.64.1:22，旧192.168.68.66不可达；严格knownhost验证不改SSH身份。上传独立temporary后验size/hash、目录owner501/mode0644、rename正式文件，无覆盖旧281。NAS远端同步未确认。
 - 本轮群友备份210项SHA再次全匹配，外部目录只读。机制对齐独立ADI/真实初始化/持久化/failclosed；Store是本项目针对新日志增加，不编造群友已验3媒体成功。
 - 未安装新包、未重启VM/iPad或注入运行中进程、未写用户正式身份/AccountsDB/keychain。真实系统accountsd映射/媒体UI账号/DRM播放仍待285首启验证；当前281保留回滚。完整receipt在.diag/20261220-account-build/final-verification-receipt.json。
+
+
+### 2026-12-20 清理原Sequoia：可回滚退役，保留SerialAux
+
+- 用户要求VM列表只保留Sequoia-SerialAux。先只读确认当前App4326/VMM4483、/tmp/VirtualMac.log最后启动路径为Sequoia-SerialAux.bundle，guest序列号与其身份一致。两台Disk/Aux/Hardware/MID/配置全独立inode/linkcount1，无符号链接；SerialAux可独立启动，不依赖原机文件。
+- 原Disk逻辑512GiB、st_blocks统计425.51GiB，APFS共享克隆block不能据此估算永久删除可回收空间。按AGENTS禁不可回滚删除规则，metadata-only rename原bundle到/var/mobile/Media/VirtualMac/.RetiredVMs/Sequoia-20261220.bundle，不unlink/rm；visibleVMs只Sequoia-SerialAux.bundle。此次释放空间0，未永久删除原盘。
+- 移动前先建立root回滚脚本.restore路径(无覆盖)、读取备份证据；压缩metadata备份因iPad缺gzip失败，不丢原数据，退役bundle自身完整保留且回滚已就绪。随后用未压缩tar拉回原MID/Hardware/config/Identities/Settings与rollback/receipt到.diag/20261220-vm-cleanup。完整Disk与Aux保留原inode于退役目录，不大文件下载。
+- 验后SerialAux Disk等5关键inode保持、4小资产SHA保持；App4326/VMM4483未重启，guest独立身份ready/boundtrue。未修改AccountsDB/keychain、未停服务/进程/注入。恢复入口/var/mobile/Media/VirtualMac/.RetiredVMs/restore-Sequoia-20261220.py(需root，拒覆盖原路径)。当前原机路径不存在，旧手册的原机未动/仍原路径是历史状态。

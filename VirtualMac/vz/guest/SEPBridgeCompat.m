@@ -57,6 +57,9 @@ extern const char *_Block_signature(void *aBlock);
 
 static unsigned sepCount;
 static int sepLogFD = -1;
+// Interpose sections apply even when the constructor rejects this process.
+// Only a successfully enabled guest akd may use the legacy idle-exit pin.
+static BOOL sepAkdPinActive;
 static double sepNow(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -1095,6 +1098,10 @@ static BOOL sepIsAkd(void) {
     return pn && !strcmp(pn, "akd");
 }
 static void sepExitCleanNoop(void) {
+    if (!sepAkdPinActive || !sepIsAkd()) {
+        xpc_transaction_exit_clean();
+        return;
+    }
     static int once;
     if (!__sync_fetch_and_add(&once, 1))
         sepLog(@"exit-clean-blocked", @{});
@@ -1104,7 +1111,7 @@ static void sepExitCleanNoop(void) {
 // akd only (other processes keep normal semantics); nonzero exits and
 // signal deaths are unaffected.
 static void sepExitBlock0(int status) {
-    if (!sepIsAkd() || status != 0) { syscall(SYS_exit, status); }
+    if (!sepAkdPinActive || !sepIsAkd() || status != 0) { syscall(SYS_exit, status); }
     static int once;
     if (!__sync_fetch_and_add(&once, 1))
         sepLog(@"exit0-blocked", @{});
@@ -1343,6 +1350,7 @@ static void sepDeviceIdentityProbe(void) {
 __attribute__((constructor)) static void sepInit(void) {
     swizzled = CFSetCreateMutable(NULL, 0, NULL);
     if (!sepEnabled() || !sepProcessAllowed()) return;
+    sepAkdPinActive = sepIsAkd();
     {
         const char *pn = getprogname();
         if (pn && !strcmp(pn, "amsengagementd")) {

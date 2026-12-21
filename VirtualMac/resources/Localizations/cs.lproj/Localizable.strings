@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS je nainstalován";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (nativní gesta, experimentální)";
+"Media adapter: loaded; sign-in unverified" = "Adaptér médií: načten; přihlášení neověřeno";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "Identita je připravena, ale adaptér není potvrzen v nativním accountsd. Ochrana systému může načtení blokovat. Guest Tools nemění podpisy Apple ani nevypíná ochranu. Znovuotevření aplikací neprokazuje vyřešení.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "Identita médií je připravena. Normálně ukončete a znovu otevřete App Store, Music nebo TV a ověřte přihlášení v každé aplikaci. Stávající systémové procesy mohou stále používat předchozí knihovny.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "Příprava může trvat 200 sekund. Nechte Guest Tools otevřené; identita iCloud a data účtu se zachovají.";
-"Media identity: ready; sign-in unverified" = "Identita médií: připravena; přihlášení neověřeno";
+"Media identity ready; native adapter not loaded" = "Identita médií připravena; nativní adaptér nenačten";
 "Memory" = "Paměť";
 "Metal BC Support" = "Podpora Metal BC";
 "Microphone Input" = "Vstup mikrofonu";

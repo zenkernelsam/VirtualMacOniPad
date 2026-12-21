@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS Dipasang";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (Gerak Isyarat Asli, Eksperimen)";
+"Media adapter: loaded; sign-in unverified" = "Penyesuai media: dimuatkan; log masuk belum disahkan";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "Identiti sedia, tetapi penyesuai belum disahkan dalam accountsd asli. Perlindungan sistem boleh menyekat pemuatan. Guest Tools tidak mengubah tandatangan Apple atau mematikan perlindungan. Membuka semula app sahaja tidak membuktikan masalah selesai.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "Identiti media sudah sedia. Tutup dan buka semula App Store, Music atau TV secara biasa, kemudian sahkan log masuk dalam setiap app. Proses sistem sedia ada mungkin masih menggunakan pustaka terdahulu.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "Penyediaan boleh mengambil 200 saat. Biarkan Guest Tools terbuka; identiti iCloud dan data akaun dikekalkan.";
-"Media identity: ready; sign-in unverified" = "Identiti media: sedia; log masuk belum disahkan";
+"Media identity ready; native adapter not loaded" = "Identiti media sedia; penyesuai asli belum dimuatkan";
 "Memory" = "Memori";
 "Metal BC Support" = "Sokongan Metal BC";
 "Microphone Input" = "Input Mikrofon";

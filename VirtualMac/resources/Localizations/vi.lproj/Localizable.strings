@@ -182,9 +182,11 @@
 "macOS Installed" = "Đã cài đặt macOS";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (cử chỉ gốc, thử nghiệm)";
+"Media adapter: loaded; sign-in unverified" = "Bộ điều hợp media: đã tải; đăng nhập chưa xác minh";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "Danh tính đã chuẩn bị, nhưng chưa xác nhận bộ điều hợp trong accountsd gốc. Bảo vệ hệ thống có thể chặn tải. Guest Tools không đổi chữ ký Apple hay tắt bảo vệ. Chỉ mở lại ứng dụng không chứng minh vấn đề được giải quyết.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "Danh tính media đã sẵn sàng. Thoát và mở lại App Store, Music hoặc TV bình thường, rồi xác minh đăng nhập trong từng ứng dụng. Các tiến trình hệ thống hiện có có thể vẫn dùng thư viện cũ.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "Chuẩn bị có thể mất 200 giây. Giữ Guest Tools mở; danh tính iCloud và dữ liệu tài khoản được giữ lại.";
-"Media identity: ready; sign-in unverified" = "Danh tính media: sẵn sàng; đăng nhập chưa xác minh";
+"Media identity ready; native adapter not loaded" = "Danh tính media sẵn sàng; bộ điều hợp gốc chưa tải";
 "Memory" = "Bộ nhớ";
 "Metal BC Support" = "Hỗ trợ Metal BC";
 "Microphone Input" = "Đầu vào micrô";

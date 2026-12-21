@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS telepítve";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (natív kézmozdulatok, kísérleti)";
+"Media adapter: loaded; sign-in unverified" = "Médiaadapter: betöltve; bejelentkezés nem ellenőrzött";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "Az azonosító kész, de az adapter nincs igazolva a natív accountsd folyamatban. A rendszervédelem blokkolhatja a betöltést. A Guest Tools nem módosít Apple-aláírásokat vagy kapcsolja ki a védelmet. Az alkalmazások újranyitása nem bizonyítja a megoldást.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "A médiaazonosító kész. A szokásos módon zárja be és nyissa meg az App Store, Music vagy TV alkalmazást, majd ellenőrizze a bejelentkezést. A meglévő rendszerfolyamatok még használhatják a korábbi könyvtárakat.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "Az előkészítés 200 másodpercig tarthat. Hagyja nyitva a Guest Tools alkalmazást; az iCloud-azonosító és fiókadatok megmaradnak.";
-"Media identity: ready; sign-in unverified" = "Médiaazonosító: kész; bejelentkezés nem ellenőrzött";
+"Media identity ready; native adapter not loaded" = "Médiaazonosító kész; natív adapter nincs betöltve";
 "Memory" = "Memória";
 "Metal BC Support" = "Metal BC-támogatás";
 "Microphone Input" = "Mikrofonbemenet";

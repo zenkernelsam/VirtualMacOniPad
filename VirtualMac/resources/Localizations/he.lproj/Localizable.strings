@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS הותקן";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (מחוות מקוריות, ניסיוני)";
+"Media adapter: loaded; sign-in unverified" = "מתאם מדיה: נטען; הכניסה לא אומתה";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "הזהות מוכנה, אך המתאם לא אושר ב־accountsd המקורי. הגנת המערכת עשויה לחסום טעינה. Guest Tools אינו משנה חתימות Apple או מכבה הגנה. פתיחה מחדש של האפליקציות אינה מוכיחה שהבעיה נפתרה.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "זהות המדיה מוכנה. סגור ופתח מחדש כרגיל את App Store, Music או TV ואמת כניסה בכל אפליקציה. תהליכי מערכת קיימים עשויים עדיין להשתמש בספריות הקודמות.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "ההכנה עשויה לקחת 200 שניות. השאר את Guest Tools פתוח; זהות iCloud ונתוני החשבון נשמרים.";
-"Media identity: ready; sign-in unverified" = "זהות מדיה: מוכנה; הכניסה לא אומתה";
+"Media identity ready; native adapter not loaded" = "זהות מדיה מוכנה; המתאם המקורי לא נטען";
 "Memory" = "זיכרון";
 "Metal BC Support" = "תמיכה ב‑Metal BC";
 "Microphone Input" = "קלט מיקרופון";

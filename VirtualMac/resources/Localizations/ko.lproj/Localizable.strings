@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS 설치 완료";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad(네이티브 제스처, 실험적)";
+"Media adapter: loaded; sign-in unverified" = "미디어 어댑터: 로드됨; 로그인 미검증";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "미디어 ID는 준비되었지만 네이티브 accountsd의 어댑터 로드는 확인되지 않았습니다. 시스템 보호가 차단할 수 있습니다. Guest Tools는 Apple 서명이나 보호를 변경하지 않습니다. 앱을 다시 여는 것만으로 해결을 증명할 수 없습니다.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "미디어 ID가 준비되었습니다. App Store, Music, TV를 정상 종료 후 다시 열고 각 앱에서 로그인을 확인하세요. 기존 시스템 프로세스는 이전 라이브러리를 사용할 수 있습니다.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "준비에 최대 200초가 걸릴 수 있습니다. Guest Tools를 열어 두세요. iCloud ID와 계정 데이터는 유지됩니다.";
-"Media identity: ready; sign-in unverified" = "미디어 ID: 준비됨; 로그인 미검증";
+"Media identity ready; native adapter not loaded" = "미디어 ID 준비됨; 네이티브 어댑터 미로드";
 "Memory" = "메모리";
 "Metal BC Support" = "Metal BC 지원";
 "Microphone Input" = "마이크 입력";

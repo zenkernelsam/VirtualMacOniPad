@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS instalado";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (gestos nativos, experimental)";
+"Media adapter: loaded; sign-in unverified" = "Adaptador multimedia: cargado; sesión sin verificar";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "La identidad está preparada, pero el adaptador no está confirmado en accountsd nativo. La protección del sistema puede bloquearlo. Guest Tools no cambia firmas Apple ni desactiva la protección. Reabrir las apps no demuestra que se haya resuelto.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "La identidad multimedia está lista. Cierre y vuelva a abrir normalmente App Store, Music o TV y verifique el inicio de sesión en cada app. Los procesos del sistema existentes pueden seguir usando bibliotecas anteriores.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "La preparación puede tardar 200 segundos. Mantenga Guest Tools abierto; la identidad iCloud y los datos de la cuenta se conservan.";
-"Media identity: ready; sign-in unverified" = "Identidad multimedia: lista; sesión sin verificar";
+"Media identity ready; native adapter not loaded" = "Identidad multimedia lista; adaptador nativo sin cargar";
 "Memory" = "Memoria";
 "Metal BC Support" = "Compatibilidad con Metal BC";
 "Microphone Input" = "Entrada de micrófono";

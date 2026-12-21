@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS Kuruldu";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (yerel hareketler, deneysel)";
+"Media adapter: loaded; sign-in unverified" = "Medya bağdaştırıcısı: yüklendi; giriş doğrulanmadı";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "Kimlik hazır, ancak yerel accountsd içindeki bağdaştırıcı doğrulanmadı. Sistem koruması yüklemeyi engelleyebilir. Guest Tools Apple imzalarını değiştirmez veya korumayı kapatmaz. Uygulamaları yeniden açmak çözümü kanıtlamaz.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "Medya kimliği hazır. App Store, Music veya TV’yi normal şekilde kapatıp açın ve her uygulamada girişi doğrulayın. Mevcut sistem işlemleri hâlâ önceki kitaplıkları kullanabilir.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "Hazırlık 200 saniye sürebilir. Guest Tools’u açık tutun; iCloud kimliği ve hesap verileri korunur.";
-"Media identity: ready; sign-in unverified" = "Medya kimliği: hazır; giriş doğrulanmadı";
+"Media identity ready; native adapter not loaded" = "Medya kimliği hazır; yerel bağdaştırıcı yüklenmedi";
 "Memory" = "Bellek";
 "Metal BC Support" = "Metal BC Desteği";
 "Microphone Input" = "Mikrofon Girişi";

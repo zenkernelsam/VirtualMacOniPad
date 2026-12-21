@@ -1154,3 +1154,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 原生ACPluginLoader只发现System/Cryptex账户认证目录，AMS插件协议无已确认Storeprovider注册入口；自身discoverydummy通过仅bundle有效性，不等于nativeaccountsdLV允许。新证据.diag/20261221-native-store-routes/。
 - adid静态分析解析12342chainfixups/104imports、main部分纯常量路径，listener/key仍未解，不运行未知指令/猜packet。后续可按协议第一闸门继续，不因无.1包空推安全绕过；当前289及已准备Store状态保持，不操作用户身份/账户/服务。
 - 纠正旧probe位名：CSRbit8=ANY_RECOVERY_OS，不是unrestrictedDyld；dyldAMFIenvpath与CS_REQUIRE_LV两门分别取证，不把自己probepolicy类推给accountsd。
+
+
+### 2026-12-22 Goal：持续推进至新版本构建完成
+
+- 用户明确/goal要求继续，完成版本构建才停止；目标已登记：依据原生接口/实机日志做可验证修复、测试及回滚，完成新完整deb并交付，不把构建等同系统媒体已登入。
+- 本轮发现并修复实际GUI副作用：SEPBridgeCompat的__interpose在constructor拒绝非auth进程后仍全域拦xpc_transaction_exit_clean。/tmp真实日志gamecontrolleragentd907与AMPLibraryAgent13745两条exit-clean-blocked支持。新增sepAkdPinActive仅在成功启用桥的guestakd初始化置true；其他process/disabledakd正常cleanexit和exit0，nonzeroexit保持。正式提取生产函数fixture覆盖原函数调用，ASan/UBSan通过，不运行真实exit或注其他进程。
+- GuestTools媒体状态改为Store未准备/准备就绪但原生adapter未映射/映射后仍待登录三态，精确当前nativeaccountsd完整path/uid/PIDstarttime前后校验和vmmap真实region；不拿env或backup名字当loaded。Store准备完成未load说明原生保护门；不自动restart系统服务、改签/清LV/写账户。3新文案/37语言374key，CPU后台singleflight保留。
+- 原生header路线取得具体fixture：Apple AMSAuthenticateOptions真实legacykey保存、NSSecureCoding往返、Apple原request constructor消费合成header，非字符串原实现拒绝。精确literal148b0/parse2428/2940属于legacyoptions，不是AuthKitresultmerge。缺正常AppStoreoptions→accountsd通道因果，不猜塞AKresults字段，记录NATIVE-STORE-HEADER-ROUTE文档及正式2测试。
+- adid协议研究仍未到listener/key闸门；前期静态418/453条模型明确未执行code。本轮子任务工具拒绝更深分析，未进行被拒动作，不因此转为猜packet/绕保护。当前只收已验证协议/加载状态与可回滚GUI修复入新版，后续native接线仍准确标待确认。
+- 新构建目录.diag/20261222-native-store-route：CoW101,602,933bytes/71cachedruntimeMachO与已验289包匹配，VM源未改，不复制旧App/Guest。sourcefreeze后正式完整App/Guest/SEP/Store/provider重新编译，5jobs/background，包签名/私state/归属完整验收后交付。

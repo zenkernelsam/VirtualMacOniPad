@@ -182,9 +182,11 @@
 "macOS Installed" = "ติดตั้ง macOS แล้ว";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (ท่าทางแบบเนทีฟ, ทดลอง)";
+"Media adapter: loaded; sign-in unverified" = "อะแดปเตอร์สื่อ: โหลดแล้ว; ยังไม่ยืนยันการลงชื่อเข้า";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "ตัวตนพร้อมแล้ว แต่ยังไม่ยืนยันอะแดปเตอร์ใน accountsd ของระบบ การป้องกันระบบอาจบล็อกการโหลด Guest Tools ไม่เปลี่ยนลายเซ็น Apple หรือปิดการป้องกัน การเปิดแอปใหม่เพียงอย่างเดียวไม่พิสูจน์ว่าแก้ปัญหาแล้ว";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "ตัวตนสื่อพร้อมแล้ว ปิดและเปิด App Store, Music หรือ TV ใหม่ตามปกติ แล้วตรวจสอบการลงชื่อเข้าในแต่ละแอป กระบวนการระบบเดิมอาจยังใช้ไลบรารีเก่า";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "การเตรียมอาจใช้เวลา 200 วินาที เปิด Guest Tools ค้างไว้ ตัวตน iCloud และข้อมูลบัญชีจะคงอยู่";
-"Media identity: ready; sign-in unverified" = "ตัวตนสื่อ: พร้อม; ยังไม่ยืนยันการลงชื่อเข้า";
+"Media identity ready; native adapter not loaded" = "ตัวตนสื่อพร้อม; อะแดปเตอร์ระบบยังไม่โหลด";
 "Memory" = "หน่วยความจำ";
 "Metal BC Support" = "รองรับ Metal BC";
 "Microphone Input" = "สัญญาณไมโครโฟนเข้า";

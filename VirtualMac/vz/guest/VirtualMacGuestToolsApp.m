@@ -79,6 +79,76 @@ static BOOL VMStoreIdentityReady(NSDictionary *status)
     return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 
+static NSString * const VMGuestAccountsdPath =
+    @"/System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd";
+
+static BOOL VMGuestAccountsdMatches(struct kinfo_proc *process, VMGuestAkdSnapshot *snapshot)
+{
+    if (process->kp_eproc.e_ucred.cr_uid != getuid() ||
+        strcmp(process->kp_proc.p_comm, "accountsd")) return NO;
+    char path[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    if (proc_pidpath(process->kp_proc.p_pid, path, sizeof(path)) <= 0 ||
+        strcmp(path, VMGuestAccountsdPath.fileSystemRepresentation)) return NO;
+    snapshot->pid = process->kp_proc.p_pid;
+    snapshot->started = process->kp_proc.p_starttime;
+    return snapshot->pid > 1;
+}
+
+static VMGuestAkdSnapshot VMCurrentGuestAccountsd(void)
+{
+    VMGuestAkdSnapshot result = {.pid = -1};
+    if (!VMGuestAkdWakeAllowed()) return result;
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0}; size_t size = 0;
+    if (sysctl(mib, 4, NULL, &size, NULL, 0) || !size) return result;
+    struct kinfo_proc *processes = malloc(size);
+    if (!processes) return result;
+    if (!sysctl(mib, 4, processes, &size, NULL, 0))
+        for (size_t i = 0; i < size / sizeof(*processes); i++)
+            if (VMGuestAccountsdMatches(&processes[i], &result)) break;
+    free(processes); return result;
+}
+
+static BOOL VMGuestAccountsdUnchanged(VMGuestAkdSnapshot original)
+{
+    struct kinfo_proc process = {0}; size_t size = sizeof(process);
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, original.pid};
+    VMGuestAkdSnapshot now = {.pid = -1};
+    return original.pid > 1 && !sysctl(mib, 4, &process, &size, NULL, 0) &&
+        size == sizeof(process) && VMGuestAccountsdMatches(&process, &now) &&
+        now.pid == original.pid && now.started.tv_sec == original.started.tv_sec &&
+        now.started.tv_usec == original.started.tv_usec;
+}
+
+static BOOL VMGuestStoreAdapterMapped(NSString *mapping, pid_t pid)
+{
+    if (pid <= 1 || !mapping.length ||
+        [mapping containsString:@"has not fully started"]) return NO;
+    NSString *header = [NSString stringWithFormat:@"accountsd [%d]", pid];
+    BOOL process = NO, executable = NO, library = NO;
+    for (NSString *line in [mapping componentsSeparatedByCharactersInSet:
+        NSCharacterSet.newlineCharacterSet]) {
+        NSString *trimmed = [line stringByTrimmingCharactersInSet:
+            NSCharacterSet.whitespaceCharacterSet];
+        if ([trimmed hasPrefix:@"Process:"] && [trimmed hasSuffix:header]) process = YES;
+        if ([trimmed hasPrefix:@"Path:"] &&
+            [[trimmed substringFromIndex:5] stringByTrimmingCharactersInSet:
+                NSCharacterSet.whitespaceCharacterSet].length)
+            executable = [[[trimmed substringFromIndex:5] stringByTrimmingCharactersInSet:
+                NSCharacterSet.whitespaceCharacterSet] isEqualToString:VMGuestAccountsdPath];
+        // vmmap's mapped-region records end in the full image path. Ignore
+        // diagnostic text, similarly named backups, and environment strings.
+        if ([trimmed hasPrefix:@"__"] &&
+            [trimmed hasSuffix:@" /Library/VirtualMac/AMSStoreCompat.dylib"])
+            library = YES;
+    }
+    return process && executable && library;
+}
+
+static NSUInteger VMStoreReadinessState(NSDictionary *status, BOOL mapped)
+{
+    return !VMStoreIdentityReady(status) ? 0 : mapped ? 2 : 1;
+}
+
 static BOOL VMStoreAdapterEnabled(BOOL requested, BOOL providerReady,
                                   NSDictionary *status, BOOL security, BOOL libraryExists)
 {
@@ -131,6 +201,7 @@ static NSString *VML(NSString *key)
 @property(nonatomic, retain) NSDictionary *identityStatus;
 @property(nonatomic) BOOL statusChecking;
 @property(nonatomic) BOOL bridgeLoaded;
+@property(nonatomic) BOOL storeAdapterLoaded;
 @property(nonatomic) BOOL policyRefreshing;
 @property(nonatomic) BOOL policyRefreshPending;
 @property(nonatomic) BOOL akdRefreshPending;
@@ -647,19 +718,31 @@ static NSString *VML(NSString *key)
             NSString *mapping = akd.pid > 1 ? [self outputForExecutable:@"/usr/bin/vmmap"
                 arguments:@[@"-w", [NSString stringWithFormat:@"%d", akd.pid]]] : @"";
             BOOL mapped = VMGuestAkdUnchanged(akd) && VMGuestBridgeMapped(mapping, akd.pid);
+            BOOL storeMapped = VMStoreIdentityReady(status) && [self queryStoreAdapterLoaded];
             dispatch_async(dispatch_get_main_queue(), ^{
                 self.identityStatus = status; [status release];
                 self.bridgeLoaded = mapped;
+                self.storeAdapterLoaded = storeMapped;
                 self.securityPolicyAvailable = policy;
                 self.securityPolicyChecked = YES;
                 self.statusChecking = NO;
-                fprintf(stderr, "[GuestTools] identity-status ready=%d store=%d policy=%d bridge=%d\n",
+                fprintf(stderr, "[GuestTools] identity-status ready=%d store=%d policy=%d bridge=%d store-adapter=%d\n",
                     [self.identityStatus[@"ready"] boolValue], VMStoreIdentityReady(self.identityStatus),
-                    policy, mapped);
+                    policy, mapped, storeMapped);
                 [self applyOpenGL]; [self startIndependentIdentity]; [self updateMenu];
             });
         }
     });
+}
+
+- (BOOL)queryStoreAdapterLoaded
+{
+    VMGuestAkdSnapshot accountsd = VMCurrentGuestAccountsd();
+    if (accountsd.pid <= 1) return NO;
+    NSString *mapping = [self outputForExecutable:@"/usr/bin/vmmap"
+        arguments:@[@"-w", [NSString stringWithFormat:@"%d", accountsd.pid]]];
+    return VMGuestAccountsdUnchanged(accountsd) &&
+        VMGuestStoreAdapterMapped(mapping, accountsd.pid);
 }
 
 - (void)identityStatusTick:(NSTimer *)timer
@@ -837,18 +920,22 @@ static NSString *VML(NSString *key)
             [self outputForExecutable:[VMLibrary stringByAppendingPathComponent:@"independent-identity-provider"]
                 arguments:@[@"--prepare-store"]];
             NSDictionary *status = [[self independentIdentityStatus] retain];
+            BOOL loaded = VMStoreIdentityReady(status) && [self queryStoreAdapterLoaded];
             dispatch_async(dispatch_get_main_queue(), ^{
                 self.storePreparing = NO;
                 [self.identityProgressAlert.window orderOut:nil];
                 self.identityProgressAlert = nil;
                 self.identityStatus = status; [status release];
+                self.storeAdapterLoaded = loaded;
                 // Media preparation does not replace the running provider or
                 // refresh akd: an already successful iCloud session stays intact.
                 [self applyOpenGL]; [self updateMenu];
                 NSAlert *result = [[[NSAlert alloc] init] autorelease];
                 result.messageText = VML(@"Prepare Media Identity");
                 result.informativeText = VMStoreIdentityReady(self.identityStatus)
-                    ? VML(@"Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries.")
+                    ? self.storeAdapterLoaded
+                        ? VML(@"Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries.")
+                        : VML(@"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved.")
                     : VML(@"Identity preparation failed. Existing identity was kept; check the Guest Tools log and try again.");
                 [result runModal];
             });
@@ -879,9 +966,11 @@ static NSString *VML(NSString *key)
     self.identityMenuItem.enabled = !self.identityPreparing && !self.identityStarting && !self.storePreparing;
     self.storeMenuItem.enabled = !self.identityPreparing && !self.identityStarting && !self.storePreparing &&
         [self preferenceForKey:VMSEPBridgeKey defaultValue:NO];
+    NSUInteger storeState = VMStoreReadinessState(self.identityStatus, self.storeAdapterLoaded);
     self.storeStatusItem.title = self.storePreparing ? VML(@"Prepare Media Identity") :
-        VMStoreIdentityReady(self.identityStatus)
-            ? VML(@"Media identity: ready; sign-in unverified") : VML(@"Identity Preparation Required");
+        storeState == 2 ? VML(@"Media adapter: loaded; sign-in unverified") :
+        storeState == 1 ? VML(@"Media identity ready; native adapter not loaded") :
+        VML(@"Identity Preparation Required");
     self.identityStatusItem.title = self.identityPreparing || self.identityStarting
         ? VML(@"Preparing independent identity…")
         : [self.identityStatus[@"ready"] boolValue]

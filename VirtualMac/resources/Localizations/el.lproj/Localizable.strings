@@ -182,9 +182,11 @@
 "macOS Installed" = "Το macOS εγκαταστάθηκε";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (εγγενείς χειρονομίες, πειραματικό)";
+"Media adapter: loaded; sign-in unverified" = "Προσαρμογέας πολυμέσων: φορτώθηκε· σύνδεση μη επαληθευμένη";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "Η ταυτότητα είναι έτοιμη, αλλά ο προσαρμογέας δεν επιβεβαιώθηκε στο εγγενές accountsd. Η προστασία συστήματος μπορεί να μπλοκάρει τη φόρτωση. Το Guest Tools δεν αλλάζει υπογραφές Apple ούτε απενεργοποιεί προστασία. Το άνοιγμα εφαρμογών ξανά δεν αποδεικνύει λύση.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "Η ταυτότητα πολυμέσων είναι έτοιμη. Κλείστε και ανοίξτε κανονικά το App Store, Music ή TV και επαληθεύστε τη σύνδεση σε κάθε εφαρμογή. Οι υπάρχουσες διεργασίες συστήματος ίσως χρησιμοποιούν ακόμη παλιές βιβλιοθήκες.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "Η προετοιμασία μπορεί να διαρκέσει 200 δευτερόλεπτα. Κρατήστε το Guest Tools ανοικτό· η ταυτότητα iCloud και τα δεδομένα λογαριασμού διατηρούνται.";
-"Media identity: ready; sign-in unverified" = "Ταυτότητα πολυμέσων: έτοιμη· σύνδεση μη επαληθευμένη";
+"Media identity ready; native adapter not loaded" = "Ταυτότητα πολυμέσων έτοιμη· εγγενής προσαρμογέας μη φορτωμένος";
 "Memory" = "Μνήμη";
 "Metal BC Support" = "Υποστήριξη Metal BC";
 "Microphone Input" = "Είσοδος μικροφώνου";

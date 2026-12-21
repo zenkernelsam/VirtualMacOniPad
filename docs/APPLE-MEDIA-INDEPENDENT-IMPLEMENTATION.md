@@ -75,3 +75,10 @@
 先完成一个 App Store 登录回合，再扩展其他媒体服务。不重打没有新功能或没有新证据的同一包，也不把临时 SDK 测试成功当作整个系统已经修好。
 
 关联文档：`docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md`、`docs/ACCOUNT-NETWORK-INTEGRATION-20261111.md`、`docs/WORKLOG.md`。
+
+
+## 2026-12-22 新版本施工范围
+
+用户要求持续推进至完整版本构建。本轮采用已经有证据的两项代码修复：SEP退出pin只限制成功启用的客机akd，解决真实其他GUI服务被拦退出；GuestTools严格区分Store身份准备与原生媒体库实际映射，不把设置env显示为媒体可用。原生options研究保留正式Apple request构造fixture和静态证据，未证明的AuthKit回包通道不进入生产。
+
+原accountsd保护门和adid协议不因版本号增加而自动解决；新包不重签Apple服务、不改成功标志或猜测packet。精确研究见`docs/NATIVE-STORE-HEADER-ROUTE-20261222.md`。版本构建完成、签名/回滚通过与正常三媒体登录分别验收。

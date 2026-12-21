@@ -182,9 +182,11 @@
 "macOS Installed" = "macOS geïnstalleerd";
 "Magic Trackpad" = "Magic Trackpad";
 "Magic Trackpad (Native Gestures, Experimental)" = "Magic Trackpad (systeemeigen gebaren, experimenteel)";
+"Media adapter: loaded; sign-in unverified" = "Media-adapter: geladen; aanmelden niet geverifieerd";
+"Media identity is prepared, but the adapter is not confirmed in native accountsd. System loading protection may block it; Guest Tools does not change Apple signatures or disable protection. Reopening media apps alone does not prove this gate is resolved." = "De identiteit is voorbereid, maar de adapter is niet bevestigd in native accountsd. Systeembeveiliging kan het laden blokkeren. Guest Tools wijzigt geen Apple-handtekeningen en schakelt beveiliging niet uit. Apps opnieuw openen bewijst geen oplossing.";
 "Media identity is ready. Quit and reopen App Store, Music, or TV normally, then verify sign-in in each app. Existing system processes may still use the previous libraries." = "De media-identiteit is klaar. Sluit App Store, Music of TV normaal af, open de app opnieuw en controleer het aanmelden. Bestaande systeemprocessen kunnen nog eerdere bibliotheken gebruiken.";
 "Media identity preparation can take up to 200 seconds. Keep Guest Tools open; your iCloud identity and account data are preserved." = "Voorbereiding kan 200 seconden duren. Laat Guest Tools open; de iCloud-identiteit en accountgegevens blijven behouden.";
-"Media identity: ready; sign-in unverified" = "Media-identiteit: klaar; aanmelden niet geverifieerd";
+"Media identity ready; native adapter not loaded" = "Media-identiteit klaar; native adapter niet geladen";
 "Memory" = "Geheugen";
 "Metal BC Support" = "Ondersteuning voor Metal BC";
 "Microphone Input" = "Microfooninvoer";

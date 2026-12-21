@@ -13,6 +13,8 @@
 static struct kinfo_proc fixtureAkd;
 static BOOL fixtureIsVM = YES;
 static BOOL fixtureWrongPath;
+static const char *fixtureNativePath;
+static NSUInteger fixtureProcessReads;
 static BOOL fixtureTermExits;
 static BOOL fixturePidReused;
 static NSUInteger fixtureTermCount, fixtureKillCount;
@@ -22,6 +24,7 @@ static int fixtureSysctlName(const char *name, void *oldp, size_t *size, void *n
 }
 static int fixtureSysctl(int *mib, unsigned count, void *oldp,size_t *size,void *newp,size_t newsize) {
     (void)count;(void)newp;(void)newsize;
+    fixtureProcessReads++;
     if(mib[0]!=CTL_KERN||mib[1]!=KERN_PROC)return -1;
     if(!oldp){*size=sizeof(fixtureAkd);return 0;}
     if(mib[2]==KERN_PROC_PID&&mib[3]!=fixtureAkd.kp_proc.p_pid)return -1;
@@ -29,7 +32,7 @@ static int fixtureSysctl(int *mib, unsigned count, void *oldp,size_t *size,void 
 }
 static int fixturePidPath(int pid,void *output,uint32_t size) {
     (void)pid;
-    return snprintf(output,size,"%s",fixtureWrongPath?
+    return snprintf(output,size,"%s",fixtureNativePath ? fixtureNativePath : fixtureWrongPath?
         "/System/Library/PrivateFrameworks/AuthKit.framework/akd":
         "/System/Library/PrivateFrameworks/AuthKit.framework/Versions/A/Support/akd");
 }
@@ -115,12 +118,16 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 @interface VMWakeFixture : VMGuestToolsDelegate
 @property(nonatomic,copy) NSString *command;
 @property(nonatomic,retain) NSArray *arguments;
+@property(nonatomic,copy) NSString *response;
+@property(nonatomic) BOOL replaceProcess;
 @end
 @implementation VMWakeFixture
 - (NSString *)outputForExecutable:(NSString *)path arguments:(NSArray *)arguments {
-    self.command=path;self.arguments=arguments;return @"";
+    self.command=path;self.arguments=arguments;
+    if(self.replaceProcess)fixtureAkd.kp_proc.p_starttime.tv_usec++;
+    return self.response ?: @"";
 }
-- (void)dealloc { [_command release];[_arguments release];[super dealloc]; }
+- (void)dealloc { [_command release];[_arguments release];[_response release];[super dealloc]; }
 @end
 
 @interface VMLaunchFixture : VMGuestToolsDelegate
@@ -249,6 +256,39 @@ int main(void) { @autoreleasepool {
     CHECK(VMGuestBridgeMapped(@"Process: akd [999999]\n/Library/VirtualMac/SEPBridgeCompat.dylib",999999));
     CHECK(!VMGuestBridgeMapped(@"Process: akd [999998]\n/Library/VirtualMac/SEPBridgeCompat.dylib",999999));
     CHECK(!VMGuestBridgeMapped(@"VM_SEP_BRIDGE=1",999999));
+    strcpy(fixtureAkd.kp_proc.p_comm,"accountsd");fixtureAkd.kp_proc.p_pid=999998;
+    fixtureNativePath="/System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd";
+    VMGuestAkdSnapshot account=VMCurrentGuestAccountsd();CHECK(account.pid==999998);
+    CHECK(VMGuestAccountsdUnchanged(account));
+    fixtureAkd.kp_proc.p_starttime.tv_usec++;CHECK(!VMGuestAccountsdUnchanged(account));
+    fixtureAkd.kp_proc.p_starttime.tv_usec--;
+    fixtureNativePath="/var/tmp/accountsd";CHECK(VMCurrentGuestAccountsd().pid<0);
+    fixtureNativePath="/System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd";
+    fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid()+1;CHECK(VMCurrentGuestAccountsd().pid<0);
+    fixtureAkd.kp_eproc.e_ucred.cr_uid=getuid();fixtureIsVM=NO;
+    CHECK(VMCurrentGuestAccountsd().pid<0);fixtureIsVM=YES;
+    NSString *accountMapping=@"Process: accountsd [999998]\nPath: /System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd\n__TEXT 1000-2000 [ 4K] r-x/r-x SM=COW /Library/VirtualMac/AMSStoreCompat.dylib\n";
+    CHECK(VMGuestStoreAdapterMapped(accountMapping,999998));
+    CHECK(!VMGuestStoreAdapterMapped(accountMapping,999999));
+    CHECK(!VMGuestStoreAdapterMapped(@"VM_STORE_IDENTITY=1 DYLD_INSERT_LIBRARIES=/Library/VirtualMac/AMSStoreCompat.dylib",999998));
+    CHECK(!VMGuestStoreAdapterMapped([@"Process exists but has not fully started\n" stringByAppendingString:accountMapping],999998));
+    CHECK(!VMGuestStoreAdapterMapped([accountMapping stringByReplacingOccurrencesOfString:
+        @"/System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd" withString:@"/var/tmp/accountsd"],999998));
+    NSString *backupMapping=[accountMapping stringByReplacingOccurrencesOfString:@"AMSStoreCompat.dylib" withString:@"AMSStoreCompat.dylib.previous"];
+    CHECK(!VMGuestStoreAdapterMapped(backupMapping,999998));
+    CHECK(!VMGuestStoreAdapterMapped(@"vmmap: failed to read process memory",999998));
+    VMWakeFixture *accountProbe=[VMWakeFixture new];accountProbe.response=accountMapping;
+    CHECK([accountProbe queryStoreAdapterLoaded]);
+    CHECK([accountProbe.command isEqual:@"/usr/bin/vmmap"]);
+    accountProbe.replaceProcess=YES;CHECK(![accountProbe queryStoreAdapterLoaded]);
+    [accountProbe release];
+    CHECK(VMStoreReadinessState(@{},YES)==0);
+    CHECK(VMStoreReadinessState(@{@"storeReady":@"1"},YES)==0);
+    CHECK(VMStoreReadinessState(@{@"storeReady":@YES},NO)==1);
+    CHECK(VMStoreReadinessState(@{@"storeReady":@YES},YES)==2);
+    delegate.statusChecking=YES;NSUInteger reads=fixtureProcessReads;
+    [delegate refreshIdentityStatus];CHECK(fixtureProcessReads==reads);
+    delegate.statusChecking=NO;
     CHECK(!VMStoreIdentityReady(@{}));
     CHECK(!VMStoreIdentityReady(@{@"ready":@YES}));
     CHECK(!VMStoreIdentityReady(@{@"storeReady":@"1"}));

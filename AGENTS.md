@@ -33,6 +33,13 @@
 - Current guest手动freshinode补全285+诊断启动app，akd10314实际3库/5次独立Anisette成功；OctagonReady/CKKS23ready但RenewCredentials仍true，当前新登录待用户正常验证。没改账号/keychain/identity或宿主系统进程。
 - 最新交付包289功能源4151b90a2f，GuestTools289-a08411f7ce408c1f，SHA692d3322405700e6b64222fea037a8ebb67c3e7eb7e5688f588c9c43ebe94b3a，已复制iPadFileProvider未安装；285/281仍在。源码构建/协议不能冒充实际整包登入成功。
 
+### 2026-12-21 289当前媒体状态
+
+- 289已实际安装，host/guest版本一致、akd894桥映射/独立Anisette成功、OctagonReady/CKKS23ready；不再按“guest281”旧失败状态处理。RenewCredentials仍需正常UI续验。
+- 当前用户Store身份已由native --prepare-store成功初始化(5HTTPS200)，StoreReadytrue，GSiCloud3文件SHA不变；VMSTORE1/loader包含AMS库。原生accountsd正常refresh后8104仍未映射AMS库，原签CS_REQUIRE_LV/AMFI门是新阻塞，不能称AppStore已修或继续密码补位。
+- 群友.2只含GS独立身份机制并依赖缺失.1基础设备路由；只read/private probes，不改签accountsd/不添fakeentitlement/不关AMFI/不改kernel。adid无LV但systemfpsd及XPC协议未明，不能猜请求。CSRbit8是ANY_RECOVERY_OS，不是DYLD许可，旧研究位名推断已纠正。
+- 当前证据/日志 `.diag/20261221-appstore-failure/`，新的`docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md`§11–12。用户被问原基础包具体路径，后续依实际文件取证；没有新包交付或新的系统媒体成功证明。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

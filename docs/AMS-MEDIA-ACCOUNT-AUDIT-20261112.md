@@ -429,3 +429,81 @@ VM_STORE_TEST_SANITIZERS=address,undefined \
 **仍待验证**：当前系统实际native request body的具体格式、每个原生Promise/AMSURLSession selector ABI、SDK对真正server challenge/finish的认证结果、原生AMSVerifyCredentialsTask成功及App Store/Music/TV正常UI分别登录。取消测试确认的是F发出前的门控，不能声称可撤销已经发送并提交的finish。离线fake AMSURLSession也不能证明Apple TLS/DRM/Keybag路径已通过。
 
 群友备份仍只证明独立GrandSlam ADI改善iCloud/CloudKit/Octagon/CKKS；它没有系统媒体登录成功证据。此次Store实现属于针对11/14新type2/-45061/307证据的后续工作，不把群友SDKStore APIs或组件签名通过当成系统登录成果。
+
+## 11. 2026-12-21：289 新启动与 App Store 正常 UI 再复现
+
+289首启只读验收：实际guest/HostConfig均 `289-a08411f7ce408c1f`，OctagonReady/CKKS23ready/CloudKit有效；RenewCredentials仍true。媒体两条账户仍为local占位。主Agent确认GrandSlam provider ready/bound，但Store profile未ready、Store env未启用、accountsd未映射AMSStoreCompat；因此这次失败不能称已启用的Store adapter失败。
+
+新 `.diag/20261221-appstore-failure/auth-raw.ndjson` 记录多个旧/新akd PID。必须按时间和PID区分：旧587的07:59失败与其他1150/1385日志不能套到新289 akd894。
+
+| 时间（北京时间） | 进程 / PID | 已确认步骤 |
+|---|---|---|
+| 08:02:53.512 | AKAuthorizationRemoteViewService / 7826 | 提示“username present, password missing”，进入正常请求密码步骤。 |
+| 08:02:58.661 | **akd / 894** | `Successfully obtained password. Time for SRP auth.`，密码已经送达。 |
+| 08:03:28.766 | akd / 894 | `Successfully generated authentication parameters... generating SRP context!`。 |
+| 08:03:31.289 | remote UI / 7826 与 App Store / 7819 | AuthenticateWithContext结束；仍需按原signpost数字核结果，不能仅据结束事件断言成功。 |
+| 08:03:31.537 | **accountsd / 434** | type2 Anisette生成失败，**-45061**。 |
+| 08:03:32.294 | accountsd / 434 | `Performing provisioning. type: 2`。 |
+| 08:03:32.307 | accountsd / 434 | type2 Anisette再次失败，**-45061**。 |
+| 08:03:32.571 | accountsd / 434 | Provisioning失败，**AMSErrorDomain 307**。 |
+| 08:03:33.497 | App Store / 7819 | AMS100包含307，媒体登录失败。 |
+
+该新窗口支持“GrandSlam/密码链路已走到媒体验证，未接入的Store type2仍失败”。旧密码补位方案不适用；缺keybag的日志也仍不是直接致命闸门，见§8.5。
+
+### 11.1 account loading 的额外真实门槛
+
+只读 `codesign -dvvv --entitlements :-` 核查当前原生 Accounts支持进程与App Store：
+
+| 目标 | 实际CodeDirectory flags | 原生权限 |
+|---|---|---|
+| `/System/Library/Frameworks/Accounts.framework/Versions/A/Support/accountsd` | **`0x2000(library-validation)`** | authkit.client.internal / accounts.allaccounts / applemediaservices |
+| `/System/Applications/App Store.app` | **`0x2000(library-validation)`** | 同上相关权限 |
+
+两者为Apple原签，未见 `com.apple.security.cs.disable-library-validation` entitlement。这说明**单设置DYLD env不保证自签库能加载**；具体是否被LV/启动策略拒绝仍需原生实际mapping与错误日志证明。不能给自签工具添伪私权限冒充原生客户端，也不能把未映射库的请求当adapter测试。
+
+建议先明确Store profile的正式准备流程与安全保存，再核实际native accountsd是否加载目标库、目标ABI是否安装；接着由用户正常UI登录一轮，以实际J/F与AMS验证结果收口。仅SDKStore准备成功仍不证明系统媒体登录成功。
+
+受限证据：`auth-stage-sanitized.json`、`new894-window-sanitized.json`。原始日志含个人材料，仍只留 `.diag`；本轮没有读密码、改profile、执行登录、重启或注入进程。
+
+## 12. 2026-12-21：adid 作为安全替代接线的只读盘点
+
+### 12.1 原生 adid 不带 library-validation，但启动域不同
+
+| 项目 | 本机真实值 |
+|---|---|
+| 原生可执行文件 | `/System/Library/PrivateFrameworks/CoreADI.framework/Versions/A/adid` |
+| 原签 CodeDirectory flags | **`0x0(none)`**，不是 accountsd 的 `0x2000(library-validation)` |
+| 原签 Authority | Apple Software Signing |
+| 原生 launchd job / MachService | `com.apple.adid` / `com.apple.adid` |
+| job执行用户 | **`_fpsd`** |
+| KeepAlive | `Crashed=true` |
+| 原签布尔 entitlements | `AvpFairPlayUserClient.access=true`、`com.apple.private.FairPlayIOKitUserClient.access=true` |
+
+这使adid启动期兼容层成为**待研究**的替代面；但用户GUI域的DYLD环境不自动作用于这个system域服务，不能据“无LV”就声称能安全部署或当前可用。本轮未修改launchd job、重签、重启、替换或注入任何原生服务。
+
+### 12.2 目前的 XPC 证据不能冒充已解协议
+
+AMS内嵌实现导入 `xpc_connection_create_mach_service`、`xpc_connection_send_message_with_reply_sync`、dictionary get/set data；其静态字符串含 `com.apple.adid`（**0x19d4381f0**）和 `com.apple.adid.midchangedV1/V1.5/V3`。adid导入匹配的服务创建、audit token、dictionary data收发与reply接口。
+
+从原生adid抽取唯一arm64e切片后，实际chained binding可读到：
+
+```text
+0x10030A398  _xpc_connection_create_mach_service
+0x10030A3D0  _xpc_dictionary_create_reply
+0x10030A4E0  _xpc_dictionary_get_audit_token
+0x10030A650  _xpc_dictionary_send_reply
+0x10030A680  _xpc_dictionary_get_data
+0x10030A808  _xpc_dictionary_set_data
+```
+
+静态 `data` 字符串存在，但**尚未确认它就是请求/回复key**。两侧代码以混淆索引间接调用这些绑定，未完成 `_qi864985u0/_rseg/_uv5` 到该XPC请求的调用链，也未解二进制packet的opid、slot、长度、错误返回或会话清理语义。不得按imports推断所有StoreADI操作必然经过adid，更不得发猜测packet。
+
+### 12.3 普通只读AMD探针没有可确认公开入口
+
+仅在自身新进程中dlopen与dlsym查询：AMS可加载，但 `qi864985u0/rsegvyrt87/uv5t6nhkui/ADIGetOneTimePassword/ADIGetIDMSRouting` 均 **不可解析**。因此没有使用偏移盲调，也没有执行OTP/认证/Provisioning/erase操作。
+
+磁盘的 `CoreADI.framework/Versions/A/CoreADI` **只有x86_64**，arm64进程dlopen返回architecture不兼容；当前arm64e DSC也无CoreADI image。该事实支持arm64 AMS使用其内嵌实现，而非可直接调用公开命名CoreADI函数；不证明它不使用XPC。
+
+后续第一闸门应是用该特定build的静态分析确定实际XPC service/data key及frame encode/decode，或找到具有已验证ABI的正常只读命名入口，再设计自身进程的XPC观测探针。探针只记录服务、key、type、长度，不输出MID/OTP/packet正文；没有确认入口时停止，不添加伪私权限、不运行未知回调、不操作system job。
+
+本机证据 `.diag/20261221-appstore-failure/adid-readonly/`（summary与绑定文本）；唯一arm64e切片留于该目录附近的`dsc/`。本轮没有Storeprofile或账号写入，也没有现场系统登录验收。

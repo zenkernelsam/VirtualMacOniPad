@@ -1131,3 +1131,16 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 已复制release、飞牛本地和iPad指定File Provider Storage，上传独立temporary验size/hash/owner501mode644后rename，不覆盖285/281，不安装宿主包、不重启iPad/VM或注入运行中进程。receipt .diag/20261221-guest-upgrade-fix/final-verification-receipt.json。
 - Current guest实际285+本地startupdiagnostic补丁（不是289）：GuestToolsstate ready1/policy1/bridge1；akd10314有3库，5个independent-anisette均ok1/code0。新5m系统日志exit0/0rows，只能描述窗口没有返回事件，不能当登录成功。只读postlocal修复仍OctagonReady/CKKS23ready/CloudKit有效、RenewCredentialstrue；待用户正常更新凭据/2FA验收，不清系统24h提示抑制、不重置账户。
 - 本轮按已授权客机修复做交易和ownGuestTools重生，保留旧.code/rollback，未修改AccountsDB/keychain或用户identity。宿主仍285，正常关VM后安装289可固化启动/升级修复，文档HEAD以后增加不改变包源。
+
+
+### 2026-12-21 289实机验收与AppStore媒体验证继续修复
+
+- 用户已装289：host dpkg/HostConfig/guest .build均289-a08411f7ce408c1f匹配，startup/port/guestakdrefresh+wake/bridge1实际执行；新akd894实际3库映射、独立Anisette111次成功，08:01:26SuccessfulSRP，OctagonReady/CKKS23ready/CloudKit有效；RenewCredentialstrue未当UI完成，媒体仍local占位。早期旧akd587原生失败与新894不能混合归因。
+- 用户AppStore新失败准确08:02–08:03：密码到新894，accountsd434随后Storetype2 -45061/SP/307，AppStore100含307。此时StoreReadyfalse/VMSTOREempty，user未生成Store目录，仍旧原生路径。群友README/安装说明再次只读核对：.2不含原设备路由、需.1基础包，验证范围是iCloud/Octagon/23CKKS，不编造三媒体全成功。
+- 为处理实际准备缺口，本地原生provider --prepare-store在真实当前用户state下执行；已有GS identity/adi/binding预先记录SHA，5次AppleHTTPS全200、store-prepared，ready/bound/storeReadytrue，GS3文件SHA不变；创建独立store目录，没有登录或读取密码、改AccountsDB/keychain。GuestTools自动VMSTORE1/新增AMSStoreCompat到loader。
+- 仅本客机当前uid501原生Accounts路径核对后，正常launchctl kickstart-k gui/501/com.apple.accountsd重读环境；原Apple签名未改、新PID8104运行完整(sample)，无AMS/SEP/OpenGL库实际映射。CodeDirectory0x2000，进程CS_REQUIRE_LV仍有效，原签无allow-dyld-env/disable-library-validation/clear-LV。这说明Store准备不能解决实际载库；不注入runningdaemon/改签native/全局关闭AMFI。
+- 自有临时fixture两程序同一源码与同一库：普通adhoc环境保留+符号加载，0x2000libraryvalidation程序环境也保留但符号未加载，两者exit0。此fixture不替代Apple平台进程，但说明有env不代表插库。dyld公开源码allowEnvVarsPath来自进程AMFI输出，prune与F_CHECK_LV两独立门；不能凭无mapping唯一判哪门。
+- 纠正research中的位名：XNUcsr.h bit8是CSR_ALLOW_ANY_RECOVERY_OS，并无CSR_ALLOW_UNRESTRICTED_DYLD名；csr_checkbit8拒绝不能证明DYLD gate。当前csr0x6f只读确认，不改kernel/sysctl/NVRAM。
+- 群友原依赖VirtualMac_1.2.4-mac15,27-AirDrop-20261111.1.deb(SHA10d4ee...)未在已提供目录/本地相关release/iPad指定FileProvider及Downloads找到；.2 native_anisette仅GSAuthKit，broker检测amfi_get_out_of_my_way但没设置，基础加载/路由前置仍缺。异步向用户问基础包具体路径，不猜补权限。
+- 原生adid无LV、system/_fpsd，是后续可能入口；AMS/adid互补XPC接口存在，但混淆调用链/packet未解，普通dlsymAMD函数全NULL、CoreADI磁盘仅x86切片。只提取arm64e单binary/短反汇编，不偏移盲调或猜请求，不操作systemjob。新证据.dyld-policy与adid-readonly目录；正常新UIretry短capture未出现新的完整登录结果，已停止自有logstream。
+- 本轮已启用Store准备，但AppStore系统登录尚未修复完成，当前明确阻塞为原生载库/路由，未交重复无功能新包。现有289保留，相关代码无需重装才能获得已经执行的准备步骤；下一步核基础包/合法原生服务接线，不能宣布全部成功。

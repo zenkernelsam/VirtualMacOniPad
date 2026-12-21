@@ -1164,3 +1164,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 原生header路线取得具体fixture：Apple AMSAuthenticateOptions真实legacykey保存、NSSecureCoding往返、Apple原request constructor消费合成header，非字符串原实现拒绝。精确literal148b0/parse2428/2940属于legacyoptions，不是AuthKitresultmerge。缺正常AppStoreoptions→accountsd通道因果，不猜塞AKresults字段，记录NATIVE-STORE-HEADER-ROUTE文档及正式2测试。
 - adid协议研究仍未到listener/key闸门；前期静态418/453条模型明确未执行code。本轮子任务工具拒绝更深分析，未进行被拒动作，不因此转为猜packet/绕保护。当前只收已验证协议/加载状态与可回滚GUI修复入新版，后续native接线仍准确标待确认。
 - 新构建目录.diag/20261222-native-store-route：CoW101,602,933bytes/71cachedruntimeMachO与已验289包匹配，VM源未改，不复制旧App/Guest。sourcefreeze后正式完整App/Guest/SEP/Store/provider重新编译，5jobs/background，包签名/私state/归属完整验收后交付。
+
+
+### 2026-12-22 Goal完成：build293完整构建与交付
+
+- 功能源aa5309a0e2，完整包VirtualMac_1.2.3_aa5309a0e2.deb，version2:1.2.3+293.aa5309a0e2，22,649,932bytes，SHA2565d0e037bc146ad23ccb5b0fcb1014db024d9ca9d5fbd25776c68b47769273061，GuestTools293-867b9e1418c32fd4。
+- 正式App/GuestTools/SEP新退出门控/AMS/provider按freeze源码重建，845trackedsource与cleanHEAD匹配，不消费旧289guest库/单架构diagnostic；缓存VM/install/network101,602,933bytes/71MachO指纹与已验289一致、VMM编译源未变。93platform/min14.5、91trustcache逐CDHash、8strict签名、57guest无私人state/全stage无backup及真实packageownership0冲突全通过，full14.5ABI缺DSC明确跳过。
+- 修复实测非akd的exit-clean误拦截：gamecontrolleragentd/AMPLibraryAgent日志为逐字证据，新sepAkdPinActive仅已启用akd pin；productionfunction ASan/UBSan范围测试通过，不执行真实exit/注进程。新media三态精确nativeaccountsd UID/path/PIDstarttime/vmmap，Storeready不显示adapter已加载。
+- Nativeheader路线新增正式Appleplugin options/request/securearchive/invalidtype测试；AKresult→normalaccountsdoptions仍未知，不加guesskey。adidpacket仍未知，不发猜请求。该未完成媒体接线风险准确文档化，不把SDKready/编译当系统登录成功。本目标终止闸门为完整版本构建交付，并非宣称三媒体全部登录通过。
+- 已复制repo release、飞牛本地和指定iPad File Provider Storage，iPad通过19264.1严格hostkey核验，独立临时upload验size/hash/owner501mode644后rename，三处一致，不覆盖旧289/285；NAS远端同步未核验。完整receipt .diag/20261222-native-store-route/final-verification-receipt.json。
+- 本轮未安装deb、未重启VM/iPad或操作系统进程/账号/profile，也未弱化AMFI/LV或改签原生daemon。用户正常关闭VM后可安装293，确认GuestTools上述marker，再分别正常UI验证。原生accountsd未加载门仍未通过，无新的系统媒体成功证明。

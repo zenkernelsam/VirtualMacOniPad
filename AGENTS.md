@@ -46,6 +46,12 @@
 - 独立ADI/StoreSDK/持久化/failclosed已实现，iCloud已有实机Ready23；系统媒体剩nativeaccountsd加载/协议接线，不保证已通。原adid/Accounts插件入口待解，不能重签系统服务/添fakeentitlement/填零或返回成功。
 - 自身正常只读AMSqueryABI已确认，type2slot-1、headersnil、XPCmetadata未观察，不能否定adid因果。静态main常量分析与插件discovery边界留.diag，未知frame不发/未知指令不执行，未操作真实服务/账户。
 
+### 2026-12-22 Goal build293交付
+
+- 最新完整包293功能源aa5309a0e2，GuestTools293-867b9e1418c32fd4，SHA5d0e037bc146ad23ccb5b0fcb1014db024d9ca9d5fbd25776c68b47769273061，已复制iPadFileProvider但未安装；289保留回滚。
+- 新修复sep exit pin仅成功启用akd，真实旧非akd日志gamecontrolleragentd/AMPLibraryAgent支持；新媒体加载三态严格native PID/path映射，不拿storeReady当adapter已加载。93平台/91trustcache/8strict/57guest排除与ownership通过，fullABI缺DSC。
+- goal要求完成新版本构建已达闸门，不能误称3媒体接线/登录已全部修好。Nativeheader option原Applefixture已证但正常AKresult通道未知，adidpacket未知，不做guesspatch/AMFI全关/改签系统daemon。本次没有deb安装、进程重启或账号修改。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

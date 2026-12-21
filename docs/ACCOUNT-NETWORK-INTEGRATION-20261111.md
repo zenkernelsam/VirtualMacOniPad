@@ -149,3 +149,12 @@ GuestTools新增准备进度及单独媒体身份按钮。只有准备成功/独
 `VirtualMac_1.2.3_4151b90a2f.deb`，**22,647,736 bytes**，SHA256 `692d3322405700e6b64222fea037a8ebb67c3e7eb7e5688f588c9c43ebe94b3a`，预期GuestTools `289-a08411f7ce408c1f`。代码4151b90a2f，93平台/91trustcache/8strict签名/私人状态与旧包归属检查通过，已复制iPad指定File Provider目录及release/飞牛本地，未安装。
 
 当前本地guest已手动补全285+诊断启动兜底，5次独立Anisette成功，OctagonReady/CKKS23ready，RenewCredentials提醒仍待用户正常验证；这不是新289整包运行证明。正常关闭VM后安装289再核App289和上述payloadmarker。用户iCloud失败不能据此宣布全解，必须确认正常UI/2FA与本次错误返回。
+
+
+## build293 Goal版本交付
+
+功能源`aa5309a0e2`，`VirtualMac_1.2.3_aa5309a0e2.deb`，22,649,932bytes，SHA256 `5d0e037bc146ad23ccb5b0fcb1014db024d9ca9d5fbd25776c68b47769273061`，预期GuestTools `293-867b9e1418c32fd4`。
+
+修复SEP库全域exit-clean误拦截，pin仅成功启用的客机akd；新增准确native媒体加载三态及正式Appleplugin header选项/request回归。93平台/91trustcache/8strict/57guest私状态排除/旧包归属0冲突通过，完整ABI缺DSC未验。已复制release/飞牛本地/iPad指定FileProvider，未安装，289保留。
+
+此版本不包含未证明的AuthKitresult→nativeaccountsd header桥，不弱化AMFI/LV、重签原生进程或发未知adidpacket。AppStore/Music/TV实际登录仍未修复完成；build成功只代表本轮明确实现与交付闸门完成。正常关VM后安装，确认真实marker和native映射，不凭身份ready宣称媒体可用。

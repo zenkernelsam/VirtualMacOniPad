@@ -40,6 +40,12 @@
 - 群友.2只含GS独立身份机制并依赖缺失.1基础设备路由；只read/private probes，不改签accountsd/不添fakeentitlement/不关AMFI/不改kernel。adid无LV但systemfpsd及XPC协议未明，不能猜请求。CSRbit8是ANY_RECOVERY_OS，不是DYLD许可，旧研究位名推断已纠正。
 - 当前证据/日志 `.diag/20261221-appstore-failure/`，新的`docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md`§11–12。用户被问原基础包具体路径，后续依实际文件取证；没有新包交付或新的系统媒体成功证明。
 
+### 2026-12-22 自主媒体接线研究
+
+- 用户确认群友.1基础包无法取得；继续自主实现，不把缺包当阻塞。新路线`docs/APPLE-MEDIA-INDEPENDENT-IMPLEMENTATION.md`。
+- 独立ADI/StoreSDK/持久化/failclosed已实现，iCloud已有实机Ready23；系统媒体剩nativeaccountsd加载/协议接线，不保证已通。原adid/Accounts插件入口待解，不能重签系统服务/添fakeentitlement/填零或返回成功。
+- 自身正常只读AMSqueryABI已确认，type2slot-1、headersnil、XPCmetadata未观察，不能否定adid因果。静态main常量分析与插件discovery边界留.diag，未知frame不发/未知指令不执行，未操作真实服务/账户。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。
@@ -146,6 +152,7 @@
 | `docs/GPU-NATIVE-RESEARCH.md` | GPU 主线研究记录（本轮起持续更新） |
 | `docs/ACCOUNT-NETWORK-INTEGRATION-20261111.md` | 最新账户、热点、身份界面与netsflex整合及验收边界 |
 | `docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md` | 媒体placeholder / 对应IDMS查找反汇编与旧结论纠正 |
+| `docs/APPLE-MEDIA-INDEPENDENT-IMPLEMENTATION.md` | 缺群友基础包时的自主实现路线与验收闸门 |
 | `docs/WORKLOG.md` | 逐条进度日志（压缩后先读它） |
 | `.diag/` | 本机取证暂存（gitignored，不入库） |
 

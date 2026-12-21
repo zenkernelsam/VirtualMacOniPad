@@ -1144,3 +1144,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 群友原依赖VirtualMac_1.2.4-mac15,27-AirDrop-20261111.1.deb(SHA10d4ee...)未在已提供目录/本地相关release/iPad指定FileProvider及Downloads找到；.2 native_anisette仅GSAuthKit，broker检测amfi_get_out_of_my_way但没设置，基础加载/路由前置仍缺。异步向用户问基础包具体路径，不猜补权限。
 - 原生adid无LV、system/_fpsd，是后续可能入口；AMS/adid互补XPC接口存在，但混淆调用链/packet未解，普通dlsymAMD函数全NULL、CoreADI磁盘仅x86切片。只提取arm64e单binary/短反汇编，不偏移盲调或猜请求，不操作systemjob。新证据.dyld-policy与adid-readonly目录；正常新UIretry短capture未出现新的完整登录结果，已停止自有logstream。
 - 本轮已启用Store准备，但AppStore系统登录尚未修复完成，当前明确阻塞为原生载库/路由，未交重复无功能新包。现有289保留，相关代码无需重装才能获得已经执行的准备步骤；下一步核基础包/合法原生服务接线，不能宣布全部成功。
+
+
+### 2026-12-21 至22 缺群友基础包时的自主实现可行性
+
+- 用户确认.1基础包已不可取得，询问能否根据方法论自己实现。结论是可以继续，独立ADI/真实Apple初始化/身份持久化/failclosed已实现，iCloud已有OctagonReady/23CKKSready实机证据；剩余是原生媒体服务加载/接线，不能保证三媒体全部可用。不再把寻找丢失包当阻塞条件。
+- 新自足路线文档docs/APPLE-MEDIA-INDEPENDENT-IMPLEMENTATION.md：已有功能/剩余闸门、协议规格、独立实现位置、正常UI/媒体内容验收，保留原accountsd签名，不重签/添伪权限/改成功标记，不重打无功能新包。
+- 只在自身新进程执行已静态+动态核过ABI的AMSAnisette readonlyStore query：slottype2确为UINT64_MAX(-1)，正常exit0、headersUnavailable；没有provision/login/erase或运行中注入。自身XPC观察只记录service/key/type/length，但此回合没有metadata，不能据此否定adid或证明传输因果。source/results/receipt .diag/20261221-independent-route-research/。
+- 原生ACPluginLoader只发现System/Cryptex账户认证目录，AMS插件协议无已确认Storeprovider注册入口；自身discoverydummy通过仅bundle有效性，不等于nativeaccountsdLV允许。新证据.diag/20261221-native-store-routes/。
+- adid静态分析解析12342chainfixups/104imports、main部分纯常量路径，listener/key仍未解，不运行未知指令/猜packet。后续可按协议第一闸门继续，不因无.1包空推安全绕过；当前289及已准备Store状态保持，不操作用户身份/账户/服务。
+- 纠正旧probe位名：CSRbit8=ANY_RECOVERY_OS，不是unrestrictedDyld；dyldAMFIenvpath与CS_REQUIRE_LV两门分别取证，不把自己probepolicy类推给accountsd。

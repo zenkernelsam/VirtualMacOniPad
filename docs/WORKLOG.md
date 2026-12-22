@@ -1228,3 +1228,12 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 当前仍296-c2cae751c629c55a，akd2665/accountsd2109/adid2264/AppStore9786。用户新尝试转圈，尚未确认密码是否提交。21:33:53passkeyEligiblefalse、21:34:11remoteUI9794、21:34:12AMSAbsinthebag204；不能据此归因登录失败。
 - narrow/wide600s captures77750/85279bytes，随后扩大AuthKit/AMS/媒体helpers并补history；截止22:02summary没有新password/SRP/StoreADI-45061/-43004，桥当前PID仍loaded/receivers2。只读AppStore/remoteUI sample正常mainrunloopwait，不能当死锁或登录成功。raw0600 .diag/20261222-appstore-retry。后续bounded1200s/16MiB自有logstream在后台继续，不停止系统进程。
 - 用户“卡了”澄清AI对话，CUA首次只读界面工具权限pending等待119s拖住回复，未获UI/未操作，之后只shortshellquery；agent另streamdecrypt/disconnected是基础设施错误而非安全拒绝。此前adid解码拒绝未retry，本次无新审批拒绝/猜packet/daemonrestart/注入或账户改动。没有新代码/重复候选包。文档说明运行中捕获未结束，后续需关联该次真实用户结果。
+
+
+### 2026-12-23 00:02 296正常AppStore密码回合实证失败
+
+- 用户确认本次已输入提交密码：akd2665 00:02:12.661811 Successfullyobtainedpassword，00:02:45.528084同activity221645 SuccessfulSRP。随后accountsd2109type2-45061 46.324283/46.937579、46.921749nativeprovision、47.199HTTP200/47.202169AMS307，47.956768/47.957051 account/plugin和AppStore9786最终AMS307/AMSAnisetteErrorCode-43004/AMSStatusCode200。不是旧293/未提交密码回合，不再按密码丢失修。当前build仍296，298未安装仅diagnostic。
+- 新原生adid直接因果：39live/33history分保留，同activity581847/582113和5clientPID2109、error→accountsdtype2-45061差1.1ms/0.184ms；ClientPathprivate，A7=2unknown，packetkey/opcode/frame/session未解不猜。原StoreURLmetadata/native/finish已见；本次slot未见不借旧-1。calleroriginalOptions12statickeys无已研究HTTPHeaderskey/无JF事件。
+- readonlypid/path/start稳定：akdvmmap0/3libs/LV0，accountsd+AppStorevmmap0/3libsnone/LV1；adid普通query255unknown，前轮sudo0真实4libsnone分记录不假false。SEP当前2loaded/receiver不否定本轮SRP真成功。没有进程restart/注入/改签/弱化AMFI/identity/账户变更。
+- 完整原回合raw0600 .diag/appstore-live-20261222-235959/login.ndjson有界16MiB，focused-log从00:03:37仅后续无原回合；receipt与adidwindow/native-store-stage/mapping/passwordstage分保留，完成后只停止自有logstream。新docsAMS审计§14/296runtime补充。核心原Store接线仍未完成，下一研究以已证adid或normalcallerheader路径为目标，不重打无新增功能包或虚称登录成功。
+- 本轮没有新自动审批拒绝/解码retry，既有拒绝边界保持；证据已写中文记录并推送。

@@ -527,3 +527,27 @@ AMS内嵌实现导入 `xpc_connection_create_mach_service`、`xpc_connection_sen
 iCloud同次只读：OctagonReady/selfincluded，CKKS23/23ready、CloudKit凭据有效，RenewCredentials=false。媒体账户仍local=true/activeauth0。本轮293退出副作用/加载状态改动运行与媒体整体成功应分别验收；不重复重建同功能包或假称新版本必然登入。
 
 证据`.diag/20261222-appstore-current/verification-receipt.json`、精确NDJSON原始窗口（0600）与read-only-status脱敏快照。临时logstream已停止。下一步须在原签系统服务保持的前提下解决独立Store的真实原生接线，或核原生可用options通道；现接口与ADID协议尚未完成。
+
+## 14. 2026-12-23：296正常密码登录，原生adid请求已关联
+
+用户明确输入并提交密码。当前仍296-c2cae751c629c55a，未安装已交付的298诊断候选；akd2665/accountsd2109/adid2264/App Store9786前后进程路径和start稳定。
+
+| 同次时间 | 实际证据 |
+|---|---|
+| 00:02:12.661811 | akd `Successfully obtained password. Time for SRP auth.`，activity221645 |
+| 00:02:45.528084 | 同akd / 同activity `Successful SRP!` |
+| 00:02:45.903320 | 原accountsd验证请求的originalOptions日志列出12个静态AMS键，未观察AMSAuthenticateOptionsHTTPHeadersKey或SSAccountStoreAuthKitHTTPHeadersKey |
+| 00:02:46.324283 | accountsd Store type2 headers失败-45061；与adid共享activity581847 |
+| 00:02:46.921749 / .937579 | 原生type2 provisioning，再次headers失败-45061；第二activity582113 |
+| 00:02:47.199 / .202169 | 原Store请求HTTP200，provisioning失败AMS307；缺keybag警告单独不能证明因果 |
+| 00:02:47.956768 / .957051 | accountsd与App Store凭据验证终止AMS307、AMSAnisetteErrorCode=-43004、AMSStatusCode200 |
+
+原生Store请求URL metadata显示Apple的`/auth/v1/native`与`/otp/1.5/finish`路径；不保存body/headers/MID/账户标识。该回合没有观察到独立Store J/F事件，store slot数值未出现在本次日志；不可把既有slot-1探针说成该新回合实测。
+
+adid2264 live39行与独立historical33行分开留存；5个连接终止事件明确clientPID2109，adid与accountsd共享activity581847/582113，错误→type2-45061间隔约1.1ms/0.184ms。这直接支持**该次原生媒体请求经adid**，比此前背景连接证据更强。ClientProcessPath仍private，公开A7=2含义未知，尚未得到packet key/opcode/frame/session规格，不能发送猜测消息或宣布协议已解。
+
+只读vmmap核定：akd有3库映射（不等于accountsd-only AMS适配被启用）；accountsd和App Store无3库映射、LV=true。普通权限adid映射query255保持unknown，本前一轮授权sudo已证原nativeadid4库无，不能用本次普通queryfalse代替。SEP当前akd只有loaded/receivers，不把缺事件证明身份失效，SRP成功是更直接证据。
+
+本次登录失败不是密码丢失、不是仅等待UI、不是HTTP非200；明确仍为**原生Store ADI接线缺失**。298的时钟/mapping诊断改动没有声称修该核心路径。下一最小研究以已证原生adid请求或正常caller headers接线为目标，保留原accountsd签名/AMFI、不填keybag/猜AKresult/注入运行中服务。该轮没有新自动审批拒绝，既有深解拒绝未重试。
+
+完整原回合在`.diag/appstore-live-20261222-235959/login.ndjson`（0600，16MiB有界）；`focused-login.ndjson`从00:03:37开始，**未覆盖原登录**，仅后续观察。关联receipt/adid-window、native-store-stage-metadata.json、mapping-summary、password-stage-summary均脱敏。logstream为自有采集，完成后结束，不影响系统进程 / 账号 / identity。

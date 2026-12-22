@@ -72,3 +72,9 @@
 用户“卡了”已澄清是AI对话停住。首次界面读取工具因辅助功能/录屏权限pending等待约119秒，拖延回复；未获界面状态，也未操作UI。之后不再使用该等待工具，日志进程仍持续运行。子任务另发生stream disconnected / encrypted output解码失败，属于执行基础设施错误，不是安全审批拒绝或Apple认证结果。
 
 后续只读capture最长1200秒/16MiB、raw0600、终止自有logstream，不操作系统daemon。证据 `.diag/20261222-appstore-retry/`，活动PID与启动时点见capture-followup-state.json；后台日志阶段与最终登录结果要在下一次核对，不能把尚未结束的转圈写成成功/失败。本次没有新的adid解码审批尝试或拒绝，也没有根据用户“重试可能放行”的建议重试既有被拒动作。
+
+## 12-23 00:02新正常密码回合已完成失败
+
+此后用户重新开始并明确提交密码。296当前akd2665在00:02:12.661811收到密码、00:02:45.528084 SRP成功；原accountsd2109 type2-45061 / 原StoreHTTP200 / AMS307 / App Store9786 -43004于00:02:47结束。原生adid2264和accountsd同activity与clientPID已直接关联；正常caller options未观察独立header key，accountsd/App Store均无AMS映射。不能继续用前面的“尚未看到密码提交/错误链”描述这个新回合。
+
+完整新的证据和后续接线闸门见`AMS-MEDIA-ACCOUNT-AUDIT-20261112.md`§14；本次raw `.diag/appstore-live-20261222-235959/login.ndjson`。后来的focused capture不覆盖原回合，结论不复用293旧日志，不把库在akd映射当accountsd执行。该次失败的核心路径仍未修复；没有新自动审批拒绝，没有账号/identity或系统进程变更。

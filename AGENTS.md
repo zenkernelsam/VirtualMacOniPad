@@ -75,6 +75,12 @@
 - 850源freeze匹配，93platform/91CDHash/8strict/57guestprivate/ownership0通过，71runtime同已验296、AppGuest新编；14.5ABI缺DSC跳过，同类AVF工具warning已列receipt。证据.diag/20261224-media-candidate-from296。
 - 本次真实App Store进程名含空格，PID9786；已补抓latest30m/894578bytes/848processrows加1metadata，无新SRP/Store登录stage。296当前iCloudReady23/akd桥mapped/accountsdAMS未load/adid4库无保持；不能复用293错误。阻拦、已解决权限、技术未知分开见docs/APPLE-MEDIA-296-RUNTIME-20261222.md。
 
+### 2026-12-23 296新密码回合已确认Store失败
+
+- 用户本次正常提交密码，仍296（未安装298）；00:02:12akd2665收到密码/00:02:45.528SRP成功，accountsd2109 type2 -45061 / HTTP200 / AMS307，00:02:47 AppStore9786 -43004。不能按前面“没有密码/没有新回合”旧时点处理，也不再密码补位/填keybag。
+- 原生adid2264与accountsd共享581847/582113activity，5连接clientPID2109，错误到headers失败1.1ms/0.184ms支持本请求确经adid；packet规格仍未知。caller options无已研究HTTPHeaderskey/JF事件，accountsd/AppStore无AMS映射且LV1；akd3库映射不等于其accountsd-only适配启用。
+- 最新docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md§14；证据.diag/appstore-live-20261222-235959/login.ndjson为原回合，focused-log从00:03:37后仅观察，不能混淆。没有新审批拒绝/guesspacket/运行中注入/系统restart或账号改动，298仅诊断候选不修该核心门。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

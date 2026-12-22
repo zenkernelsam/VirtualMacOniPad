@@ -1211,3 +1211,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 新原生Accounts闸门：原interface/protocol/verify&renew ABI/allowedclasses+原sanitize+anonymousselfXPC，合成嵌套header真实保留、固定NSError1234而非假认证成功，NSDate坏输入真拒且没进fakeService；正式2tests通过ASan/UBSan。0nativeaccountsdconnection/0ACAccount/authfalse，不猜AKresultkey。
 - adid既有更深解码自动审批拒绝(可能网络安全风险)本轮未重试；正常metadata/log可分析。普通vmmap255被授权sudo0解决；原生载库/packet/正常calleroptions未证为实施或技术未知，不伪装全部工具拒绝。用户操作边界内不改签/AMFI/系统restart/运行中注入。完整分类docs/APPLE-MEDIA-296-RUNTIME-20261222.md。
 - 下一候选只固化实证报告时钟修复+原生XPC测试闸门，三媒体接线尚未完成，不重置身份/账户/VM数据，不自动安装。按冻结功能HEAD新编AppGuest与整deb，296保留回滚。
+
+
+### 2026-12-22 298完整候选交付 / 用户要求的阻拦分类
+
+- 功能源48b744878c701b5ff1b52747cabe37c4b31f5957已推送，包VirtualMac_1.2.3_48b744878c.deb/version2:1.2.3+298.48b744878c，22,704,504bytes，SHA256147b4c8068dc0a64182d625ea4505772e3e4c4df2a1839312d9cc6e3f210a1d0，GuestTools298-0b55e512c7c2f897。
+- 850trackedVirtualMacfiles匹配clean功能HEAD，完整AppGuest/hostSEP新编，71cachedruntime101,602,933bytes同已验296/runtime源未改；93platform/91trustcache逐CDHash/8strict/57guestprivateexclude/ownership交集0全通过，GuestTools包内匹配新build且不同296。14.5fullABI缺DSC跳过，FigBaseCALayer/MediaToolbox工具warning293/296/298均同类且exit0，准确receipt未改globalenv。
+- 候选修复实证报告clock0.478617s误归current/old，并把vmmapstage3s/总15s保持；新增原AccountStore sanitizer+NSXPC selfanonymousfixture，headers保留/NSDate拒/固定error1234，0真实账户认证。媒体真实接线仍未知/未成功，未把fixture或SDKready当系统登录。
+- 已复制repo release、飞牛本地和指定iPad FileProvider，严格knownhostSSH、临时upload先hashsize、501:501/0644后rename，三处SHA一致，296/293保留；NAS远端未核验。证据.diag/20261224-media-candidate-from296/final-verification-receipt.json及delivery-receipt.json。未安装298，未改运行中的296/原账户/profile/VM盘/系统服务。
+- 补正取证process名：原App Store含空格、PID9786启动19:59:24，最新30m logshow894578bytes/akd336/accountsd479/AppStore33+1metadata，没有新SRP/Store登录stage。早先只有无空格AppStore的logshow少该进程行；补完整名后仍缺新认证回合，不能声明用户绝未操作或拿293失败冒充296。private raw与safe summaries在.diag/20261222-build296-live。
+- 用户要求的阻拦清单已完整docs/APPLE-MEDIA-296-RUNTIME-20261222.md：adid更深解码既有automaticreject原因可能网络安全风险，本轮未retry；正常metadata/signature/log已分析。普通adidvmmap权限255已授权sudo0解决；accountsd载库保护实际未通过、adidpacket/normalcallerAKresult通道技术未知，不谎称全工具被封。不重签/弱化AMFI/猜packet/系统restart或running注入。源码与交付记录已推送，后续文档计数不改变298功能来源。

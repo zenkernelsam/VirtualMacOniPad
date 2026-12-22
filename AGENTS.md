@@ -69,6 +69,12 @@
 - 真实报告时钟混用导致0.478617s误归旧事件，修统一CLOCK_MONOTONIC后当前2/其他10、真实report4.179s；vmmap3s/总15s保持。原Accounts sanitizer+原NSXPCInterface匿名selffixture证headers保留/坏class拒，正常callerAKresult通道仍未知。
 - 新阻拦清单docs/APPLE-MEDIA-296-RUNTIME-20261222.md；adid深解既有自动审批拒绝不重试，但正常metadata/signature/log已分析；普通vmmap权限问题通过已授权sudo只读解决。不能将技术未知/用户操作边界全说成工具禁止。
 
+### 2026-12-22 298候选已交付 / 296运行证据已保存
+
+- 候选298功能源48b744878c，GuestTools298-0b55e512c7c2f897，22704504bytes/SHA147b4c8068dc0a64182d625ea4505772e3e4c4df2a1839312d9cc6e3f210a1d0；repo/飞牛本地/iPadFileProvider三处一致，296保留回滚，未安装298。仅报告clock/mapbudget修复+原XPC回归，不宣称媒体接线完成。
+- 850源freeze匹配，93platform/91CDHash/8strict/57guestprivate/ownership0通过，71runtime同已验296、AppGuest新编；14.5ABI缺DSC跳过，同类AVF工具warning已列receipt。证据.diag/20261224-media-candidate-from296。
+- 本次真实App Store进程名含空格，PID9786；已补抓latest30m/894578bytes/849processrows加1metadata，无新SRP/Store登录stage。296当前iCloudReady23/akd桥mapped/accountsdAMS未load/adid4库无保持；不能复用293错误。阻拦、已解决权限、技术未知分开见docs/APPLE-MEDIA-296-RUNTIME-20261222.md。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

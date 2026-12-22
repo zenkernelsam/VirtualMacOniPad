@@ -46,3 +46,19 @@
 | 296新AppStore登录回合 | 用户已回复尚未尝试，捕获未观察到 | 缺新的运行期证据，不把旧失败当新失败或宣称已登录 |
 
 证据：`.diag/20261222-build296-live/`、`.diag/20261223-adid-normal-readonly/`、`.diag/20261223-guesttools-readonly/`、`.diag/20261223-accounts-xpc-route/`。目录名称有历史日期编号，本次真实执行日期12-22。更深解码的既有拒绝记录见 `APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md`。
+
+## 最新日志与298候选交付
+
+补抓原生可执行名 `App Store`（含空格；不是仅 `AppStore`）。原生App Store PID9786启动19:59:24；最新30分钟log show exit0，894,578bytes，解析akd336/accountsd479/App Store33行加1条metadata，未观察到新SRP或Store认证错误stage。此前仅按不带空格process名的log show不包含该App的行；新的完整名称结果不改变尚缺新登录回合的结论。没有以无日志断言用户绝未操作，也未把旧293失败迁移到296。
+
+| 298交付项 | 结果 |
+|---|---|
+| 功能源 | `48b744878c701b5ff1b52747cabe37c4b31f5957`，已推送 |
+| 包 / 版本 | `VirtualMac_1.2.3_48b744878c.deb` / `2:1.2.3+298.48b744878c` |
+| 大小 / SHA256 | 22,704,504bytes / `147b4c8068dc0a64182d625ea4505772e3e4c4df2a1839312d9cc6e3f210a1d0` |
+| GuestTools | `298-0b55e512c7c2f897`，包内与本轮新buildroot同bytes且不同296 |
+| 整包检查 | 93platform、91trustcache逐CDHash、8strict、57guest私有状态排除、ownership交集0、850tracked源匹配clean功能HEAD |
+| 来源 / 限制 | 71cachedruntime101,602,933bytes匹配已验296，runtime源未改；实际AppGuest/hostSEP新编，完整14.5ABI缺DSC跳过 |
+| 交付 / 回滚 | repo release、飞牛本地、指定iPad FileProvider三处SHA一致，iPad501:501/0644；296保留，不自动安装 |
+
+298只固化报告时钟与mapping查询预算修复，并加入原生Accounts XPC回归；未声称三媒体登录成功。运行中296 / 原身份 / 账户 / VM盘未修改，无系统restart或注入。293/296/298构建工具阶段均有同类FigBaseCALayer/MediaToolbox warning并均buildexit0，receipt已准确记录，未全局改环境掩盖。证据 `.diag/20261224-media-candidate-from296/final-verification-receipt.json`、`delivery-receipt.json`；飞牛远端同步未核验。正常关闭VM后才能安装候选包。

@@ -73,7 +73,7 @@
 
 - 候选298功能源48b744878c，GuestTools298-0b55e512c7c2f897，22704504bytes/SHA147b4c8068dc0a64182d625ea4505772e3e4c4df2a1839312d9cc6e3f210a1d0；repo/飞牛本地/iPadFileProvider三处一致，296保留回滚，未安装298。仅报告clock/mapbudget修复+原XPC回归，不宣称媒体接线完成。
 - 850源freeze匹配，93platform/91CDHash/8strict/57guestprivate/ownership0通过，71runtime同已验296、AppGuest新编；14.5ABI缺DSC跳过，同类AVF工具warning已列receipt。证据.diag/20261224-media-candidate-from296。
-- 本次真实App Store进程名含空格，PID9786；已补抓latest30m/894578bytes/849processrows加1metadata，无新SRP/Store登录stage。296当前iCloudReady23/akd桥mapped/accountsdAMS未load/adid4库无保持；不能复用293错误。阻拦、已解决权限、技术未知分开见docs/APPLE-MEDIA-296-RUNTIME-20261222.md。
+- 本次真实App Store进程名含空格，PID9786；已补抓latest30m/894578bytes/848processrows加1metadata，无新SRP/Store登录stage。296当前iCloudReady23/akd桥mapped/accountsdAMS未load/adid4库无保持；不能复用293错误。阻拦、已解决权限、技术未知分开见docs/APPLE-MEDIA-296-RUNTIME-20261222.md。
 
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 

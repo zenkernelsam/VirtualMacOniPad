@@ -62,3 +62,13 @@
 | 交付 / 回滚 | repo release、飞牛本地、指定iPad FileProvider三处SHA一致，iPad501:501/0644；296保留，不自动安装 |
 
 298只固化报告时钟与mapping查询预算修复，并加入原生Accounts XPC回归；未声称三媒体登录成功。运行中296 / 原身份 / 账户 / VM盘未修改，无系统restart或注入。293/296/298构建工具阶段均有同类FigBaseCALayer/MediaToolbox warning并均buildexit0，receipt已准确记录，未全局改环境掩盖。证据 `.diag/20261224-media-candidate-from296/final-verification-receipt.json`、`delivery-receipt.json`；飞牛远端同步未核验。正常关闭VM后才能安装候选包。
+
+## 21:34 用户新一次转圈：持续捕获
+
+用户开始新尝试，实际仍运行296，akd2665/accountsd2109/adid2264/App Store9786。21:33:53 akd有passkey资格检查false；21:34:11原生AKAuthorizationRemoteViewService9794参与界面；21:34:12 App Store记录 `Failed to load Absinthe requests from bag` / AMSErrorDomain204。这些事件不能证明password提交或Store认证失败。
+
+随后两段600秒捕获分别77,750 / 85,279bytes；扩大predicate覆盖App Store真实名称、AuthKit、AppleMediaServices及媒体helpers。截止22:02摘要未观察到新的密码/SRP/StoreADI已知错误链，SEP当前akd仍只有loaded/receivers两条。App Store和remoteUI的只读sample均在正常主线程事件循环等待，没有该采样窗口内崩溃或同步阻塞栈。尚缺用户确认是否提交密码，不能依据无日志断言其未提交。
+
+用户“卡了”已澄清是AI对话停住。首次界面读取工具因辅助功能/录屏权限pending等待约119秒，拖延回复；未获界面状态，也未操作UI。之后不再使用该等待工具，日志进程仍持续运行。子任务另发生stream disconnected / encrypted output解码失败，属于执行基础设施错误，不是安全审批拒绝或Apple认证结果。
+
+后续只读capture最长1200秒/16MiB、raw0600、终止自有logstream，不操作系统daemon。证据 `.diag/20261222-appstore-retry/`，活动PID与启动时点见capture-followup-state.json；后台日志阶段与最终登录结果要在下一次核对，不能把尚未结束的转圈写成成功/失败。本次没有新的adid解码审批尝试或拒绝，也没有根据用户“重试可能放行”的建议重试既有被拒动作。

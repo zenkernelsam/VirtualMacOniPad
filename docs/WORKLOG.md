@@ -1221,3 +1221,10 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 已复制repo release、飞牛本地和指定iPad FileProvider，严格knownhostSSH、临时upload先hashsize、501:501/0644后rename，三处SHA一致，296/293保留；NAS远端未核验。证据.diag/20261224-media-candidate-from296/final-verification-receipt.json及delivery-receipt.json。未安装298，未改运行中的296/原账户/profile/VM盘/系统服务。
 - 补正取证process名：原App Store含空格、PID9786启动19:59:24，最新30m logshow894578bytes/akd336/accountsd479/AppStore33+1metadata，没有新SRP/Store登录stage。早先只有无空格AppStore的logshow少该进程行；补完整名后仍缺新认证回合，不能声明用户绝未操作或拿293失败冒充296。private raw与safe summaries在.diag/20261222-build296-live。
 - 用户要求的阻拦清单已完整docs/APPLE-MEDIA-296-RUNTIME-20261222.md：adid更深解码既有automaticreject原因可能网络安全风险，本轮未retry；正常metadata/signature/log已分析。普通adidvmmap权限255已授权sudo0解决；accountsd载库保护实际未通过、adidpacket/normalcallerAKresult通道技术未知，不谎称全工具被封。不重签/弱化AMFI/猜packet/系统restart或running注入。源码与交付记录已推送，后续文档计数不改变298功能来源。
+
+
+### 2026-12-22 21:34 AppStore新转圈持续抓取
+
+- 当前仍296-c2cae751c629c55a，akd2665/accountsd2109/adid2264/AppStore9786。用户新尝试转圈，尚未确认密码是否提交。21:33:53passkeyEligiblefalse、21:34:11remoteUI9794、21:34:12AMSAbsinthebag204；不能据此归因登录失败。
+- narrow/wide600s captures77750/85279bytes，随后扩大AuthKit/AMS/媒体helpers并补history；截止22:02summary没有新password/SRP/StoreADI-45061/-43004，桥当前PID仍loaded/receivers2。只读AppStore/remoteUI sample正常mainrunloopwait，不能当死锁或登录成功。raw0600 .diag/20261222-appstore-retry。后续bounded1200s/16MiB自有logstream在后台继续，不停止系统进程。
+- 用户“卡了”澄清AI对话，CUA首次只读界面工具权限pending等待119s拖住回复，未获UI/未操作，之后只shortshellquery；agent另streamdecrypt/disconnected是基础设施错误而非安全拒绝。此前adid解码拒绝未retry，本次无新审批拒绝/猜packet/daemonrestart/注入或账户改动。没有新代码/重复候选包。文档说明运行中捕获未结束，后续需关联该次真实用户结果。

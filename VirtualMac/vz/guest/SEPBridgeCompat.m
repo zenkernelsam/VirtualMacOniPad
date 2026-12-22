@@ -29,6 +29,7 @@
 #import <Foundation/Foundation.h>
 #import "IndependentIdentityClient.h"
 #import "MediaSignInContextPolicy.h"
+#import "AccountDiagnosticLog.h"
 #import <objc/message.h>
 #include <Block.h>
 #import <signal.h>
@@ -55,8 +56,7 @@ extern const char *_Block_signature(void *aBlock);
 
 #pragma mark - Logging
 
-static unsigned sepCount;
-static int sepLogFD = -1;
+static VMAccountDiagnosticGate sepLogGate = VM_ACCOUNT_DIAGNOSTIC_GATE_INIT;
 // Interpose sections apply even when the constructor rejects this process.
 // Only a successfully enabled guest akd may use the legacy idle-exit pin.
 static BOOL sepAkdPinActive;
@@ -73,8 +73,11 @@ static void sepCrashDump(int sig, siginfo_t *si, void *uc) {
         "VMSEP {\"event\":\"crash\",\"sig\":%d,\"addr\":\"%p\",\"pid\":%d}\n",
         sig, si ? si->si_addr : 0, getpid());
     int f = open("/tmp/sepbridge-events.log",
-                 O_WRONLY | O_CREAT | O_APPEND, 0644);
-    if (f >= 0) { write(f, buf, n); }
+                 O_WRONLY | O_CREAT | O_APPEND | O_NOFOLLOW | O_NONBLOCK, 0600);
+    struct stat st;
+    if (f >= 0 && (fstat(f, &st) || !S_ISREG(st.st_mode) ||
+        st.st_uid != getuid() || st.st_nlink != 1)) { close(f); f = -1; }
+    if (f >= 0 && n > 0) { write(f, buf, (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1); }
     void *frames[32];
     int nf = backtrace(frames, 32);
     if (f >= 0) backtrace_symbols_fd(frames, nf, f);
@@ -83,27 +86,27 @@ static void sepCrashDump(int sig, siginfo_t *si, void *uc) {
     raise(sig);
 }
 static void sepLog(NSString *tag, NSDictionary *details) {
-    if (__atomic_fetch_add(&sepCount, 1, __ATOMIC_RELAXED) >= 2048) return;
+    uint64_t dropped = 0;
+    double now = sepNow();
+    if (!VMAccountDiagnosticAllow(&sepLogGate, now,
+            VMAccountDiagnosticImportant(tag, details), &dropped)) return;
     NSMutableDictionary *d =
-        [NSMutableDictionary dictionaryWithDictionary:details ?: @{}];
+        [NSMutableDictionary dictionaryWithDictionary:
+            VMAccountDiagnosticSafeValue(details ?: @{}, @"", 0)];
     d[@"event"] = tag;
-    d[@"time"] = @(sepNow());
+    d[@"time"] = @(now);
+    if (dropped) d[@"diagnosticDropped"] = @(dropped);
     d[@"pid"] = @(getpid());
     d[@"process"] = NSProcessInfo.processInfo.processName ?: @"";
     NSData *data = [NSJSONSerialization dataWithJSONObject:d
         options:0 error:nil];
-    if (!data) return;
+    if (!data || data.length > 16376) return;
     fprintf(stderr, "VMSEP %.*s\n", (int)data.length,
             (const char *)data.bytes);
-    if (sepLogFD < 0) {
-        sepLogFD = open("/tmp/sepbridge-events.log",
-                        O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
-    }
-    if (sepLogFD >= 0) {
-        write(sepLogFD, "VMSEP ", 6);
-        write(sepLogFD, data.bytes, data.length);
-        write(sepLogFD, "\n", 1);
-    }
+    NSMutableData *line = [NSMutableData dataWithBytes:"VMSEP " length:6];
+    [line appendData:data];
+    [line appendBytes:"\n" length:1];
+    VMAccountDiagnosticAppend("/tmp/sepbridge-events.log", line.bytes, line.length);
 }
 
 #pragma mark - Value wrapping (plist-safe wire format)

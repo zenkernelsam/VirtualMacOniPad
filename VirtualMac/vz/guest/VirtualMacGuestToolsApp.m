@@ -4,6 +4,7 @@
 #import <sys/sysctl.h>
 #import <sys/stat.h>
 #import <libproc.h>
+#include <math.h>
 
 typedef struct { pid_t pid; struct timeval started; } VMGuestAkdSnapshot;
 static NSString * const VMGuestAkdPath =
@@ -149,6 +150,38 @@ static NSUInteger VMStoreReadinessState(NSDictionary *status, BOOL mapped)
     return !VMStoreIdentityReady(status) ? 0 : mapped ? 2 : 1;
 }
 
+static id VMDiagnosticBoolean(id value)
+{
+    return [value isKindOfClass:NSNumber.class] ? @([value boolValue]) : (id)NSNull.null;
+}
+
+static NSDictionary *VMDiagnosticTrustSummary(id octagon, id ckks)
+{
+    NSMutableDictionary *summary = [NSMutableDictionary dictionary];
+    NSSet *states = [NSSet setWithArray:@[@"Ready", @"Untrusted", @"NoAccount",
+        @"WaitForCDP", @"WaitForUnlock", @"Initializing", @"Error"]];
+    id state = [octagon isKindOfClass:NSDictionary.class] ? octagon[@"state"] : nil;
+    summary[@"octagonParsed"] = @([state isKindOfClass:NSString.class]);
+    summary[@"octagonState"] = [state isKindOfClass:NSString.class] && [states containsObject:state]
+        ? state : (id)NSNull.null;
+    id views = [ckks isKindOfClass:NSDictionary.class] ? ckks[@"status"] : nil;
+    NSMutableDictionary *counts = [NSMutableDictionary dictionary];
+    NSUInteger recognized = 0, unknown = 0;
+    if ([views isKindOfClass:NSDictionary.class]) for (id value in [views allValues]) {
+        id keyState = [value isKindOfClass:NSDictionary.class] ? value[@"keystate"] : nil;
+        if (![keyState isKindOfClass:NSString.class]) { unknown++; continue; }
+        NSString *safe = [@[@"ready", @"waitfortrust", @"waitforunlock", @"initializing", @"error"]
+            containsObject:keyState] ? keyState : @"other";
+        counts[safe] = @([counts[safe] unsignedIntegerValue] + 1); recognized++;
+    }
+    summary[@"ckksParsed"] = @([views isKindOfClass:NSDictionary.class] && recognized > 0);
+    summary[@"ckksViewCount"] = recognized ? @(recognized) : (id)NSNull.null;
+    summary[@"ckksReadyCount"] = recognized ? (counts[@"ready"] ?: @0) : (id)NSNull.null;
+    summary[@"ckksUnknownRecords"] = @(unknown);
+    summary[@"ckksStateCounts"] = counts;
+    return summary;
+}
+
 static BOOL VMStoreAdapterEnabled(BOOL requested, BOOL providerReady,
                                   NSDictionary *status, BOOL security, BOOL libraryExists)
 {
@@ -215,6 +248,9 @@ static NSString *VML(NSString *key)
 @property(nonatomic, retain) NSDictionary *environmentSnapshot;
 @property(nonatomic) BOOL environmentPolicyAvailable;
 @property(nonatomic) BOOL guestToolsStarted;
+@property(nonatomic) BOOL diagnosticPreparing;
+@property(nonatomic, retain) NSMenuItem *diagnosticMenuItem;
+@property(nonatomic) NSTimeInterval diagnosticDeadline;
 @end
 
 @implementation VMGuestToolsDelegate
@@ -708,7 +744,7 @@ static NSString *VML(NSString *key)
 
 - (void)refreshIdentityStatus
 {
-    if (self.statusChecking || self.identityPreparing || self.storePreparing) return;
+    if (self.statusChecking || self.identityPreparing || self.storePreparing || self.diagnosticPreparing) return;
     self.statusChecking = YES;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         @autoreleasepool {
@@ -743,6 +779,275 @@ static NSString *VML(NSString *key)
         arguments:@[@"-w", [NSString stringWithFormat:@"%d", accountsd.pid]]];
     return VMGuestAccountsdUnchanged(accountsd) &&
         VMGuestStoreAdapterMapped(mapping, accountsd.pid);
+}
+
+- (NSDictionary *)diagnosticCommand:(NSString *)path arguments:(NSArray *)arguments
+{
+    // This report-only runner polls its own nonblocking pipe. It cannot leave
+    // a readDataToEndOfFile thread waiting on a descendant's inherited pipe.
+    if (self.diagnosticDeadline > 0 && NSProcessInfo.processInfo.systemUptime >= self.diagnosticDeadline)
+        return @{@"started":@NO,@"timedOut":@YES,@"skipped":@YES,@"exitCode":NSNull.null};
+    NSPipe *pipe = [NSPipe pipe];
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    task.launchPath = path; task.arguments = arguments;
+    task.standardOutput = pipe; task.standardError = [NSFileHandle fileHandleWithNullDevice];
+    @try {
+        [task launch];
+        int fd = pipe.fileHandleForReading.fileDescriptor;
+        int flags = fcntl(fd,F_GETFL);
+        if (flags < 0 || fcntl(fd,F_SETFL,flags|O_NONBLOCK)) {
+            [task terminate]; [pipe.fileHandleForReading closeFile];
+            return @{@"started":@YES,@"timedOut":@NO,@"readError":@(errno),@"exitCode":NSNull.null};
+        }
+        NSMutableData *output = [NSMutableData data];
+        BOOL drained = NO, truncated = NO;
+        int readError = 0;
+        NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + 1.0;
+        if (self.diagnosticDeadline > 0) deadline = MIN(deadline,self.diagnosticDeadline);
+        while (NSProcessInfo.processInfo.systemUptime < deadline && (!drained || task.running)) {
+            uint8_t bytes[4096]; ssize_t count = read(fd,bytes,sizeof(bytes));
+            if (count > 0) {
+                if (output.length + (NSUInteger)count <= 2*1024*1024)
+                    [output appendBytes:bytes length:(NSUInteger)count];
+                else truncated = YES;
+            } else if (count == 0) drained = YES;
+            else if (errno != EAGAIN && errno != EINTR) { readError = errno; break; }
+            if (count <= 0) [NSThread sleepForTimeInterval:0.01];
+        }
+        BOOL timedOut = task.running || !drained;
+        if (task.running) [task terminate];
+        NSTimeInterval cleanup = NSProcessInfo.processInfo.systemUptime + 0.25;
+        while (task.running && NSProcessInfo.processInfo.systemUptime < cleanup)
+            [NSThread sleepForTimeInterval:0.01];
+        if (task.running) kill(task.processIdentifier,SIGKILL); // own report tool only
+        [pipe.fileHandleForReading closeFile];
+        BOOL exited = !task.running;
+        NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:@{
+            @"started":@YES,@"timedOut":@(timedOut),@"drained":@(drained),
+            @"readError":@(readError),@"truncated":@(truncated),
+            @"exitCode":exited ? @(task.terminationStatus) : (id)NSNull.null}];
+        if (!timedOut && !truncated && !readError && exited && task.terminationStatus == 0)
+            result[@"data"] = output;
+        return result;
+    } @catch (__unused NSException *exception) {
+        if (task.running) [task terminate];
+        @try { [pipe.fileHandleForReading closeFile]; } @catch (__unused NSException *closeException) {}
+        return @{@"started":@NO,@"timedOut":@NO,@"exitCode":NSNull.null};
+    }
+}
+
+- (NSDictionary *)diagnosticCommandState:(NSDictionary *)result
+{
+    NSMutableDictionary *state = [NSMutableDictionary dictionary];
+    for (NSString *key in @[@"started", @"timedOut", @"drained", @"exitCode", @"truncated", @"readError", @"skipped"])
+        state[key] = result[key] ?: (id)NSNull.null;
+    return state;
+}
+
+- (id)diagnosticJSON:(NSDictionary *)result
+{
+    NSData *data = result[@"data"];
+    return [data isKindOfClass:NSData.class] ?
+        [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+}
+
+- (NSDictionary *)diagnosticProcess:(BOOL)accountsd
+{
+    VMGuestAkdSnapshot snapshot = accountsd ? VMCurrentGuestAccountsd() : VMCurrentGuestAkd();
+    if (snapshot.pid <= 1) return @{@"observed":@NO, @"adapterMapped":NSNull.null,
+        @"reason":@"native-process-not-observed-or-query-denied"};
+    NSDictionary *command = [self diagnosticCommand:@"/usr/bin/vmmap"
+        arguments:@[@"-w", [NSString stringWithFormat:@"%d", snapshot.pid]]];
+    BOOL current = accountsd ? VMGuestAccountsdUnchanged(snapshot) : VMGuestAkdUnchanged(snapshot);
+    NSString *mapping = [[[NSString alloc] initWithData:command[@"data"] ?: [NSData data]
+        encoding:NSUTF8StringEncoding] autorelease];
+    BOOL parsed = mapping.length && [mapping containsString:
+        [NSString stringWithFormat:@"[%d]", snapshot.pid]] &&
+        ![mapping containsString:@"has not fully started"];
+    uint32_t flags = 0;
+    int (*query)(pid_t,unsigned,void *,size_t) = dlsym(RTLD_DEFAULT, "csops");
+    int code = query ? query(snapshot.pid, 0, &flags, sizeof(flags)) : -1;
+    int error = code ? (query ? errno : ENOSYS) : 0;
+    current = current && (accountsd ? VMGuestAccountsdUnchanged(snapshot) : VMGuestAkdUnchanged(snapshot));
+    return @{@"observed":@YES, @"pid":@(snapshot.pid), @"uidMatchesCurrentUser":@YES,
+        @"path":accountsd ? VMGuestAccountsdPath : VMGuestAkdPath,
+        @"processStartSeconds":@(snapshot.started.tv_sec), @"snapshotStillCurrent":@(current),
+        @"mappingStage":[self diagnosticCommandState:command], @"mappingParsed":@(parsed),
+        @"adapterMapped":current && parsed ?
+            @(accountsd ? VMGuestStoreAdapterMapped(mapping,snapshot.pid) : VMGuestBridgeMapped(mapping,snapshot.pid)) : (id)NSNull.null,
+        @"codeFlagsQueryError":@(error), @"codeFlags":!error && current ? @(flags) : (id)NSNull.null,
+        @"requiresLibraryValidation":!error && current ? @((flags & 0x2000) != 0) : (id)NSNull.null};
+}
+
+- (NSDictionary *)diagnosticRecentEvents
+{
+    int fd = open("/tmp/sepbridge-events.log",O_RDONLY|O_NOFOLLOW);
+    struct stat info;
+    if (fd < 0) return @{@"available":@NO,@"readError":@(errno)};
+    if (fstat(fd,&info) || !S_ISREG(info.st_mode) || info.st_uid != getuid() || info.st_nlink != 1) {
+        close(fd); return @{@"available":@NO,@"readError":@(EINVAL)};
+    }
+    const size_t maximum = 128 * 1024;
+    off_t offset = MAX((off_t)0, info.st_size - (off_t)maximum);
+    NSMutableData *tail = [NSMutableData dataWithLength:(NSUInteger)(info.st_size-offset)];
+    ssize_t count = pread(fd,tail.mutableBytes,tail.length,offset); close(fd);
+    if (count < 0) return @{@"available":@YES,@"readError":@(errno)};
+    tail.length = (NSUInteger)count;
+    NSString *text = [[[NSString alloc] initWithData:tail encoding:NSUTF8StringEncoding] autorelease];
+    VMGuestAkdSnapshot akd = VMCurrentGuestAkd();
+    VMGuestAkdSnapshot accountsd = VMCurrentGuestAccountsd();
+    NSMutableDictionary *events = [NSMutableDictionary dictionary];
+    NSMutableDictionary *codes = [NSMutableDictionary dictionary];
+    NSUInteger current = 0, prior = 0, invalid = 0, unverifiedTime = 0;
+    double clockOffset = NSDate.date.timeIntervalSince1970 - NSProcessInfo.processInfo.systemUptime;
+    NSSet *known = [NSSet setWithArray:@[@"forward-ok",@"forward-fail",@"independent-anisette",
+        @"transport-connect-fail",@"transport-read-fail",@"transport-write-fail",@"crash",
+        @"loaded",@"install-pass",@"remote-token-unavailable"]];
+    for (NSString *line in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        if (![line hasPrefix:@"VMSEP "]) { if (line.length) invalid++; continue; }
+        NSData *json = [[line substringFromIndex:6] dataUsingEncoding:NSUTF8StringEncoding];
+        id event = [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
+        if (![event isKindOfClass:NSDictionary.class] || ![event[@"pid"] isKindOfClass:NSNumber.class]) {
+            invalid++; continue;
+        }
+        pid_t pid = [event[@"pid"] intValue];
+        if (pid <= 1 || (pid != akd.pid && pid != accountsd.pid)) { prior++; continue; }
+        id timestamp = event[@"time"];
+        if (![timestamp isKindOfClass:NSNumber.class] || !isfinite([timestamp doubleValue])) {
+            unverifiedTime++; continue;
+        }
+        struct timeval started = pid == akd.pid ? akd.started : accountsd.started;
+        double start = started.tv_sec + started.tv_usec / 1e6 - clockOffset;
+        if ([timestamp doubleValue] < start ||
+            [timestamp doubleValue] > NSProcessInfo.processInfo.systemUptime + 5) { prior++; continue; }
+        current++;
+        id name = event[@"event"];
+        NSString *safe = [name isKindOfClass:NSString.class] && [known containsObject:name] ? name : @"other";
+        events[safe] = @([events[safe] unsignedIntegerValue] + 1);
+        id code = event[@"errCode"] ?: event[@"code"];
+        if ([code isKindOfClass:NSNumber.class] && [code longLongValue] != 0 &&
+            [code longLongValue] >= -1000000 && [code longLongValue] <= 1000000) {
+            NSString *key = [NSString stringWithFormat:@"%lld",[code longLongValue]];
+            codes[key] = @([codes[key] unsignedIntegerValue] + 1);
+        }
+    }
+    BOOL stillCurrent = (akd.pid < 0 || VMGuestAkdUnchanged(akd)) &&
+        (accountsd.pid < 0 || VMGuestAccountsdUnchanged(accountsd));
+    return @{@"available":@YES,@"readError":@0,@"fileBytes":@(info.st_size),
+        @"modifiedAtUnix":@(info.st_mtimespec.tv_sec),@"tailBytesRead":@(count),
+        @"tailTruncated":@(offset > 0),@"currentPidRecords":@(current),
+        @"otherPidRecords":@(prior),@"unparsedRecords":@(invalid),
+        @"samePidUnverifiedTimeRecords":@(unverifiedTime),@"eventClock":@"monotonic",
+        @"pidSnapshotsStillCurrent":@(stillCurrent),@"eventCounts":events,@"errorCodeCounts":codes};
+}
+
+- (NSString *)appleServicesDiagnosticDirectory
+{
+    return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Logs/VirtualMac"];
+}
+
+- (NSString *)writeAppleServicesDiagnosticReport:(NSDictionary *)report error:(NSError **)error
+{
+    NSString *directory = [self appleServicesDiagnosticDirectory];
+    BOOL saved = [NSFileManager.defaultManager createDirectoryAtPath:directory
+        withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:error];
+    struct stat info;
+    saved = saved && !lstat(directory.fileSystemRepresentation,&info) &&
+        S_ISDIR(info.st_mode) && info.st_uid == getuid() && !(info.st_mode & 0077);
+    if (!saved) {
+        if (error && !*error) *error = [NSError errorWithDomain:NSCocoaErrorDomain
+            code:NSFileWriteNoPermissionError userInfo:nil];
+        return nil;
+    }
+    NSString *path = [directory stringByAppendingPathComponent:[NSString stringWithFormat:
+        @"AppleServices-%.0f-%@.json",NSDate.date.timeIntervalSince1970,NSUUID.UUID.UUIDString]];
+    NSData *data = [NSJSONSerialization dataWithJSONObject:report options:NSJSONWritingPrettyPrinted error:error];
+    saved = saved && data && [data writeToFile:path options:NSDataWritingAtomic error:error];
+    if (saved && chmod(path.fileSystemRepresentation,0600)) {
+        saved = NO;
+        if (error && !*error) *error = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:nil];
+    }
+    return saved ? path : nil;
+}
+
+- (NSDictionary *)appleServicesDiagnosticReport
+{
+    NSTimeInterval started = NSProcessInfo.processInfo.systemUptime;
+    self.diagnosticDeadline = started + 15.0;
+    NSDictionary *host = [NSDictionary dictionaryWithContentsOfFile:VMHostConfiguration];
+    NSDictionary *system = [NSDictionary dictionaryWithContentsOfFile:@"/System/Library/CoreServices/SystemVersion.plist"];
+    NSDictionary *identityCommand = [self diagnosticCommand:
+        [VMLibrary stringByAppendingPathComponent:@"independent-identity-provider"] arguments:@[@"--status"]];
+    id identity = [self diagnosticJSON:identityCommand];
+    NSDictionary *octagonCommand = [self diagnosticCommand:@"/usr/sbin/otctl" arguments:@[@"status",@"--json"]];
+    NSDictionary *ckksCommand = [self diagnosticCommand:@"/usr/sbin/ckksctl" arguments:@[@"status",@"--json"]];
+    NSMutableDictionary *environment = [NSMutableDictionary dictionary];
+    for (NSString *key in @[@"DYLD_INSERT_LIBRARIES",@"VM_SEP_BRIDGE",@"VM_STORE_IDENTITY",
+        @"VM_INDEPENDENT_IDENTITY_PORT",@"VM_INDEPENDENT_IDENTITY_TOKEN",@"VM_SEP_REMOTE_TOKEN"]) {
+        NSDictionary *value = [self diagnosticCommand:@"/bin/launchctl" arguments:@[@"getenv",key]];
+        NSData *data = value[@"data"];
+        NSString *text = [data isKindOfClass:NSData.class] ? [[[NSString alloc]
+            initWithData:data encoding:NSUTF8StringEncoding] autorelease] : nil;
+        environment[key] = @{@"present":text ? @([text stringByTrimmingCharactersInSet:
+            NSCharacterSet.whitespaceAndNewlineCharacterSet].length > 0) : (id)NSNull.null,
+            @"stage":[self diagnosticCommandState:value]};
+    }
+    NSMutableDictionary *safeIdentity = [NSMutableDictionary dictionary];
+    for (NSString *key in @[@"ready",@"bound",@"storeReady",@"needsPreparation"])
+        safeIdentity[key] = VMDiagnosticBoolean([identity isKindOfClass:NSDictionary.class] ? identity[key] : nil);
+    safeIdentity[@"stage"] = [self diagnosticCommandState:identityCommand];
+    id profile = host[@"AppleServicesProfile"];
+    NSString *safeProfile = [profile isKindOfClass:NSString.class] &&
+        [@[@"independent-v1",@"disabled"] containsObject:profile] ? profile : nil;
+    NSString *build = [NSString stringWithContentsOfFile:[VMLibrary stringByAppendingPathComponent:@".build"]
+        encoding:NSUTF8StringEncoding error:NULL];
+    BOOL safeBuild = build.length > 0 && build.length < 128 &&
+        [build rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:
+            @"0123456789abcdefABCDEF-\n"] invertedSet]].location == NSNotFound;
+    NSDictionary *akdReport = [self diagnosticProcess:NO];
+    NSDictionary *accountsdReport = [self diagnosticProcess:YES];
+    self.diagnosticDeadline = 0;
+    return @{@"schema":@1, @"generatedAtUnix":@(NSDate.date.timeIntervalSince1970),
+        @"collectionBudgetSeconds":@15,@"collectionDurationSeconds":@(NSProcessInfo.processInfo.systemUptime-started),
+        @"systemVersion":system[@"ProductVersion"] ?: (id)NSNull.null,
+        @"systemBuild":system[@"ProductBuildVersion"] ?: (id)NSNull.null,
+        @"guestPayloadBuild":safeBuild ? [build stringByTrimmingCharactersInSet:
+            NSCharacterSet.whitespaceAndNewlineCharacterSet] : (id)NSNull.null,
+        @"hostEnabled":VMDiagnosticBoolean(host[@"AppleServicesEnabled"]),
+        @"profile":safeProfile ?: (id)NSNull.null, @"identity":safeIdentity,
+        @"environmentPresence":environment,
+        @"akd":akdReport, @"accountsd":accountsdReport,
+        @"trust":VMDiagnosticTrustSummary([self diagnosticJSON:octagonCommand],[self diagnosticJSON:ckksCommand]),
+        @"trustStages":@{@"octagon":[self diagnosticCommandState:octagonCommand],
+            @"ckks":[self diagnosticCommandState:ckksCommand]},
+        @"recentEvents":[self diagnosticRecentEvents],
+        @"mediaSignInVerified":NSNull.null};
+}
+
+- (void)createAppleServicesDiagnosticReport:(NSMenuItem *)sender
+{
+    (void)sender;
+    if (self.diagnosticPreparing) return;
+    self.diagnosticPreparing = YES; self.diagnosticMenuItem.enabled = NO;
+    self.diagnosticMenuItem.title = VML(@"Creating Apple Services Diagnostic Report…");
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @autoreleasepool {
+            NSDictionary *report = [self appleServicesDiagnosticReport];
+            NSError *error = nil;
+            NSString *path = [self writeAppleServicesDiagnosticReport:report error:&error];
+            BOOL saved = path != nil;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.diagnosticPreparing = NO; self.diagnosticMenuItem.enabled = YES;
+                self.diagnosticMenuItem.title = VML(@"Create Apple Services Diagnostic Report");
+                if (saved) [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[[NSURL fileURLWithPath:path]]];
+                else {
+                    fprintf(stderr,"[GuestTools] diagnostic-save failed code=%ld\n",(long)error.code);
+                    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+                    alert.messageText = VML(@"Could Not Save"); [alert runModal];
+                }
+            });
+        }
+    });
 }
 
 - (void)identityStatusTick:(NSTimer *)timer
@@ -1105,6 +1410,9 @@ static NSString *VML(NSString *key)
         action:nil representedObject:nil];
     self.storeStatusItem.enabled = NO;
     [menu addItem:self.storeMenuItem]; [menu addItem:self.storeStatusItem];
+    self.diagnosticMenuItem = [self itemWithTitle:VML(@"Create Apple Services Diagnostic Report")
+        action:@selector(createAppleServicesDiagnosticReport:) representedObject:nil];
+    [menu addItem:self.diagnosticMenuItem];
     [menu addItem:NSMenuItem.separatorItem];
     [menu addItem:[self itemWithTitle:VML(@"Download Xcode")
         action:@selector(openWebItem:) representedObject:@"xcode"]];

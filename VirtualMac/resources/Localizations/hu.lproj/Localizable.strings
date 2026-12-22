@@ -71,11 +71,13 @@
 "Could Not Save" = "Nem sikerült menteni";
 "Could Not Start Installer" = "A telepítő nem indítható el";
 "Couldn’t Export Diagnostics" = "A diagnosztika nem exportálható";
+"Create Apple Services Diagnostic Report" = "Apple-szolgáltatások diagnosztikai jelentése";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Klón létrehozása íráskori másolással";
 "Create Github Issue" = "Github-hibajegy létrehozása";
 "Create Identity Clone" = "Azonosítóklón létrehozása";
 "Create Virtual Mac" = "Virtuális Mac létrehozása";
+"Creating Apple Services Diagnostic Report…" = "Apple-szolgáltatások diagnosztikai jelentésének készítése…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Jelenlegi azonosító";
 "Current Identity: %@" = "Jelenlegi azonosító: %@";

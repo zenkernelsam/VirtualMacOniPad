@@ -71,11 +71,13 @@
 "Could Not Save" = "सेव नहीं हो सका";
 "Could Not Start Installer" = "इंस्टॉलर शुरू नहीं हो सका";
 "Couldn’t Export Diagnostics" = "डायग्नोस्टिक्स एक्सपोर्ट नहीं हो सके";
+"Create Apple Services Diagnostic Report" = "Apple सेवा निदान रिपोर्ट बनाएँ";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "लिखने पर कॉपी वाला क्लोन बनाएँ";
 "Create Github Issue" = "Github पर समस्या बनाएं";
 "Create Identity Clone" = "पहचान क्लोन बनाएँ";
 "Create Virtual Mac" = "वर्चुअल Mac बनाएँ";
+"Creating Apple Services Diagnostic Report…" = "Apple सेवा निदान रिपोर्ट बन रही है…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "वर्तमान पहचान";
 "Current Identity: %@" = "वर्तमान पहचान: %@";

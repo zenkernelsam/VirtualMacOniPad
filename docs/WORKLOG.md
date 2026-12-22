@@ -1181,3 +1181,14 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 用户已安装新293并启动VM，host/guest均293-867b9e1418c32fd4；GS/StoreReady true，VMSTORE1，loader4库，GuestTools准确store-adapter0。账户只读OctagonReady/CKKS23ready/CloudKit有效/RenewCredentialsfalse，iCloud正常。
 - 正常UI登录18:32:07密码到akd1144，18:32:39.214SuccessfulSRP；accountsd503紧接Storetype2-45061/SPprovision/AMS307；AppStore51818:32:42.149准确AMSAnisetteErrorCode=-43004、HTTP200。原nativeaccountsd和AppStore无AMS映射；故独立Storeprofile准备好但没有接入实际原生finish，失败不是密码丢失。
 - 未重启/注入/修改身份或账户，全程只读；新raw NDJSON0600，桥/PID/mapping/状态分开保存 .diag/20261222-appstore-current，临时logstream已停止。新增AMS审计§13与receipt；后续研究接线不把这次失败当新库已执行，不再重打同功能包虚称修好。
+
+
+### 2026-12-22 293 后续候选：持续诊断与原生字段链
+
+- 用户新goal要求推进到下一个完整候选构建成功。293当前失败证据保持：SRP已成功，原生accountsd未映射AMS，StoreADI-45061/-43004/AMS307；不再按密码缺失处理、不拿StoreReady当媒体系统接通。
+- 修复SEP/SignIn全生命周期2048/512日志预算：生产共享helper改60s256ordinary/64important，trylock避免阻塞，恢复后报告dropcount；0600/no-links/nonblocking单行写/1MiB+previous轮换。递归滤明显敏感字段、限制结构，信号crash路径只修nofollow/own-file/缓冲区长度，不声称完全signal-safe或crash限额。
+- 新测试实际helper ASan/UBSan通过：10000drop后新窗口恢复、reservederrors、8threads、400line轮换、链接/FIFO拒绝和sensitive字段；SEP与SignIn三架构编译成功，既有两类deprecatedwarnings不新增；AMS28fixtures、SEPscope和原nativeheaderfixture通过。
+- GuestTools新增用户主动本地诊断报告在落地验收，不自动上传/改账户或identity；原生接线研究证AMSoptionsDictionary到AccountStore精确字段，但AKresult进入options仍无证据，不加guesspatch。
+- adid进一步静态解码被自动审批以可能网络安全风险拒绝，已停止该项且未换工具继续；未知packet未发送。候选范围和回滚记录docs/APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md；完整build/交付指纹后续追加。
+- GuestTools报告最终通过strict arm64/x86_64、MRC ASan/UBSan及productionmethod fixture；15s总预算/每工具1s/nonblockingpipe，真实false/sleep超时/2.2MiBawk截断、PII sentinel拒绝、unknownschema、0700目录/0600文件/不安全目录拒绝均通过。37语言新增2key/总376一致；采集期间菜单显示正在生成、singleflight并暂停重复identityquery。实际otctl/ckks只读fieldname确认state/status/view.keystate，不将raw写报告。
+- 新增原AppleAMS→fakeAccountStore真实方法fixture纳入正式nativeheader回归，AMSAuthenticateOptionsHTTPHeadersKey保留合成字典；原native request/archive/badtype及0账户/0网络边界保持。研究与生产改动已freeze，接下来按该功能HEAD完整重编AppGuest并打包。

@@ -71,11 +71,13 @@
 "Could Not Save" = "Nije moguće spremiti";
 "Could Not Start Installer" = "Instalacijski program nije moguće pokrenuti";
 "Couldn’t Export Diagnostics" = "Nije moguće izvesti dijagnostiku";
+"Create Apple Services Diagnostic Report" = "Stvori dijagnostičko izvješće Apple usluga";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Stvori klon s kopiranjem pri pisanju";
 "Create Github Issue" = "Izradi prijavu na Githubu";
 "Create Identity Clone" = "Stvori klon identiteta";
 "Create Virtual Mac" = "Izradi Virtualni Mac";
+"Creating Apple Services Diagnostic Report…" = "Stvaranje dijagnostičkog izvješća Apple usluga…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Trenutni identitet";
 "Current Identity: %@" = "Trenutni identitet: %@";

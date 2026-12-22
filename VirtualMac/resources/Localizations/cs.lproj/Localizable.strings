@@ -71,11 +71,13 @@
 "Could Not Save" = "Nepodařilo se uložit";
 "Could Not Start Installer" = "Instalátor se nepodařilo spustit";
 "Couldn’t Export Diagnostics" = "Diagnostiku se nepodařilo exportovat";
+"Create Apple Services Diagnostic Report" = "Vytvořit diagnostickou zprávu služeb Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Vytvořit klon s kopií při zápisu";
 "Create Github Issue" = "Vytvořit problém na Githubu";
 "Create Identity Clone" = "Vytvořit klon identity";
 "Create Virtual Mac" = "Vytvořit Virtuální Mac";
+"Creating Apple Services Diagnostic Report…" = "Vytváření diagnostické zprávy služeb Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Současná identita";
 "Current Identity: %@" = "Současná identita: %@";

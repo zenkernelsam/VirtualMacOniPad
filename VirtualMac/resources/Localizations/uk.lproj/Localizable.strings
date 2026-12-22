@@ -71,11 +71,13 @@
 "Could Not Save" = "Не вдалося зберегти";
 "Could Not Start Installer" = "Не вдалося запустити інсталятор";
 "Couldn’t Export Diagnostics" = "Не вдалося експортувати діагностичні дані";
+"Create Apple Services Diagnostic Report" = "Створити діагностичний звіт сервісів Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Створити клон із копіюванням під час запису";
 "Create Github Issue" = "Створити звернення на Github";
 "Create Identity Clone" = "Створити клон ідентичності";
 "Create Virtual Mac" = "Створити Віртуальний Mac";
+"Creating Apple Services Diagnostic Report…" = "Створення діагностичного звіту сервісів Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Поточна ідентичність";
 "Current Identity: %@" = "Поточна ідентичність: %@";

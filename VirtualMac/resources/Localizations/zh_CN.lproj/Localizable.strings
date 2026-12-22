@@ -71,11 +71,13 @@
 "Could Not Save" = "无法保存";
 "Could Not Start Installer" = "无法启动安装程序";
 "Couldn’t Export Diagnostics" = "无法导出诊断信息";
+"Create Apple Services Diagnostic Report" = "生成 Apple 服务诊断报告";
 "Create Clone" = "创建克隆";
 "Create Copy-on-Write Clone" = "创建写时复制克隆";
 "Create Github Issue" = "创建Github问题";
 "Create Identity Clone" = "创建身份克隆";
 "Create Virtual Mac" = "创建虚拟Mac";
+"Creating Apple Services Diagnostic Report…" = "正在生成 Apple 服务诊断报告…";
 "Creating Clone" = "正在创建克隆";
 "Current Identity" = "当前身份";
 "Current Identity: %@" = "当前身份：%@";

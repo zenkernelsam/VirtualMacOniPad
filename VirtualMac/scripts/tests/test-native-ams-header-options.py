@@ -28,7 +28,7 @@ class NativeAMSHeaderTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         evidence = json.loads(result.stdout)
         for key in ['nativeRequestConstructorExecuted', 'legacyOptionsAndRequestPreserved',
-                    'secureArchivePreservedHeaders', 'invalidHeaderRejected']:
+                    'secureArchivePreservedHeaders', 'invalidHeaderRejected', 'nativeAccountStoreOptionsPreserved']:
             self.assertTrue(evidence[key], key)
         for key in ['networkRequests', 'accountObjectsCreated', 'credentialsRead', 'systemProcessesModified']:
             self.assertEqual(evidence[key], 0, key)

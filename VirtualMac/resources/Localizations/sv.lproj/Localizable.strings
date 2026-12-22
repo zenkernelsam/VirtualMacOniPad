@@ -71,11 +71,13 @@
 "Could Not Save" = "Kunde inte spara";
 "Could Not Start Installer" = "Kunde inte starta installeraren";
 "Couldn’t Export Diagnostics" = "Kunde inte exportera diagnostik";
+"Create Apple Services Diagnostic Report" = "Skapa diagnosrapport för Apple-tjänster";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Skapa klon med kopiering vid skrivning";
 "Create Github Issue" = "Skapa Github-ärende";
 "Create Identity Clone" = "Skapa identitetsklon";
 "Create Virtual Mac" = "Skapa en virtuell Mac";
+"Creating Apple Services Diagnostic Report…" = "Skapar diagnosrapport för Apple-tjänster…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Nuvarande identitet";
 "Current Identity: %@" = "Nuvarande identitet: %@";

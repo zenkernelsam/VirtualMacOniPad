@@ -71,11 +71,13 @@
 "Could Not Save" = "Tidak Dapat Menyimpan";
 "Could Not Start Installer" = "Pemasang Tidak Dapat Dimulakan";
 "Couldn’t Export Diagnostics" = "Tidak Dapat Mengeksport Diagnostik";
+"Create Apple Services Diagnostic Report" = "Cipta Laporan Diagnostik Perkhidmatan Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Cipta Klon Salin Semasa Tulis";
 "Create Github Issue" = "Cipta laporan di Github";
 "Create Identity Clone" = "Cipta Klon Identiti";
 "Create Virtual Mac" = "Cipta Mac Maya";
+"Creating Apple Services Diagnostic Report…" = "Mencipta Laporan Diagnostik Perkhidmatan Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Identiti Semasa";
 "Current Identity: %@" = "Identiti Semasa: %@";

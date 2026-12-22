@@ -71,11 +71,13 @@
 "Could Not Save" = "Δεν ήταν δυνατή η αποθήκευση";
 "Could Not Start Installer" = "Δεν ήταν δυνατή η εκκίνηση του προγράμματος εγκατάστασης";
 "Couldn’t Export Diagnostics" = "Δεν ήταν δυνατή η εξαγωγή διαγνωστικών";
+"Create Apple Services Diagnostic Report" = "Δημιουργία διαγνωστικής αναφοράς υπηρεσιών Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Δημιουργία κλώνου με αντιγραφή κατά την εγγραφή";
 "Create Github Issue" = "Δημιουργία ζητήματος στο Github";
 "Create Identity Clone" = "Δημιουργία κλώνου ταυτότητας";
 "Create Virtual Mac" = "Δημιουργία Εικονικού Mac";
+"Creating Apple Services Diagnostic Report…" = "Δημιουργία διαγνωστικής αναφοράς υπηρεσιών Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Τρέχουσα ταυτότητα";
 "Current Identity: %@" = "Τρέχουσα ταυτότητα: %@";

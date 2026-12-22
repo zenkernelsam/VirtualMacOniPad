@@ -71,11 +71,13 @@
 "Could Not Save" = "Kunne ikke gemme";
 "Could Not Start Installer" = "Installationsprogrammet kunne ikke startes";
 "Couldn’t Export Diagnostics" = "Kunne ikke eksportere diagnosticering";
+"Create Apple Services Diagnostic Report" = "Opret diagnoserapport for Apple-tjenester";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Opret klon med kopi ved skrivning";
 "Create Github Issue" = "Opret Github-problem";
 "Create Identity Clone" = "Opret identitetsklon";
 "Create Virtual Mac" = "Opret en Virtuel Mac";
+"Creating Apple Services Diagnostic Report…" = "Opretter diagnoserapport for Apple-tjenester…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Nuværende identitet";
 "Current Identity: %@" = "Nuværende identitet: %@";

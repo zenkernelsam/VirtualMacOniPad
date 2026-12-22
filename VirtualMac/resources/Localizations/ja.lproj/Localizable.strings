@@ -71,11 +71,13 @@
 "Could Not Save" = "保存できませんでした";
 "Could Not Start Installer" = "インストーラを開始できませんでした";
 "Couldn’t Export Diagnostics" = "診断情報を書き出せませんでした";
+"Create Apple Services Diagnostic Report" = "Apple サービス診断レポートを作成";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "コピーオンライトのクローンを作成";
 "Create Github Issue" = "Githubで問題を報告";
 "Create Identity Clone" = "ID クローンを作成";
 "Create Virtual Mac" = "仮想Macを作成";
+"Creating Apple Services Diagnostic Report…" = "Apple サービス診断レポートを作成中…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "現在の ID";
 "Current Identity: %@" = "現在の ID：%@";

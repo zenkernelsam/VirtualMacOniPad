@@ -71,11 +71,13 @@
 "Could Not Save" = "Nie można zachować";
 "Could Not Start Installer" = "Nie można uruchomić instalatora";
 "Couldn’t Export Diagnostics" = "Nie udało się wyeksportować diagnostyki";
+"Create Apple Services Diagnostic Report" = "Utwórz raport diagnostyczny usług Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Utwórz klon z kopiowaniem przy zapisie";
 "Create Github Issue" = "Utwórz zgłoszenie w Githubie";
 "Create Identity Clone" = "Utwórz klon tożsamości";
 "Create Virtual Mac" = "Utwórz Wirtualny Mac";
+"Creating Apple Services Diagnostic Report…" = "Tworzenie raportu diagnostycznego usług Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Obecna tożsamość";
 "Current Identity: %@" = "Obecna tożsamość: %@";

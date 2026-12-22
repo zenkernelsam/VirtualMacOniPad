@@ -71,11 +71,13 @@
 "Could Not Save" = "저장할 수 없음";
 "Could Not Start Installer" = "설치 프로그램을 시작할 수 없음";
 "Couldn’t Export Diagnostics" = "진단을 내보낼 수 없음";
+"Create Apple Services Diagnostic Report" = "Apple 서비스 진단 보고서 생성";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "쓰기 시 복제본 만들기";
 "Create Github Issue" = "Github 문제 신고";
 "Create Identity Clone" = "ID 복제본 만들기";
 "Create Virtual Mac" = "가상 Mac 생성";
+"Creating Apple Services Diagnostic Report…" = "Apple 서비스 진단 보고서 생성 중…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "현재 ID";
 "Current Identity: %@" = "현재 ID: %@";

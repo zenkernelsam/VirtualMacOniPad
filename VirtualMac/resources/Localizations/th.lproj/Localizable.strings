@@ -71,11 +71,13 @@
 "Could Not Save" = "ไม่สามารถบันทึก";
 "Could Not Start Installer" = "ไม่สามารถเริ่มตัวติดตั้ง";
 "Couldn’t Export Diagnostics" = "ไม่สามารถส่งออกข้อมูลวินิจฉัยได้";
+"Create Apple Services Diagnostic Report" = "สร้างรายงานวินิจฉัยบริการ Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "สร้างโคลนแบบคัดลอกเมื่อเขียน";
 "Create Github Issue" = "สร้างรายงานใน Github";
 "Create Identity Clone" = "สร้างโคลนตัวตน";
 "Create Virtual Mac" = "สร้าง Mac เสมือน";
+"Creating Apple Services Diagnostic Report…" = "กำลังสร้างรายงานวินิจฉัยบริการ Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "ตัวตนปัจจุบัน";
 "Current Identity: %@" = "ตัวตนปัจจุบัน: %@";

@@ -52,6 +52,12 @@
 - 新修复sep exit pin仅成功启用akd，真实旧非akd日志gamecontrolleragentd/AMPLibraryAgent支持；新媒体加载三态严格native PID/path映射，不拿storeReady当adapter已加载。93平台/91trustcache/8strict/57guest排除与ownership通过，fullABI缺DSC。
 - goal要求完成新版本构建已达闸门，不能误称3媒体接线/登录已全部修好。Nativeheader option原Applefixture已证但正常AKresult通道未知，adidpacket未知，不做guesspatch/AMFI全关/改签系统daemon。本次没有deb安装、进程重启或账号修改。
 
+### 2026-12-22 293 后续候选开发
+
+- 用户已安装293，host/guest一致；本次正常UI登录akd1144密码认证成功，accountsd503仍StoreADI-45061/AMS307，AppStore-43004，原生accountsd无AMS库映射。只读确认iCloud OctagonReady/CKKS23ready/CloudKit有效/RenewCredentialsfalse；不要混用289/285旧时点。
+- 新goal要求下一完整候选构建成功。生产SEP/SignIn日志全生命周期上限导致长期无法取证，已修60s窗口256普通/64失败独立预算、dropcount、安全有界轮换；GuestTools新增主动只读脱敏JSON报告，identityready不当登录成功。新候选scope见docs/APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md，构建结果以WORKLOG最后条为准。
+- 原Applefixture已证native AMS optionsDictionary→AccountStore的AMSAuthenticateOptionsHTTPHeadersKey，AKresult到options仍未知，无guesspatch/未知adidpacket/改签原生daemon/弱化AMFI。adid进一步分析被自动审批拒绝已停止，不绕其他工具继续该项。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

@@ -71,11 +71,13 @@
 "Could Not Save" = "Nu s-a putut salva";
 "Could Not Start Installer" = "Programul de instalare nu a putut fi pornit";
 "Couldn’t Export Diagnostics" = "Nu s-au putut exporta datele de diagnosticare";
+"Create Apple Services Diagnostic Report" = "Creează raport de diagnostic pentru serviciile Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Creează clonă cu copiere la scriere";
 "Create Github Issue" = "Creați o sesizare pe Github";
 "Create Identity Clone" = "Creează clonă de identitate";
 "Create Virtual Mac" = "Creați un Mac virtual";
+"Creating Apple Services Diagnostic Report…" = "Se creează raportul de diagnostic pentru serviciile Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Identitate curentă";
 "Current Identity: %@" = "Identitate curentă: %@";

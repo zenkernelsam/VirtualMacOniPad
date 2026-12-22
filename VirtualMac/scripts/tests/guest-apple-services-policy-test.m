@@ -139,6 +139,36 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 }
 @end
 
+@interface VMDiagnosticFixture : VMGuestToolsDelegate
+@property(nonatomic) BOOL invalidIdentity;
+@property(nonatomic,copy) NSString *reportDirectory;
+@property(nonatomic) NSUInteger commandCount;
+@end
+@implementation VMDiagnosticFixture
+- (NSDictionary *)diagnosticCommand:(NSString *)path arguments:(NSArray *)arguments {
+    self.commandCount++;
+    id output;
+    if ([path hasSuffix:@"independent-identity-provider"])
+        output=self.invalidIdentity ? @{@"ready":@"1",@"bound":@"secret-user",@"storeReady":@"1"} :
+            @{@"ready":@YES,@"bound":@YES,@"storeReady":@YES,@"username":@"PRIVATE-SENTINEL",
+                @"DSID":@"PRIVATE-SENTINEL",@"rawHeaders":@"PRIVATE-SENTINEL"};
+    else if ([path hasSuffix:@"otctl"])
+        output=@{@"state":@"Ready",@"activeAccount":@"PRIVATE-SENTINEL",@"contextDump":@{@"self":@"PRIVATE-SENTINEL"}};
+    else if ([path hasSuffix:@"ckksctl"])
+        output=@{@"status":@{@"PRIVATE-SENTINEL":@{@"keystate":@"ready",@"keys":@"PRIVATE-SENTINEL"},
+            @"second":@{@"keystate":@"waitfortrust"},@"global":@{@"account":@"PRIVATE-SENTINEL"}}};
+    else return @{@"started":@YES,@"timedOut":@NO,@"exitCode":@0,@"data":[@"PRIVATE-SENTINEL" dataUsingEncoding:NSUTF8StringEncoding]};
+    return @{@"started":@YES,@"timedOut":@NO,@"exitCode":@0,
+        @"data":[NSJSONSerialization dataWithJSONObject:output options:0 error:NULL]};
+}
+- (NSDictionary *)diagnosticProcess:(BOOL)accountsd {
+    (void)accountsd;return @{@"observed":@NO,@"adapterMapped":NSNull.null};
+}
+- (NSDictionary *)diagnosticRecentEvents { return @{@"available":@NO}; }
+- (NSString *)appleServicesDiagnosticDirectory { return self.reportDirectory; }
+- (void)dealloc { [_reportDirectory release];[super dealloc]; }
+@end
+
 @interface VMEnvironmentFixture : VMGuestToolsDelegate
 @property(nonatomic,retain) NSMutableArray *events;
 @end
@@ -325,6 +355,60 @@ int main(void) { @autoreleasepool {
     CHECK([environment.events indexOfObject:@"VM_STORE_IDENTITY"]<
         [environment.events indexOfObject:@"DYLD_INSERT_LIBRARIES"]);
     [environment release];
+    NSDictionary *trust=VMDiagnosticTrustSummary(@{@"state":@"Ready",@"account":@"PRIVATE-SENTINEL"},
+        @{@"status":@{@"secret-view":@{@"keystate":@"ready"},@"global":@{}}});
+    CHECK([trust[@"ckksReadyCount"] integerValue]==1);
+    CHECK([trust[@"octagonState"] isEqual:@"Ready"]);
+    CHECK(VMDiagnosticTrustSummary(nil,nil)[@"ckksReadyCount"]==NSNull.null);
+    CHECK(VMDiagnosticBoolean(@"true")==NSNull.null);
+    VMDiagnosticFixture *diagnostic=[VMDiagnosticFixture new];
+    diagnostic.reportDirectory=[@(directory) stringByAppendingPathComponent:@"reports"];
+    CHECK(([@{@"AppleServicesEnabled":@YES,@"AppleServicesProfile":@"independent-v1",
+        @"AppleServicesRelayToken":@"PRIVATE-SENTINEL",@"AccountID":@"PRIVATE-SENTINEL"}
+        writeToFile:fixtureConfiguration atomically:YES]));
+    NSDictionary *report=[diagnostic appleServicesDiagnosticReport];
+    NSData *reportJSON=[NSJSONSerialization dataWithJSONObject:report options:0 error:NULL];
+    NSString *reportText=[[[NSString alloc] initWithData:reportJSON encoding:NSUTF8StringEncoding] autorelease];
+    CHECK([reportText rangeOfString:@"PRIVATE-SENTINEL"].location==NSNotFound);
+    CHECK(report[@"mediaSignInVerified"]==NSNull.null);
+    CHECK([report[@"hostEnabled"] boolValue]);
+    CHECK([report[@"profile"] isEqual:@"independent-v1"]);
+    CHECK([report[@"environmentPresence"][@"VM_SEP_REMOTE_TOKEN"][@"present"] boolValue]);
+    CHECK(!report[@"identity"][@"username"]&&!report[@"identity"][@"DSID"]);
+    CHECK([report[@"identity"][@"storeReady"] boolValue]);
+    CHECK([report[@"trust"][@"ckksReadyCount"] integerValue]==1);
+    diagnostic.invalidIdentity=YES;report=[diagnostic appleServicesDiagnosticReport];
+    CHECK(report[@"identity"][@"ready"]==NSNull.null);
+    CHECK(report[@"identity"][@"bound"]==NSNull.null);
+    NSError *reportError=nil;
+    NSString *reportPath=[diagnostic writeAppleServicesDiagnosticReport:report error:&reportError];
+    CHECK(reportPath&&!reportError);
+    struct stat reportStat;CHECK(!lstat(reportPath.fileSystemRepresentation,&reportStat));
+    CHECK((reportStat.st_mode&0777)==0600);
+    CHECK([NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:reportPath] options:0 error:NULL]);
+    VMGuestToolsDelegate *runner=[VMGuestToolsDelegate new];
+    NSDictionary *failed=[runner diagnosticCommand:@"/usr/bin/false" arguments:@[]];
+    CHECK([failed[@"started"] boolValue]&&[failed[@"exitCode"] intValue]!=0&&!failed[@"data"]);
+    CHECK(![runner diagnosticJSON:failed]);
+    NSDictionary *malformed=@{@"data":[@"{bad-json" dataUsingEncoding:NSUTF8StringEncoding]};
+    CHECK(![runner diagnosticJSON:malformed]);
+    runner.diagnosticDeadline=NSProcessInfo.processInfo.systemUptime-1;
+    NSDictionary *skipped=[runner diagnosticCommand:@"/usr/bin/false" arguments:@[]];
+    CHECK([skipped[@"skipped"] boolValue]&&![skipped[@"started"] boolValue]);
+    runner.diagnosticDeadline=0;
+    NSTimeInterval reportStart=NSProcessInfo.processInfo.systemUptime;
+    NSDictionary *timeout=[runner diagnosticCommand:@"/bin/sleep" arguments:@[@"2"]];
+    CHECK([timeout[@"timedOut"] boolValue]&&!timeout[@"data"]);
+    CHECK(NSProcessInfo.processInfo.systemUptime-reportStart<1.8);
+    NSDictionary *oversize=[runner diagnosticCommand:@"/usr/bin/awk"
+        arguments:@[@"BEGIN {for (i=0;i<550000;i++) printf(\"1234\");}"]];
+    CHECK([oversize[@"truncated"] boolValue]&&!oversize[@"data"]);
+    [runner release];
+    CHECK(!chmod(diagnostic.reportDirectory.fileSystemRepresentation,0777));
+    CHECK(![diagnostic writeAppleServicesDiagnosticReport:report error:&reportError]);
+    diagnostic.diagnosticPreparing=YES;NSUInteger count=diagnostic.commandCount;
+    [diagnostic createAppleServicesDiagnosticReport:nil];CHECK(diagnostic.commandCount==count);
+    [diagnostic release];
     puts("PASS real Guest Tools boot-token initialization, same-boot menu/relaunch preservation, new-token policy and type guards; temporary plist and memory-only preferences.");
     [relaunched release]; [delegate release]; [preferences release]; [fixtureMenu release];
     [fixtureConfiguration release];

@@ -45,3 +45,11 @@ Accounts plugin loader 正常发现目录仅 System / Cryptexes，当前没有�
 2. 在无账户、无网络 fixture 中核对真正 Accounts XPC interface 对该 option 的允许类型与往返；仅已有方法 ABI 或协议确定后调用。
 3. 若仍不能证明 akd 回包能影响这些 options，明确判定该接线未完成，保留当前 SDK Store protocol 实测，不向生产 AuthKit result 填猜测 key。
 4. 生产验收仍需实际 native accountsd 的 AMS header/SP 轨迹与用户正常 UI 登录；不重签原生 daemon、补私有权限、关闭 AMFI 或伪造 active/成功。
+
+## 2026-12-22：原生 AMS → AccountStore 精确字段补验
+
+原生 `AMSAuthenticateTask _performAuthenticationUsingAccount:credentialSource:`（起点 `0x4d6a58`）先复制自己的 `options`，更新 `credentialSource`，取 `optionsDictionary` 并加入 `ACShouldSave`，随后调用 AccountStore 的 `verifyCredentialsForAccount:options:completion:`。本轮自身无账户、无网络 fixture 使用 Apple 原方法和 fake store，实际捕获 `AMSAuthenticateOptionsHTTPHeadersKey` 为合成 header 字典，证明 client options 能进入原生 AccountStore 请求层。它不是 legacy key `SSAccountStoreAuthKitHTTPHeadersKey`，后者由 plugin 的 legacy initializer 转换。
+
+`_processAuthKitUpdateResult:error:`（`0x4d7104`）从 update result 读取 `credentialSource` 并更新原 options，随后用 update result 的 account 进入 `_performAuthenticationUsingAccount:credentialSource:`；没有证据显示将 `authenticationResults` 字典并入 HTTPHeaders。`_finishWithVerifiedAccount:andAuthKitUpdateResult:` 读取 authenticationResults 的已见路径用于跨媒体类型后续任务，不能据此假设它被转换成 caller headers。
+
+因此精确结论是：**正常 AMS options → AccountStore header 字段已证；原生 akd 回包 → 该 options 字段仍未证**。不添加猜测 AK result key，不发送账号验证请求，不把 fake store 的方法调用当 XPC/系统媒体登录成功。本轮证据 `.diag/20261223-media-candidate-from293/research/native-accountstore-options-fixture.json`、已命名 method dump / selector 注释。

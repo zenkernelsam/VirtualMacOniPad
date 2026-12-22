@@ -25,6 +25,7 @@
 #import <Foundation/Foundation.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
+#import "AccountDiagnosticLog.h"
 #include <dlfcn.h>
 #include <mach-o/dyld.h>
 #include <stdio.h>
@@ -32,23 +33,28 @@
 #include <time.h>
 #include <unistd.h>
 
-static unsigned acctCount;
+static VMAccountDiagnosticGate acctLogGate = VM_ACCOUNT_DIAGNOSTIC_GATE_INIT;
 static double acctNow(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec + ts.tv_nsec / 1e9;
 }
 static void acctLog(NSString *tag, NSDictionary *details) {
-    if (__atomic_fetch_add(&acctCount, 1, __ATOMIC_RELAXED) >= 512) return;
+    uint64_t dropped = 0;
+    double now = acctNow();
+    if (!VMAccountDiagnosticAllow(&acctLogGate, now,
+            VMAccountDiagnosticImportant(tag, details), &dropped)) return;
     NSMutableDictionary *d =
-        [NSMutableDictionary dictionaryWithDictionary:details ?: @{}];
+        [NSMutableDictionary dictionaryWithDictionary:
+            VMAccountDiagnosticSafeValue(details ?: @{}, @"", 0)];
     d[@"event"] = tag;
-    d[@"time"] = @(acctNow());
+    d[@"time"] = @(now);
+    if (dropped) d[@"diagnosticDropped"] = @(dropped);
     d[@"pid"] = @(getpid());
     d[@"process"] = NSProcessInfo.processInfo.processName ?: @"";
     NSData *data = [NSJSONSerialization dataWithJSONObject:d
         options:0 error:nil];
-    if (data)
+    if (data && data.length <= 16376)
         fprintf(stderr, "VMACCT %.*s\n", (int)data.length,
                 (const char *)data.bytes);
 }

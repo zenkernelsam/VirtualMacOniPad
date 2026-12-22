@@ -71,11 +71,13 @@
 "Could Not Save" = "לא ניתן היה לשמור";
 "Could Not Start Installer" = "לא ניתן היה להפעיל את תוכנית ההתקנה";
 "Couldn’t Export Diagnostics" = "לא ניתן לייצא את נתוני האבחון";
+"Create Apple Services Diagnostic Report" = "צור דוח אבחון שירותי Apple";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "צור שיבוט בהעתקה בעת כתיבה";
 "Create Github Issue" = "יצירת דיווח ב-Github";
 "Create Identity Clone" = "צור שיבוט זהות";
 "Create Virtual Mac" = "יצירת Mac וירטואלי";
+"Creating Apple Services Diagnostic Report…" = "יוצר דוח אבחון שירותי Apple…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "הזהות הנוכחית";
 "Current Identity: %@" = "הזהות הנוכחית: %@";

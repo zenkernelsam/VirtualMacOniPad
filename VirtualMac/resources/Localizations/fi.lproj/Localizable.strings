@@ -71,11 +71,13 @@
 "Could Not Save" = "Tallennus ei onnistunut";
 "Could Not Start Installer" = "Asennusohjelmaa ei voitu käynnistää";
 "Couldn’t Export Diagnostics" = "Diagnostiikkaa ei voitu viedä";
+"Create Apple Services Diagnostic Report" = "Luo Apple-palveluiden diagnostiikkaraportti";
 "Create Clone" = "Create Clone";
 "Create Copy-on-Write Clone" = "Luo kirjoitettaessa kopioitu klooni";
 "Create Github Issue" = "Luo ilmoitus Githubiin";
 "Create Identity Clone" = "Luo tunnisteklooni";
 "Create Virtual Mac" = "Luo virtuaalinen Mac";
+"Creating Apple Services Diagnostic Report…" = "Luodaan Apple-palveluiden diagnostiikkaraporttia…";
 "Creating Clone" = "Creating Clone";
 "Current Identity" = "Nykyinen tunniste";
 "Current Identity: %@" = "Nykyinen tunniste: %@";

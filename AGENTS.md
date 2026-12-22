@@ -63,6 +63,12 @@
 - 最新候选296功能源e8f666df67，GuestTools296-c2cae751c629c55a，包22699708bytes/SHAf2b6553b060ffb32c896c19e5b43c61edebc70e60cd3bc5d440657d126561944；已复制repo release、飞牛本地和iPad指定FileProvider，三处一致/501:501/0644。293保留回滚，当前仍运行293，未安装296/重启或操作账户。
 - 新滚动日志/失败配额与只读脱敏报告是已验证候选改动，不宣称AppStore已修：原生Store接线仍未完成。93platform/91trustcache/8strict/57guestprivateexclude/ownership0通过，848源码匹配clean功能HEAD；71cachedruntime与293同bytes；完整14.5ABI缺DSC跳过。资料见docs/APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md与.diag/20261223-media-candidate-from293/。
 
+### 2026-12-22 296本次已运行 / 后续候选
+
+- 用户已装296启动，尚未尝试AppStore登录；host/guest296-c2cae751c629c55a，iCloudReady/CKKS23，akd2665桥映射，accountsd2109LV1/AMS未load，adid2264systemfpsd原签LV0/4库无。360s新capture无AppStore登录回合，不能复用293失败冒充296新失败。
+- 真实报告时钟混用导致0.478617s误归旧事件，修统一CLOCK_MONOTONIC后当前2/其他10、真实report4.179s；vmmap3s/总15s保持。原Accounts sanitizer+原NSXPCInterface匿名selffixture证headers保留/坏class拒，正常callerAKresult通道仍未知。
+- 新阻拦清单docs/APPLE-MEDIA-296-RUNTIME-20261222.md；adid深解既有自动审批拒绝不重试，但正常metadata/signature/log已分析；普通vmmap权限问题通过已授权sudo只读解决。不能将技术未知/用户操作边界全说成工具禁止。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

@@ -1201,3 +1201,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 源码修复SEP/SignIn长期日志永停、失败预算和有界私有文件轮换；GuestTools只读本地报告15s总预算/每tool1s、未知null/脱敏/进度文案。生产ASan/UBSan/线程burst/10000drop恢复/文件失败、MRC报告fixture/timeout/truncation/permissions/PII、nativeheader/AMS28/SEPscope已验，未把syntheticfixture当系统登录。
 - 已复制repo release、飞牛本地和iPad指定File Provider，严格knownhostSSH19264.1/22，临时上传先校size/hash，再501:501/0644和rename；三处SHA一致。293仍保留，NAS远端未核验。完整evidence .diag/20261223-media-candidate-from293/final-verification-receipt.json与delivery-receipt.json。
 - 本goal以完整下一候选构建核验交付结束；296未安装，当前host/guest仍293/iCloud已验正常，AppStore原生StoreADI接线仍未完成、三媒体无正常UI成功证明。未改签系统daemon/弱化AMFI/猜packet，未重启系统服务或改账户/profile/VM数据。自动审批拒绝进一步adid解码（可能网络安全风险），该项已停止。源码及交付记录均推送，文档后续HEAD计数不改变296包源。
+
+
+### 2026-12-22 296已安装：当前取证、报告时钟修复与Accounts XPC
+
+- 用户已装296启动VM后回复尚未尝试AppStore登录；hostdpkg/App296，guest/HostConfig296-c2cae751c629c55a，akd2665桥映射/LV0；accountsd2109原生path/start稳定、AMS未映射/LV1，adid2264原Apple签strict/LV0/systemfpsd、授权sudo只读vmmap确认4库均无。iCloudOctagonReady/CKKS23、providerready/bound/storeReadytrue；不把293旧失败当296新失败。
+- 捕获360.4s/69,798bytes/73parsedrows，0新SRP/0Store错误链，没有AppStoreUI回合；raw0600在.diag/20261222-build296-live。宿主helper正确path4834bytes/jobprint0，尾部包含旧启动，不能当当前认证完成。
+- 真实报告bug：NSsystemUptime比CLOCK_MONOTONIC多0.478617s，当前akd loaded355.907994被错归old/current0。修统一MONOTONIC/start/futurecheck，新真实solo报告4.179s/current2/other10；vmmap单stage3s(原1s)，总15s仍保持，本次accountsdexit0/parsedtrue/adapterfalse，不把timeout当未load。productionfixture用实证差值+坏time/未来/旧排除，MRC ASan/UBSan/双archstrict/37locale376通过。
+- 新原生Accounts闸门：原interface/protocol/verify&renew ABI/allowedclasses+原sanitize+anonymousselfXPC，合成嵌套header真实保留、固定NSError1234而非假认证成功，NSDate坏输入真拒且没进fakeService；正式2tests通过ASan/UBSan。0nativeaccountsdconnection/0ACAccount/authfalse，不猜AKresultkey。
+- adid既有更深解码自动审批拒绝(可能网络安全风险)本轮未重试；正常metadata/log可分析。普通vmmap255被授权sudo0解决；原生载库/packet/正常calleroptions未证为实施或技术未知，不伪装全部工具拒绝。用户操作边界内不改签/AMFI/系统restart/运行中注入。完整分类docs/APPLE-MEDIA-296-RUNTIME-20261222.md。
+- 下一候选只固化实证报告时钟修复+原生XPC测试闸门，三媒体接线尚未完成，不重置身份/账户/VM数据，不自动安装。按冻结功能HEAD新编AppGuest与整deb，296保留回滚。

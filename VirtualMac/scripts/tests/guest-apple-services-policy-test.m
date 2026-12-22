@@ -361,6 +361,16 @@ int main(void) { @autoreleasepool {
     CHECK([trust[@"octagonState"] isEqual:@"Ready"]);
     CHECK(VMDiagnosticTrustSummary(nil,nil)[@"ckksReadyCount"]==NSNull.null);
     CHECK(VMDiagnosticBoolean(@"true")==NSNull.null);
+    // Actual 296 evidence: Foundation uptime was 0.478617 seconds ahead of
+    // CLOCK_MONOTONIC, falsely treating the real loaded event as pre-start.
+    struct timeval observedStart={.tv_sec=1797940199,.tv_usec=786790};
+    double observedWall=1797942738.965969, observedMonotonic=2894.965965;
+    CHECK(VMDiagnosticEventTimeMatches(@355.907994,observedStart,observedWall,observedMonotonic));
+    CHECK(!VMDiagnosticEventTimeMatches(@355.700000,observedStart,observedWall,observedMonotonic));
+    CHECK(!VMDiagnosticEventTimeMatches(@3000.0,observedStart,observedWall,observedMonotonic));
+    CHECK(!VMDiagnosticEventTimeMatches(@(NAN),observedStart,observedWall,observedMonotonic));
+    CHECK(!VMDiagnosticEventTimeMatches(@"355.907994",observedStart,observedWall,observedMonotonic));
+    CHECK(!VMDiagnosticEventTimeMatches(@355.907994,observedStart,observedWall,NAN));
     VMDiagnosticFixture *diagnostic=[VMDiagnosticFixture new];
     diagnostic.reportDirectory=[@(directory) stringByAppendingPathComponent:@"reports"];
     CHECK(([@{@"AppleServicesEnabled":@YES,@"AppleServicesProfile":@"independent-v1",

@@ -1,0 +1,48 @@
+# 296 本次启动取证、Accounts XPC 与阻拦清单
+
+## 本次实际状态
+
+用户已安装 296 并启动客机，随后明确回复“还没尝试” App Store 登录。不能将 293 旧登录失败归作 296 的新登录结果。
+
+| 本次证据 | 结果 |
+|---|---|
+| iPad dpkg / App | `2:1.2.3+296.e8f666df67` / build296 |
+| GuestTools / HostConfig | `296-c2cae751c629c55a` 一致 |
+| akd | PID2665，当前原生路径 / starttime稳定，桥实际映射，LV=0 |
+| accountsd | PID2109，当前原生路径 / starttime稳定，AMS adapter未映射，CS_REQUIRE_LV=1 |
+| adid | PID2264，system / `_fpsd`，Apple签名strict通过，LV=0；授权sudo只读映射确认4个VirtualMac库均无 |
+| iCloud | provider ready/bound/storeReady true，Octagon Ready、CKKS23/23ready |
+| 本次登录捕获 | 360.4秒 / 69,798bytes；73行解析记录，0新SRP成功 / 0Store错误链；没有新AppStore UI回合 |
+| 宿主helper | 新正确路径 `/var/jb/usr/libexec/VirtualMac/sepbridge/helper.log`，4,834bytes，job print exit0；尾部start8/link-listen8/guest-listening26/guest-listener-closed13，包含旧启动，不能当当前真实SEP认证完成 |
+
+原生 accountsd / adid 未载库是当前观测事实；没有足够证据唯一判定 DYLD 环境清除门或 F_CHECK_LV 哪一项先拒绝。不能只看 env / StoreReady 推断 loaded，更不能改原签名或返回假成功。正常 query 不执行登录、账户 / profile 写入或系统进程重启。
+
+原始日志仅保存在0700证据目录内的0600文件；摘要不含密码、令牌、DSID、机器身份、完整headers。客机当前日志与旧PID混合时，必须按当前path/PID/starttime关联。
+
+## 修复真实报告错误
+
+296 报告用 `NSProcessInfo.systemUptime` 推算桥日志的 `CLOCK_MONOTONIC` 时间。实测两者差0.478617秒，把 akd2665 的 `loaded.time=355.907994` 误归为 pre-start，报告 currentPidRecords=0。
+
+当前原生进程startUnix=1797940199.786790，真实桥单调时钟起点推算355.786786；原算法推算356.265403。新代码统一使用CLOCK_MONOTONIC，修复后的自身独立只读报告识别当前2条、其他PID10条，耗时4.179秒。单个vmmap预算由1秒改3秒、其余仍1秒、整个报告15秒；本次accountsd query从原timeout unknown到exit0 / parsedtrue / adapterMappedfalse，未以超时伪装未加载。
+
+回归使用上述真实差值，验证合法loaded被接纳、pre-start / future / NaN / 字符串 / 未知时钟被拒；MRC ASan/UBSan、arm64/x86_64 strict、37语言376key均通过。不修改原用户报告文件 / 正在运行的GuestTools / 系统daemon。
+
+## 原生 Accounts XPC 新闸门
+
+已证 `ACRemoteAccountStoreInterface +XPCInterface` 返回 `ACRemoteAccountStoreProtocol`；verify / renew 的完整ABI、输入allowedclasses和reply类型均核实。`AMSAuthenticateOptionsHTTPHeadersKey` 的合成嵌套字典通过原生 `_sanitizeOptionsDictionary:` 和原NSXPCInterface。
+
+正式测试使用自身anonymousListener假服务、nil account，不连接原accountsd，返回预设NSError1234而非认证成功；有效header真实往返保留，NSDate非法输入被原XPC拒绝并未到服务。此证据排除“该字典必然被正常sanitizer或XPC类型过滤删除”，不证明正常AppStore caller已提供它，也不证明AKresult会并入options。没有加入猜测result key或第三方全局headers注册。
+
+## 用户要求的阻拦清单
+
+| 项目 | 类型 / 当前状态 | 实际影响 |
+|---|---|---|
+| adid更深混淆静态解码 | 上轮自动审批拒绝，返回“可能存在网络安全风险”；本轮没有重试 / 换工具继续被拒项 | 该项无法继续；adid正常metadata/签名/日志分析已完成，不是全部adid分析都被禁止 |
+| 普通用户vmmap adid | OS权限拒绝，exit255；已有授权的本地sudo只读查询exit0 | 权限障碍已解决，当前映射事实可确认，不列作持续阻塞 |
+| accountsd载入第三方媒体适配 | 原生进程CS_REQUIRE_LV=1且无实际AMS映射；原生载库路径仍未通过 | 实施上的保护门，不能把它说成分析工具拒绝；原签/保护保持 |
+| adid packet key/opcode/frame/session/error编码 | 技术未知，公开 / 已命名信息未给出完整规格 | 不能安全实现消息接线，不发送猜测packet |
+| 正常AppStore / AKresult 到AMS options | 技术未知；合法字典及XPC类型已证，但真实caller通道未知 | SDK或匿名fixture成功不能代替系统登录 |
+| 系统服务重启、运行中注入、改签/弱化AMFI | 用户AGENTS操作边界，本轮没有尝试 / 没有工具拒绝 | 不能拿未执行的危险动作包装成必要前提或请求泛化授权 |
+| 296新AppStore登录回合 | 用户已回复尚未尝试，捕获未观察到 | 缺新的运行期证据，不把旧失败当新失败或宣称已登录 |
+
+证据：`.diag/20261222-build296-live/`、`.diag/20261223-adid-normal-readonly/`、`.diag/20261223-guesttools-readonly/`、`.diag/20261223-accounts-xpc-route/`。目录名称有历史日期编号，本次真实执行日期12-22。更深解码的既有拒绝记录见 `APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md`。

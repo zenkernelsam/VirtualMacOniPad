@@ -155,6 +155,21 @@ static id VMDiagnosticBoolean(id value)
     return [value isKindOfClass:NSNumber.class] ? @([value boolValue]) : (id)NSNull.null;
 }
 
+static double VMDiagnosticMonotonic(void)
+{
+    struct timespec now;
+    return clock_gettime(CLOCK_MONOTONIC,&now) == 0 ? now.tv_sec + now.tv_nsec / 1e9 : NAN;
+}
+
+static BOOL VMDiagnosticEventTimeMatches(id timestamp, struct timeval started,
+                                        double wallNow, double monotonicNow)
+{
+    if (![timestamp isKindOfClass:NSNumber.class] || !isfinite([timestamp doubleValue]) ||
+        !isfinite(wallNow) || !isfinite(monotonicNow)) return NO;
+    double start = started.tv_sec + started.tv_usec / 1e6 - (wallNow - monotonicNow);
+    return [timestamp doubleValue] >= start && [timestamp doubleValue] <= monotonicNow + 5.0;
+}
+
 static NSDictionary *VMDiagnosticTrustSummary(id octagon, id ckks)
 {
     NSMutableDictionary *summary = [NSMutableDictionary dictionary];
@@ -802,7 +817,8 @@ static NSString *VML(NSString *key)
         NSMutableData *output = [NSMutableData data];
         BOOL drained = NO, truncated = NO;
         int readError = 0;
-        NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + 1.0;
+        NSTimeInterval budget = [path isEqualToString:@"/usr/bin/vmmap"] ? 3.0 : 1.0;
+        NSTimeInterval deadline = NSProcessInfo.processInfo.systemUptime + budget;
         if (self.diagnosticDeadline > 0) deadline = MIN(deadline,self.diagnosticDeadline);
         while (NSProcessInfo.processInfo.systemUptime < deadline && (!drained || task.running)) {
             uint8_t bytes[4096]; ssize_t count = read(fd,bytes,sizeof(bytes));
@@ -899,7 +915,8 @@ static NSString *VML(NSString *key)
     NSMutableDictionary *events = [NSMutableDictionary dictionary];
     NSMutableDictionary *codes = [NSMutableDictionary dictionary];
     NSUInteger current = 0, prior = 0, invalid = 0, unverifiedTime = 0;
-    double clockOffset = NSDate.date.timeIntervalSince1970 - NSProcessInfo.processInfo.systemUptime;
+    double monotonicNow = VMDiagnosticMonotonic();
+    double wallNow = NSDate.date.timeIntervalSince1970;
     NSSet *known = [NSSet setWithArray:@[@"forward-ok",@"forward-fail",@"independent-anisette",
         @"transport-connect-fail",@"transport-read-fail",@"transport-write-fail",@"crash",
         @"loaded",@"install-pass",@"remote-token-unavailable"]];
@@ -917,9 +934,7 @@ static NSString *VML(NSString *key)
             unverifiedTime++; continue;
         }
         struct timeval started = pid == akd.pid ? akd.started : accountsd.started;
-        double start = started.tv_sec + started.tv_usec / 1e6 - clockOffset;
-        if ([timestamp doubleValue] < start ||
-            [timestamp doubleValue] > NSProcessInfo.processInfo.systemUptime + 5) { prior++; continue; }
+        if (!VMDiagnosticEventTimeMatches(timestamp,started,wallNow,monotonicNow)) { prior++; continue; }
         current++;
         id name = event[@"event"];
         NSString *safe = [name isKindOfClass:NSString.class] && [known containsObject:name] ? name : @"other";

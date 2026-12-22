@@ -53,3 +53,9 @@ Accounts plugin loader 正常发现目录仅 System / Cryptexes，当前没有�
 `_processAuthKitUpdateResult:error:`（`0x4d7104`）从 update result 读取 `credentialSource` 并更新原 options，随后用 update result 的 account 进入 `_performAuthenticationUsingAccount:credentialSource:`；没有证据显示将 `authenticationResults` 字典并入 HTTPHeaders。`_finishWithVerifiedAccount:andAuthKitUpdateResult:` 读取 authenticationResults 的已见路径用于跨媒体类型后续任务，不能据此假设它被转换成 caller headers。
 
 因此精确结论是：**正常 AMS options → AccountStore header 字段已证；原生 akd 回包 → 该 options 字段仍未证**。不添加猜测 AK result key，不发送账号验证请求，不把 fake store 的方法调用当 XPC/系统媒体登录成功。本轮证据 `.diag/20261223-media-candidate-from293/research/native-accountstore-options-fixture.json`、已命名 method dump / selector 注释。
+
+## 296 启动后：原生 sanitizer / NSXPC 编解码已证
+
+`ACRemoteAccountStoreInterface +XPCInterface` 的原factory和 `ACRemoteAccountStoreProtocol` verify / renew完整ABI已证；options argument允许NSDictionary/NSArray/NSData/NSNumber/NSString等类型。原 `_sanitizeOptionsDictionary:` 对合成header-only输入保留字段，原NSXPCInterface与自身anonymousListener往返保留 `AMSAuthenticateOptionsHTTPHeadersKey` 字典。
+
+正式 `native-accounts-xpc-header-test.m` 返回预设NSError1234，不调用真实accountsd / 创建ACAccount / 登录；NSDate非法nested输入真实拒绝且不进入假服务。该闸门说明合法header字典不存在必然的sanitizer/XPC丢失，但正常AppStore caller如何提供options以及AKresult→options通道仍未知。运行期与阻拦分类见 `APPLE-MEDIA-296-RUNTIME-20261222.md`。

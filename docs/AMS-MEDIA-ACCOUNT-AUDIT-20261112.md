@@ -507,3 +507,23 @@ AMS内嵌实现导入 `xpc_connection_create_mach_service`、`xpc_connection_sen
 后续第一闸门应是用该特定build的静态分析确定实际XPC service/data key及frame encode/decode，或找到具有已验证ABI的正常只读命名入口，再设计自身进程的XPC观测探针。探针只记录服务、key、type、长度，不输出MID/OTP/packet正文；没有确认入口时停止，不添加伪私权限、不运行未知回调、不操作system job。
 
 本机证据 `.diag/20261221-appstore-failure/adid-readonly/`（summary与绑定文本）；唯一arm64e切片留于该目录附近的`dsc/`。本轮没有Storeprofile或账号写入，也没有现场系统登录验收。
+
+
+## 13. 2026-12-22：293 正常 App Store 登录实机收口
+
+用户已安装293并正常输入密码；此次没有重启进程、注入、读取密码或修改身份。Host与Guest build均293-867b9e1418c32fd4，StoreReady=true/VM_STORE_IDENTITY=1，但原accountsd503与AppStore518都未映射AMSStoreCompat，akd1144映射它不代表其accountsd-only适配安装成功。
+
+| 同次认证时间 | 实测证据 |
+|---|---|
+| 18:32:07 | akd1144 Successfully obtained password。 |
+| 18:32:39.214 | akd1144 Successful SRP!；密码与GrandSlam认证成功。 |
+| 18:32:39.843 | accountsd503 type2 Anisette headers错误-45061。 |
+| 18:32:40.772 | accountsd执行真实SP/type2provisioning。 |
+| 18:32:41.038 | provision结束AMSErrorDomain307。 |
+| 18:32:42.149 | AppStore完成凭据验证失败：AMS307，AMSAnisetteErrorCode=-43004，AMSStatusCode=200。 |
+
+这次明确支持失败在**原生Store ADI finish**而非密码丢失或网络HTTP错误。日志中的缺keybag警告仍不是单独致命闸门；有确切-43004不应填keybag或更改成功分支。预先准备的独立Storeprofile未接入原生accountsd，不能把该请求当已执行AMSStoreCompat的失败。
+
+iCloud同次只读：OctagonReady/selfincluded，CKKS23/23ready、CloudKit凭据有效，RenewCredentials=false。媒体账户仍local=true/activeauth0。本轮293退出副作用/加载状态改动运行与媒体整体成功应分别验收；不重复重建同功能包或假称新版本必然登入。
+
+证据`.diag/20261222-appstore-current/verification-receipt.json`、精确NDJSON原始窗口（0600）与read-only-status脱敏快照。临时logstream已停止。下一步须在原签系统服务保持的前提下解决独立Store的真实原生接线，或核原生可用options通道；现接口与ADID协议尚未完成。

@@ -1174,3 +1174,10 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - Nativeheader路线新增正式Appleplugin options/request/securearchive/invalidtype测试；AKresult→normalaccountsdoptions仍未知，不加guesskey。adidpacket仍未知，不发猜请求。该未完成媒体接线风险准确文档化，不把SDKready/编译当系统登录成功。本目标终止闸门为完整版本构建交付，并非宣称三媒体全部登录通过。
 - 已复制repo release、飞牛本地和指定iPad File Provider Storage，iPad通过19264.1严格hostkey核验，独立临时upload验size/hash/owner501mode644后rename，三处一致，不覆盖旧289/285；NAS远端同步未核验。完整receipt .diag/20261222-native-store-route/final-verification-receipt.json。
 - 本轮未安装deb、未重启VM/iPad或操作系统进程/账号/profile，也未弱化AMFI/LV或改签原生daemon。用户正常关闭VM后可安装293，确认GuestTools上述marker，再分别正常UI验证。原生accountsd未加载门仍未通过，无新的系统媒体成功证明。
+
+
+### 2026-12-22 293已安装：正常AppStore登录实时取证
+
+- 用户已安装新293并启动VM，host/guest均293-867b9e1418c32fd4；GS/StoreReady true，VMSTORE1，loader4库，GuestTools准确store-adapter0。账户只读OctagonReady/CKKS23ready/CloudKit有效/RenewCredentialsfalse，iCloud正常。
+- 正常UI登录18:32:07密码到akd1144，18:32:39.214SuccessfulSRP；accountsd503紧接Storetype2-45061/SPprovision/AMS307；AppStore51818:32:42.149准确AMSAnisetteErrorCode=-43004、HTTP200。原nativeaccountsd和AppStore无AMS映射；故独立Storeprofile准备好但没有接入实际原生finish，失败不是密码丢失。
+- 未重启/注入/修改身份或账户，全程只读；新raw NDJSON0600，桥/PID/mapping/状态分开保存 .diag/20261222-appstore-current，临时logstream已停止。新增AMS审计§13与receipt；后续研究接线不把这次失败当新库已执行，不再重打同功能包虚称修好。

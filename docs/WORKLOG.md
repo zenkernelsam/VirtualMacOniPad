@@ -1192,3 +1192,12 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - adid进一步静态解码被自动审批以可能网络安全风险拒绝，已停止该项且未换工具继续；未知packet未发送。候选范围和回滚记录docs/APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md；完整build/交付指纹后续追加。
 - GuestTools报告最终通过strict arm64/x86_64、MRC ASan/UBSan及productionmethod fixture；15s总预算/每工具1s/nonblockingpipe，真实false/sleep超时/2.2MiBawk截断、PII sentinel拒绝、unknownschema、0700目录/0600文件/不安全目录拒绝均通过。37语言新增2key/总376一致；采集期间菜单显示正在生成、singleflight并暂停重复identityquery。实际otctl/ckks只读fieldname确认state/status/view.keystate，不将raw写报告。
 - 新增原AppleAMS→fakeAccountStore真实方法fixture纳入正式nativeheader回归，AMSAuthenticateOptionsHTTPHeadersKey保留合成字典；原native request/archive/badtype及0账户/0网络边界保持。研究与生产改动已freeze，接下来按该功能HEAD完整重编AppGuest并打包。
+
+
+### 2026-12-22 Goal完成：build296诊断候选完整构建与交付
+
+- 功能源e8f666df6720edebadfc16c03b18334bc3fa0a9f已推送，完整包VirtualMac_1.2.3_e8f666df67.deb/version2:1.2.3+296.e8f666df67，22,699,708bytes，SHA256f2b6553b060ffb32c896c19e5b43c61edebc70e60cd3bc5d440657d126561944，GuestTools296-c2cae751c629c55a。
+- 正式AppGuest/hostSEP/新SEP及SignIn日志消费者/AMS/provider按冻结HEAD重编，848trackedVirtualMac源clean匹配；71cachedruntime101,602,933bytes与已验293aa5309同bytes，未消费旧AppGuest。93platform/min14.5、91trustcache逐CDHash、8strict、57guest私state排除/全stage无备份、真实旧包ownership交集0均通过；完整14.5ABI缺DSC仍跳过。两日志库包内逐字匹配新产物并不同293，新诊断2keys在37语言376key全部打入。
+- 源码修复SEP/SignIn长期日志永停、失败预算和有界私有文件轮换；GuestTools只读本地报告15s总预算/每tool1s、未知null/脱敏/进度文案。生产ASan/UBSan/线程burst/10000drop恢复/文件失败、MRC报告fixture/timeout/truncation/permissions/PII、nativeheader/AMS28/SEPscope已验，未把syntheticfixture当系统登录。
+- 已复制repo release、飞牛本地和iPad指定File Provider，严格knownhostSSH19264.1/22，临时上传先校size/hash，再501:501/0644和rename；三处SHA一致。293仍保留，NAS远端未核验。完整evidence .diag/20261223-media-candidate-from293/final-verification-receipt.json与delivery-receipt.json。
+- 本goal以完整下一候选构建核验交付结束；296未安装，当前host/guest仍293/iCloud已验正常，AppStore原生StoreADI接线仍未完成、三媒体无正常UI成功证明。未改签系统daemon/弱化AMFI/猜packet，未重启系统服务或改账户/profile/VM数据。自动审批拒绝进一步adid解码（可能网络安全风险），该项已停止。源码及交付记录均推送，文档后续HEAD计数不改变296包源。

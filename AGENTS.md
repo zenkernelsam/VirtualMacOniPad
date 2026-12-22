@@ -58,6 +58,11 @@
 - 新goal要求下一完整候选构建成功。生产SEP/SignIn日志全生命周期上限导致长期无法取证，已修60s窗口256普通/64失败独立预算、dropcount、安全有界轮换；GuestTools新增主动只读脱敏JSON报告，identityready不当登录成功。新候选scope见docs/APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md，构建结果以WORKLOG最后条为准。
 - 原Applefixture已证native AMS optionsDictionary→AccountStore的AMSAuthenticateOptionsHTTPHeadersKey，AKresult到options仍未知，无guesspatch/未知adidpacket/改签原生daemon/弱化AMFI。adid进一步分析被自动审批拒绝已停止，不绕其他工具继续该项。
 
+### 2026-12-22 Goal完成：296诊断候选交付
+
+- 最新候选296功能源e8f666df67，GuestTools296-c2cae751c629c55a，包22699708bytes/SHAf2b6553b060ffb32c896c19e5b43c61edebc70e60cd3bc5d440657d126561944；已复制repo release、飞牛本地和iPad指定FileProvider，三处一致/501:501/0644。293保留回滚，当前仍运行293，未安装296/重启或操作账户。
+- 新滚动日志/失败配额与只读脱敏报告是已验证候选改动，不宣称AppStore已修：原生Store接线仍未完成。93platform/91trustcache/8strict/57guestprivateexclude/ownership0通过，848源码匹配clean功能HEAD；71cachedruntime与293同bytes；完整14.5ABI缺DSC跳过。资料见docs/APPLE-SERVICES-DIAGNOSTIC-CANDIDATE-20261222.md与.diag/20261223-media-candidate-from293/。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

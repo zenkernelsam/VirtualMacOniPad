@@ -1280,3 +1280,12 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
   - `appstoreagent`（PID `890`，`flags=0x0`）内含 `PromptForAccountTask` / `PerformPurchaseTask` / `FetchReceiptTask` 等 `AMSAuthenticateTask`/`AMSAuthenticateRequest` 入口，且本地 `NSSecureCoding` 实证 `AMSAuthenticateRequest` 跨 XPC 完整保留 `options.HTTPHeaders`；但 `appstoreagent`/`amsaccountsd`/`amsengagementd` 开机早于 GuestTools 发布 4 库，目前 `ps eww` 仅带 2/4 库（缺 `SEPBridgeCompat`/`AMSStoreCompat`）。
 - 同时记录 `/auth/v1/native` 的 `guid` 待确认点：`accountsd` 发送 `[AMSDevice deviceGUID]`（12 hex），独立 Store profile 用随机 12 hex `identity.json["guid"]`（`adi.pb` 加密不依赖 `guid`），服务端是否关联校验需在真实命中 LV=0 caller 时实测。
 - 全程仅只读取证与文档记录（同步 `docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md` §15、`AGENTS.md`），未改代码、未重打 303、未重启服务或触碰账号/keychain/身份/VM 盘；等待用户决策下一步测试或开发方向。
+
+
+### 2026-12-24 01:05 外部参考包全量审阅 + 媒体服务技术路线研判
+
+- 100% 审阅 `/Users/ciscohe/Desktop/VirtualMac-账号修复源码与说明-20261111.2`（210/210 文件）：确认其**仅解决 GrandSlam/AuthKit（`akd`）独立 ADI**，不含 App Store/Music/TV/`accountsd`/type-2 AMD 修复，已被本仓库原生 C++ provider 全面超越；内嵌上游 `apple-auth`（与仓库 `VirtualMac/third-party/apple-auth/source` 一致）提供 Mac Store PET+SAP1+ADI 登录与 `AppStoreMacClient` `.pkg` 下载能力，但不含 Mac 免费应用首次授权获取（`buyProduct`）与 FairPlay/收据处理。
+- 静态反汇编 `AMSAccountAuthenticationPlugin`（arm64e）+ build 303 Round 1 实机日志双证确认：`accountsd` 在 `requestWithMethod:` 中遭遇原生 `AMSAnisette` type-2 `-45061` **非致命**，随后在 `thenWithBlock:`（`0x4650–0x4a20`）把 caller 的 `options.HTTPHeaders` 写入发往 `/auth/v1/native` 的最终请求，且不破坏已生成的 Mescal 请求体签名（本机日志已证 Mescal 可正常产出签名）。
+- 实机只读比对证实 **`[AMSDevice deviceGUID]` 与 `store/identity.json["guid"]` 不一致**（均为 12 位大写 hex，`EXACT_MATCH=False`、`CASE_INSENSITIVE_MATCH=False`）。
+- 完成 macOS 15.6.1 全栈 LV 边界与启动时序梳理：`App Store.app`（LV=1）不含直接 `adid`/`X-Apple-AMD`/`kbsync`/FairPlay，下载与购买主逻辑在 LV=0 `appstoreagent`（当前开机早于 GuestTools 发布 4 库仅带 2/4 库）；`Music.app`/`TV.app`（LV=1 `0x12000`）本体内嵌 `adid` 与 FairPlay DRM，属合规硬边界。
+- 输出完整决策分析 `docs/APPLE-MEDIA-ROUTE-DECISION-20261224.md`（对比路线 A/B/C/D 及真实上限，推荐唤醒后先在现网 303 零代码测试「免费 App 点获取」验证 `storeuid` 委托与 `guid` 表现）；全程只读+文档提交，未改源码、未重打 303、未动系统进程或账户。

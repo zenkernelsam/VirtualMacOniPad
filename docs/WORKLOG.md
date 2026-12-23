@@ -1257,3 +1257,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 已复制repo release、飞牛本地和指定iPad FileProvider，严格knownhostSSH临时上传先核sizeSHA再501:501/0644+rename，三处一致；298/296回滚完整，NAS远端未核验。receipt .diag/20261223-store-caller-candidate/final-verification-receipt.json与delivery-receipt.json。未安装303/停止VM/iPad或改账号/identity/VM盘。
 - 该候选是当前有证据的原签代理接线，不保证AppStore直接caller会选择storeuid；296实际directflow仍Store失败/LV门，三媒体UI尚未成功证明。安装正常关VM，新marker后需proxy installed/begin/headers-ready/forwarded和原accountsdoptions真实Store结果链验收，若directcaller没proxy事件不能称新fix已运行。完整scope/时长每I/O8s风险/回滚docs/STORE-CALLER-CANDIDATE-20261223.md。
 - 最终核验子任务自动拒绝(可能网络安全风险、未列具体cmd)，未retry该turn。root仅常规离线包metadata/hash/signature/archive核验既有生成物；adid更深解码此前拒绝仍未恢复，no未知packet/System注入/改签AMFI/认证动作。准确记录拒绝与已达构建交付分别，不把tool失败等同媒体原生错误。源码与交付记录均立即push，后文档HEAD不改变303功能源。
+
+
+### 2026-12-23 303首启检测完成 / 用户要求完整handover
+
+- 用户已安装303并正常启动：hostdpkg2:1.2.3+303.84aa9390f4/App303，guest303-89ef3f455a6ddb8e；AMS/SEP/SignIn/provider/GuestTools5文件与303包内逐字一致，strict签名通过。nativeproviderready/bound/storeReadytrue/needsPreparationfalse，OctagonReady/CKKS23ready。不是当前296或旧guestupgrade未完成。
+- 新原签storeuid1192/21:21:19/nativepath稳定/LV0，实际4库mapped、当前role唯一installed/code0/time67.083388日志149bytes/501:0600/nlink1；尚无begin/headers-ready/forwarded/error，不能把安装当登录。accountsd472/21:20:30/LV1/4libsnone，akd1089/21:21:10/4libsmap；AppStore1191后续已退出(vmmap255/CSqueryESRCH)保持unknown，不假无映射或崩溃。GuestTools826稳定，旧511→826两次启动不等于失败。
+- 本次最新10m logshowexit0/363839bytes/storeuid38/accountsd209/akd86/promotedcontentd2+1meta无新SRP/Store登录stage；SEP当前akd只有loaded/mem/receiver，其他PID不混。用户只报告安装并请求检测，尚无303正常媒体登录结果；原独立client只在proxy路径生效，directAppStore仍未证委托。
+- 用户因GPT访问慢要求本把结束后交接。已写346行左右自足docs/APPLE-SERVICES-SUPER-HANDOVER-20261223.md，包含当前runtime/296失败因果/303源码与机制/剩余P0P1P2/数字闸门/被拒与未知分类/脚本证据地图/只读采集/回归/5jobsbackgroundcached完整构建/包核验/指定iPadFileProvider安全复制/rollback/下agentprompt。嵌入Python仅AST核syntax、正式脚本路径核存在，未跑新构建或安装。
+- 本次只读取证与文档，未compile/kill/restart/inject/写环境/修改账号keychainidentity或VM盘。当前没有自有collector需续跑，老capture均已时限结束。证据.diag/20261223-build303-live/verification-receipt.json及raw0600。最新AGENTS同步“303已运行”，不再按前条未安装状态处理，文档commit不改变303功能源。
+- 347行handover Markdown已复制iPad指定FileProvider目录同名APPLE-SERVICES-SUPER-HANDOVER-20261223.md，临时upload先hash/size校验后501:501/0644+rename，deliveryreceipt在.diag/20261223-build303-live/handover-delivery.json。源码及最新运行记录随后立即push；没有对303包重新构建或覆盖。

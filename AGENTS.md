@@ -94,6 +94,13 @@
 - 正常AppStore本体directcaller仍LV1/原Store失败，未证它会代理storeuid，不能声称整媒体登录已修；要新正常UI以及proxy begin/forwarded+原accountsdoptions/真实结果。详见docs/STORE-CALLER-CANDIDATE-20261223.md/.diag/20261223-store-caller-candidate。
 - 最终核验subagentturn自动拒绝原因可能网络安全风险，未指定具体命令/未retry；root仅常规离线metadata/hash/signatures/archive独立核验已生成包并交付，未恢复adid深解/猜packet/改签AMFI或真实服务。记录scope限制，不把子任务失败当新包未构建，也不当拒绝消失。
 
+### 2026-12-23 303已安装、检测结束、完整handover
+
+- 用户已安装303并启动，不再按“未安装/当前296”处理。hostdpkg/App303，guest/HostConfig303-89ef3f455a6ddb8e；5关键guest文件与包内逐字一致+strict签名通过。providerready/bound/storeReadytrue，OctagonReady/CKKS23ready。
+- 当前取证storeuid1192原签nativepath/start稳定、LV0/4库mapped、唯一新role installed/code0/time67.083388，尚无begin/headers-ready/forwarded/error；accountsd472原签LV1/4库none，akd1089桥mapped，AppStore1191取证中退出unknown不是false。GuestTools826稳定，最新10m363839bytes无新登录回合结果。
+- 用户要求本把分析后交接(访问GPT慢)，已完成自足docs/APPLE-SERVICES-SUPER-HANDOVER-20261223.md：事实/余项/P0P1P2/源码与证据地图/被拒清单/回归/同机cached构建/完整包核验/SSH复制指定FileProvider/回滚/下agent启动prompt。只做只读取证+文档，不compile/restart/注入/env/identity/账户或VM盘修改。
+- 证据.diag/20261223-build303-live，下一agent先核当前PID再P0正常登录是否命中proxy；installed不当转发或成功，直接AppStore仍未证代理。当前无自有采集需续跑，旧capture都有界已结束。不要因为文档HEAD变化重打303或恢复旧Sequoia盘。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。
@@ -192,6 +199,7 @@
 | 文件 | 内容 |
 |---|---|
 | `docs/AGENT-SUPER-HANDOVER.md` | 完整手册（准则/项目地图/踩坑/检查表） |
+| `docs/APPLE-SERVICES-SUPER-HANDOVER-20261223.md` | 当前303实机与Apple服务自足handover、余项、构建/交付/回滚命令 |
 | `docs/VM-crash-fix-and-build-notes.md` | VM 崩溃修复（PG mappedAddressForOffset）+ macOS15 构建坑（a2sb 缓存必须、chained fixups、llvm-objdump、-ld_classic） |
 | `docs/VMGPU-REFERENCE.md` | 黄金基线用法：`__text` 逐字节比对 / UUID / CDHash 核对 |
 | `docs/VMGPU-cdhash.tsv` | 基线 UUID/CDHash 清单 |

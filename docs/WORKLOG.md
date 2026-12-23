@@ -1247,3 +1247,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - GuestTools新storeProxy report按nativeUID/path/PID/start+strictmappedregion/0600日志currentrole区分mapped、installed、headersforwarded，no rawPII，unknownnull/accountsd三态保持；真实solo4.940s映射true但当前hookeventunknown，不假活动。日志不影响密码流程/不自动上传。
 - adid正常命名metadata只__mh_execute_header/noObjC注册/no原providerenv，无新可证providerhook；未执行此前已被拒深解/packetguess/重签AMFI。最可信候选为上述代理header路线，直接AppStore仍可能不委托，不能可靠估概率或保证三媒体。完整scope/回滚/闸门docs/STORE-CALLER-CANDIDATE-20261223.md。
 - 新derivedroot.diag/20261223-store-caller-candidate以已验298缓存71runtime101602933bytes/sourceunchanged，仅复制非AppGuest，正式后freeze重编AppGuest/AMSclient/hostSEP/provider整包。下一包来源以功能commit，不用随后文档HEAD计数替代。
+
+
+### 2026-12-23 新Goal完成：303原签Store caller完整候选交付
+
+- 功能源84aa9390f42204f67b83e0f26f1d59a545c9c849已推送，完整包VirtualMac_1.2.3_84aa9390f4.deb/version2:1.2.3+303.84aa9390f4，22,732,076bytes/SHA25600115c41c57c845b3030b3c5fdf8d42406c267b1a180c1c1c68dcaa392fbdbb2，GuestTools303-89ef3f455a6ddb8e。
+- 正式AppGuest/AMSclient三arch/SEP/SignIn/provider/hostSEP新编exit0，856tracked源与冻结HEAD逐字一致；71cachedruntime101,602,933bytes同已验298/runtime源未改。93platform/min14.5、91CDHash逐条、8strict、57guest私stateexclude/无backup、真实旧包归属交集0通过。root另独立抽验SHA/dpkg版本/current功能commit/91ldidCDHash/8strict/57files/newAMS与GuestTools对新build同bytes且不同298/slices，修receipt缓存为真实298，去旧虚VMlog/52e来源。full14.5ABI缺DSC仍跳过。
+- 生产新增storeuid-only caller接线保原Apple签名/正常启动：Storeaccounttype+nativepath/build/VM/validplatform/LV0，asyncproviderS canonicalAMD-M60B/AMD24B、copyoptions/TLSspecificself/原account-source、AMSPromise原result/error/cancel；provider坏failclosed、不借hostMID、不猜AKresult。新storeProxy报告mapped/installed/forwarded独立，不当登录成功。15callerASan/UBSan+真实ApplePromise3行为/28AMSASan/CPUscope/MRCGuestToolsASan/dualarch/376locale通过。
+- 已复制repo release、飞牛本地和指定iPad FileProvider，严格knownhostSSH临时上传先核sizeSHA再501:501/0644+rename，三处一致；298/296回滚完整，NAS远端未核验。receipt .diag/20261223-store-caller-candidate/final-verification-receipt.json与delivery-receipt.json。未安装303/停止VM/iPad或改账号/identity/VM盘。
+- 该候选是当前有证据的原签代理接线，不保证AppStore直接caller会选择storeuid；296实际directflow仍Store失败/LV门，三媒体UI尚未成功证明。安装正常关VM，新marker后需proxy installed/begin/headers-ready/forwarded和原accountsdoptions真实Store结果链验收，若directcaller没proxy事件不能称新fix已运行。完整scope/时长每I/O8s风险/回滚docs/STORE-CALLER-CANDIDATE-20261223.md。
+- 最终核验子任务自动拒绝(可能网络安全风险、未列具体cmd)，未retry该turn。root仅常规离线包metadata/hash/signature/archive核验既有生成物；adid更深解码此前拒绝仍未恢复，no未知packet/System注入/改签AMFI/认证动作。准确记录拒绝与已达构建交付分别，不把tool失败等同媒体原生错误。源码与交付记录均立即push，后文档HEAD不改变303功能源。

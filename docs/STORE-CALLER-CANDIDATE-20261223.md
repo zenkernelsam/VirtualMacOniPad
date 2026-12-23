@@ -39,3 +39,21 @@ GuestTools主动生成的报告增加独立 `storeProxy` 角色：当前native P
 当前没有可靠成功概率百分比，候选最大的限制是正常App Store直登可能继续留在受LV保护的本体。没有添加主动购买/下载/登录动作来制造代理命中；验收由用户正常操作触发。构建结果与指纹后续追加。
 
 证据目录：`.diag/20261223-native-media-caller/`、`.diag/20261223-caller-route/`、`.diag/20261223-store-integration/`、`.diag/20261223-store-caller-candidate/`；296真实失败见`AMS-MEDIA-ACCOUNT-AUDIT-20261112.md`§14。
+
+## 已完成：303完整候选交付
+
+| 项目 | 结果 |
+|---|---|
+| 功能源 | `84aa9390f42204f67b83e0f26f1d59a545c9c849`，已推送 |
+| 包 / 版本 | `VirtualMac_1.2.3_84aa9390f4.deb` / `2:1.2.3+303.84aa9390f4` |
+| 大小 / SHA256 | 22,732,076bytes / `00115c41c57c845b3030b3c5fdf8d42406c267b1a180c1c1c68dcaa392fbdbb2` |
+| GuestTools marker | `303-89ef3f455a6ddb8e` |
+| 构建 / 核验 | 正式AppGuest、AMS客户端三架构、SEP/SignIn/provider/hostSEP新编；856tracked源与冻结HEAD匹配；93platform、91CDHash、8strict、57guest/private排除、旧包归属交集0通过 |
+| 新功能入包 | AMS与GuestTools包内逐字匹配新build，均不同298；slice含x86_64/arm64，AMS另含arm64e |
+| 缓存与限制 | 71runtime/101,602,933bytes匹配已验298；VM源未改，AppGuest新编；full14.5ABI因DSC不可用仍跳过 |
+| 三处交付 | repo release、飞牛本地、指定iPad FileProvider哈希/大小一致，iPad501:501/0644；NAS远端同步未核验 |
+| 回滚 / 实机 | 298、296保留；未安装303 /重启 /修改账号或profile，当前直登失败事实不变 |
+
+负责最终核验的子任务被自动检查拒绝，返回“可能存在网络安全风险”，但没有标出被拒的具体命令。该子任务未重试；既有更深adid解码也未恢复。已写出的包与核验记录通过root的常规离线SHA/dpkg版本/91CDHash/8签名/文件排除/新旧产物差异抽验，修正缓存来源记录为真实298，不沿用旧虚日志路径。此项拒绝与系统媒体尚未登录分别记录，不能虚称拒绝已解除或packaging成功解决了原生保护门。
+
+独立抽验和三处交付receipt位于`.diag/20261223-store-caller-candidate/final-verification-receipt.json`及`delivery-receipt.json`。用户正常关闭VM后可安装303；先确认marker，然后正常媒体UI验收并检查storeProxy事件。若AppStore仍directcaller、没有proxy begin/forwarded，说明该代理接线未被此次UI选择，不能按headers已转发或媒体已修好处理。

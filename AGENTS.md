@@ -87,6 +87,13 @@
 - 新生产AMSStoreClientCompat按nativepath/VMmodel/build/validplatform/LV0/currentUID启用，perrequest仅iTunesStore实际account，异步providerS canonicalAMD60/24B，copy多态options/TLSscoped getter，原AMSPromise传播error/result/cancel，不改共享task/账号/密码；unknown/noStore原路、provider坏failclosed。disable精确VM_STORE_CLIENT_DISABLE1；底层每I/O8s不当total8s。
 - 新storeProxy报告mapped/installed/forwarded分开、旧/unknownnull、accountsd三态保持。15caller+28existingAMS+nativePromise+CPUprocessscope/MRCreportASan/dualarch验证通过，新候选scope与直接AppStore限制见docs/STORE-CALLER-CANDIDATE-20261223.md；构建交付后按WORKLOG最后条。adid命名metadata无provider，既有深解拒绝未重试/no签名AMFI/系统restart/running注入/真实认证。
 
+### 2026-12-23 Goal完成：303原签Store caller候选交付
+
+- 最新完整303功能源84aa9390f4，GuestTools303-89ef3f455a6ddb8e，22732076bytes/SHA00115c41c57c845b3030b3c5fdf8d42406c267b1a180c1c1c68dcaa392fbdbb2；repo release/飞牛本地/iPad指定FileProvider三处一致501:501/0644。未安装303、当前296未改，298/296保留回滚。
+- 生产新增原签storeuid Store caller接线、async真实providerS+canonicalAMD、copy/TLS/原AMSPromise结果与取消、proxy报告独立三状态。15caller/28AMS/CPUprocessscope/MRCreport/nativePromise通过；856源匹配freeze、93platform/91CDHash/8strict/57guestprivate/ownership0通过，newAMS/GuestTools比新build同bytes且≠298。71cachedruntime同已验298，full14.5ABI缺DSC跳过。
+- 正常AppStore本体directcaller仍LV1/原Store失败，未证它会代理storeuid，不能声称整媒体登录已修；要新正常UI以及proxy begin/forwarded+原accountsdoptions/真实结果。详见docs/STORE-CALLER-CANDIDATE-20261223.md/.diag/20261223-store-caller-candidate。
+- 最终核验subagentturn自动拒绝原因可能网络安全风险，未指定具体命令/未retry；root仅常规离线metadata/hash/signatures/archive独立核验已生成包并交付，未恢复adid深解/猜packet/改签AMFI或真实服务。记录scope限制，不把子任务失败当新包未构建，也不当拒绝消失。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

@@ -82,3 +82,9 @@
 用户要求持续推进至完整版本构建。本轮采用已经有证据的两项代码修复：SEP退出pin只限制成功启用的客机akd，解决真实其他GUI服务被拦退出；GuestTools严格区分Store身份准备与原生媒体库实际映射，不把设置env显示为媒体可用。原生options研究保留正式Apple request构造fixture和静态证据，未证明的AuthKit回包通道不进入生产。
 
 原accountsd保护门和adid协议不因版本号增加而自动解决；新包不重签Apple服务、不改成功标志或猜测packet。精确研究见`docs/NATIVE-STORE-HEADER-ROUTE-20261222.md`。版本构建完成、签名/回滚通过与正常三媒体登录分别验收。
+
+## 2026-12-23 原签Store代理caller候选
+
+新增有加载和命名接口证据的生产接线：原storeuid正常启动已加载4库，真实UIServiceInterface构造AMSUIAuthenticateTask，继承的原AMSAuthenticateTask会发送Accounts options。新adapter只在严格nativepath/VM/build/有效platform签名/LV0/实际Store account下异步读取providerS、复制原options合并2个独立AMD header，通过已证原生AMSPromise和Accounts字段链保留原账号/密码/结果。
+
+这覆盖storeuid自己的代理回合，当前296的AppStore直接caller仍未证明会经过它；不改AppStore/accountsd签名，不借ASG/hostMID，不猜adidpacket。新报告分别记录proxy mapped /installed /headersforwarded。完整scope、测试、未证风险、回滚和安装验收见`STORE-CALLER-CANDIDATE-20261223.md`。此处是候选行为，不是三媒体正常登录成功证明。

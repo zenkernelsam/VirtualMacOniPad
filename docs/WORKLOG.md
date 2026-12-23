@@ -1237,3 +1237,13 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - readonlypid/path/start稳定：akdvmmap0/3libs/LV0，accountsd+AppStorevmmap0/3libsnone/LV1；adid普通query255unknown，前轮sudo0真实4libsnone分记录不假false。SEP当前2loaded/receiver不否定本轮SRP真成功。没有进程restart/注入/改签/弱化AMFI/identity/账户变更。
 - 完整原回合raw0600 .diag/appstore-live-20261222-235959/login.ndjson有界16MiB，focused-log从00:03:37仅后续无原回合；receipt与adidwindow/native-store-stage/mapping/passwordstage分保留，完成后只停止自有logstream。新docsAMS审计§14/296runtime补充。核心原Store接线仍未完成，下一研究以已证adid或normalcallerheader路径为目标，不重打无新增功能包或虚称登录成功。
 - 本轮没有新自动审批拒绝/解码retry，既有拒绝边界保持；证据已写中文记录并推送。
+
+
+### 2026-12-23 新Goal：原签storeuid caller接线生产修复
+
+- 用户要求到下一个版本且尽量修AppStore。当前296实际密码/SRP成功后原adid/type2-45061/AMS307/-43004已证。新research确认原caller=com.apple.AppStore，AMSUIAuthenticateTask在本体LV门内；storeuid9787原签platform/LV0且正常startup已mapped4库、handleAuthenticateRequest/resultHandler真实构造AMSUIAuthenticateTask继承AMSAuthenticateTask，这是合法条件代理接线，不称当前directflow已走proxy。
+- 新AMSStoreClientCompat仅严格nativepath/VirtualMac2,1/mac15.6.1/24G90/uid>=501/VM1/validplatformsig/LV0启用、perrequest实际Store accounttype；utilityqueue真实providerS，canonicalBase64AMD-M60B/AMD24B，copy同classoptions仅merge两AMD，TLSspecificself stack和finally恢复原options，不改共享task/account/source/password。Apple原AMSPromise异步传播真实result/error/cancel，badproviderfailclosed/nohostMID/nofake成功。VM_STORE_CLIENT_DISABLE精确1关闭行为。底层8s是每I/O而非total，已准确文档。
+- New15callerfixture/ASanUBSan通过，真实ApplePromise3result/error/cancelpassed；28existingAMS ASan、GuestToolsprodreportMRC/dualarch/ASan/37locale376保持、CPUProcessPolicy逐path/build/VM/UID/sig/LVguardpassed。root独立重跑15/28/report均通过，无新增System/账号/身份/真实networkauth操作。新sharedscope不把AMS加载到akd当hookenable。
+- GuestTools新storeProxy report按nativeUID/path/PID/start+strictmappedregion/0600日志currentrole区分mapped、installed、headersforwarded，no rawPII，unknownnull/accountsd三态保持；真实solo4.940s映射true但当前hookeventunknown，不假活动。日志不影响密码流程/不自动上传。
+- adid正常命名metadata只__mh_execute_header/noObjC注册/no原providerenv，无新可证providerhook；未执行此前已被拒深解/packetguess/重签AMFI。最可信候选为上述代理header路线，直接AppStore仍可能不委托，不能可靠估概率或保证三媒体。完整scope/回滚/闸门docs/STORE-CALLER-CANDIDATE-20261223.md。
+- 新derivedroot.diag/20261223-store-caller-candidate以已验298缓存71runtime101602933bytes/sourceunchanged，仅复制非AppGuest，正式后freeze重编AppGuest/AMSclient/hostSEP/provider整包。下一包来源以功能commit，不用随后文档HEAD计数替代。

@@ -145,6 +145,63 @@ static BOOL VMGuestStoreAdapterMapped(NSString *mapping, pid_t pid)
     return process && executable && library;
 }
 
+static NSString * const VMGuestStoreProxyPath =
+    @"/System/Library/PrivateFrameworks/CommerceKit.framework/Versions/A/Resources/storeuid.app/Contents/MacOS/storeuid";
+
+static BOOL VMGuestStoreProxyMatches(struct kinfo_proc *process, VMGuestAkdSnapshot *snapshot)
+{
+    if (process->kp_eproc.e_ucred.cr_uid != getuid() || strcmp(process->kp_proc.p_comm,"storeuid")) return NO;
+    char path[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    if (proc_pidpath(process->kp_proc.p_pid,path,sizeof(path)) <= 0 ||
+        strcmp(path,VMGuestStoreProxyPath.fileSystemRepresentation)) return NO;
+    snapshot->pid=process->kp_proc.p_pid; snapshot->started=process->kp_proc.p_starttime;
+    return snapshot->pid>1;
+}
+
+static VMGuestAkdSnapshot VMCurrentGuestStoreProxy(void)
+{
+    VMGuestAkdSnapshot result={.pid=-1};
+    if (!VMGuestAkdWakeAllowed()) return result;
+    int mib[]={CTL_KERN,KERN_PROC,KERN_PROC_ALL,0};size_t size=0;
+    if (sysctl(mib,4,NULL,&size,NULL,0)||!size) return result;
+    struct kinfo_proc *processes=malloc(size); if(!processes)return result;
+    if(!sysctl(mib,4,processes,&size,NULL,0)) for(size_t i=0;i<size/sizeof(*processes);i++)
+        if(VMGuestStoreProxyMatches(&processes[i],&result))break;
+    free(processes);return result;
+}
+
+static BOOL VMGuestStoreProxyUnchanged(VMGuestAkdSnapshot original)
+{
+    struct kinfo_proc process={0};size_t size=sizeof(process);
+    int mib[]={CTL_KERN,KERN_PROC,KERN_PROC_PID,original.pid};VMGuestAkdSnapshot now={.pid=-1};
+    return original.pid>1&&!sysctl(mib,4,&process,&size,NULL,0)&&size==sizeof(process)&&
+        VMGuestStoreProxyMatches(&process,&now)&&now.pid==original.pid&&
+        now.started.tv_sec==original.started.tv_sec&&now.started.tv_usec==original.started.tv_usec;
+}
+
+static BOOL VMGuestStoreProxyMappingParsed(NSString *mapping,pid_t pid)
+{
+    if(pid<=1||!mapping.length||[mapping containsString:@"has not fully started"])return NO;
+    NSString *header=[NSString stringWithFormat:@"storeuid [%d]",pid];BOOL process=NO,path=NO;
+    for(NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *trimmed=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if([trimmed hasPrefix:@"Process:"]&&[trimmed hasSuffix:header])process=YES;
+        if([trimmed hasPrefix:@"Path:"]&&[[[trimmed substringFromIndex:5]
+            stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] isEqual:VMGuestStoreProxyPath])path=YES;
+    }
+    return process&&path;
+}
+
+static BOOL VMGuestStoreProxyMapped(NSString *mapping,pid_t pid)
+{
+    if(!VMGuestStoreProxyMappingParsed(mapping,pid))return NO;
+    for(NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *trimmed=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if([trimmed hasPrefix:@"__"]&&[trimmed hasSuffix:@" /Library/VirtualMac/AMSStoreCompat.dylib"])return YES;
+    }
+    return NO;
+}
+
 static NSUInteger VMStoreReadinessState(NSDictionary *status, BOOL mapped)
 {
     return !VMStoreIdentityReady(status) ? 0 : mapped ? 2 : 1;
@@ -168,6 +225,32 @@ static BOOL VMDiagnosticEventTimeMatches(id timestamp, struct timeval started,
         !isfinite(wallNow) || !isfinite(monotonicNow)) return NO;
     double start = started.tv_sec + started.tv_usec / 1e6 - (wallNow - monotonicNow);
     return [timestamp doubleValue] >= start && [timestamp doubleValue] <= monotonicNow + 5.0;
+}
+
+static NSDictionary *VMDiagnosticStoreProxyEvents(NSData *data,VMGuestAkdSnapshot proxy,
+                                                 double wallNow,double monotonicNow,BOOL truncated)
+{
+    NSString *text=[[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+    NSMutableDictionary *counts=[NSMutableDictionary dictionary];NSUInteger parsed=0,current=0,other=0,invalid=0;
+    NSSet *known=[NSSet setWithArray:@[@"installed",@"begin",@"headers-ready",@"forwarded",@"error"]];
+    for(NSString *line in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        if(!line.length)continue;
+        if(![line hasPrefix:@"VMSTORECLIENT "]){invalid++;continue;}
+        NSData *json=[[line substringFromIndex:14] dataUsingEncoding:NSUTF8StringEncoding];
+        id event=[NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
+        if(![event isKindOfClass:NSDictionary.class]||![event[@"pid"] isKindOfClass:NSNumber.class]||
+            ![event[@"role"] isEqual:@"storeuid-client"]||![event[@"event"] isKindOfClass:NSString.class]||
+            ![known containsObject:event[@"event"]]){invalid++;continue;}
+        parsed++;
+        if(proxy.pid<=1||[event[@"pid"] intValue]!=proxy.pid||
+            !VMDiagnosticEventTimeMatches(event[@"time"],proxy.started,wallNow,monotonicNow)){other++;continue;}
+        current++;NSString *tag=event[@"event"];counts[tag]=@([counts[tag] unsignedIntegerValue]+1);
+    }
+    BOOL installed=[counts[@"installed"] unsignedIntegerValue]>0;
+    return @{@"parsedRecords":@(parsed),@"currentPidRecords":@(current),@"otherPidOrTimeRecords":@(other),
+        @"unparsedRecords":@(invalid),@"eventCounts":counts,
+        @"clientAdapterInstalled":installed?@YES:(!truncated&&current>0?@NO:(id)NSNull.null),
+        @"headersForwardedCount":current>0?(counts[@"forwarded"]?:@0):(id)NSNull.null};
 }
 
 static NSDictionary *VMDiagnosticTrustSummary(id octagon, id ckks)
@@ -895,6 +978,59 @@ static NSString *VML(NSString *key)
         @"requiresLibraryValidation":!error && current ? @((flags & 0x2000) != 0) : (id)NSNull.null};
 }
 
+- (NSString *)storeProxyDiagnosticLogPath
+{
+    return @"/tmp/virtualmac-store-client-events.log";
+}
+
+- (NSDictionary *)diagnosticStoreProxyEvents:(VMGuestAkdSnapshot)proxy
+{
+    int fd=open([self storeProxyDiagnosticLogPath].fileSystemRepresentation,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
+    if(fd<0)return @{@"available":@NO,@"readError":@(errno),@"clientAdapterInstalled":NSNull.null,
+        @"headersForwardedCount":NSNull.null};
+    struct stat info;
+    if(fstat(fd,&info)||!S_ISREG(info.st_mode)||info.st_uid!=getuid()||info.st_nlink!=1||
+        (info.st_mode&0777)!=0600){close(fd);return @{@"available":@NO,@"readError":@(EINVAL),
+        @"clientAdapterInstalled":NSNull.null,@"headersForwardedCount":NSNull.null};}
+    const off_t maximum=64*1024;off_t offset=MAX((off_t)0,info.st_size-maximum);
+    NSMutableData *data=[NSMutableData dataWithLength:(NSUInteger)(info.st_size-offset)];
+    ssize_t bytes=pread(fd,data.mutableBytes,data.length,offset);int error=errno;close(fd);
+    if(bytes<0)return @{@"available":@YES,@"readError":@(error),@"clientAdapterInstalled":NSNull.null,
+        @"headersForwardedCount":NSNull.null};
+    data.length=(NSUInteger)bytes;
+    NSMutableDictionary *result=[NSMutableDictionary dictionaryWithDictionary:
+        VMDiagnosticStoreProxyEvents(data,proxy,NSDate.date.timeIntervalSince1970,VMDiagnosticMonotonic(),offset>0)];
+    BOOL current=proxy.pid>1&&VMGuestStoreProxyUnchanged(proxy);
+    result[@"available"]=@YES;result[@"readError"]=@0;result[@"tailBytesRead"]=@(bytes);
+    result[@"tailTruncated"]=@(offset>0);result[@"modifiedAtUnix"]=@(info.st_mtimespec.tv_sec);
+    result[@"snapshotStillCurrent"]=@(current);
+    if(!current){result[@"clientAdapterInstalled"]=NSNull.null;result[@"headersForwardedCount"]=NSNull.null;}
+    return result;
+}
+
+- (NSDictionary *)diagnosticStoreProxy
+{
+    VMGuestAkdSnapshot proxy=VMCurrentGuestStoreProxy();
+    NSDictionary *events=[self diagnosticStoreProxyEvents:proxy];
+    if(proxy.pid<=1)return @{@"role":@"storeuid-client",@"observed":@NO,@"adapterMapped":NSNull.null,
+        @"clientAdapterInstalled":NSNull.null,@"headersForwardedCount":NSNull.null,@"events":events};
+    NSDictionary *command=[self diagnosticCommand:@"/usr/bin/vmmap"
+        arguments:@[@"-w",[NSString stringWithFormat:@"%d",proxy.pid]]];
+    NSString *mapping=[[[NSString alloc] initWithData:command[@"data"]?:[NSData data]
+        encoding:NSUTF8StringEncoding] autorelease];
+    BOOL current=VMGuestStoreProxyUnchanged(proxy),parsed=VMGuestStoreProxyMappingParsed(mapping,proxy.pid);
+    uint32_t flags=0;int(*query)(pid_t,unsigned,void*,size_t)=dlsym(RTLD_DEFAULT,"csops");
+    int code=query?query(proxy.pid,0,&flags,sizeof(flags)):-1;
+    int error=code?(query?errno:ENOSYS):0;current=current&&VMGuestStoreProxyUnchanged(proxy);
+    return @{@"role":@"storeuid-client",@"observed":@YES,@"pid":@(proxy.pid),@"path":VMGuestStoreProxyPath,
+        @"uidMatchesCurrentUser":@YES,@"processStartSeconds":@(proxy.started.tv_sec),@"snapshotStillCurrent":@(current),
+        @"mappingStage":[self diagnosticCommandState:command],@"mappingParsed":@(parsed),
+        @"adapterMapped":current&&parsed?@(VMGuestStoreProxyMapped(mapping,proxy.pid)):(id)NSNull.null,
+        @"codeFlagsQueryError":@(error),@"requiresLibraryValidation":!error&&current?@((flags&0x2000)!=0):(id)NSNull.null,
+        @"clientAdapterInstalled":current?events[@"clientAdapterInstalled"]:(id)NSNull.null,
+        @"headersForwardedCount":current?events[@"headersForwardedCount"]:(id)NSNull.null,@"events":events};
+}
+
 - (NSDictionary *)diagnosticRecentEvents
 {
     int fd = open("/tmp/sepbridge-events.log",O_RDONLY|O_NOFOLLOW);
@@ -1021,6 +1157,7 @@ static NSString *VML(NSString *key)
             @"0123456789abcdefABCDEF-\n"] invertedSet]].location == NSNotFound;
     NSDictionary *akdReport = [self diagnosticProcess:NO];
     NSDictionary *accountsdReport = [self diagnosticProcess:YES];
+    NSDictionary *storeProxyReport = [self diagnosticStoreProxy];
     self.diagnosticDeadline = 0;
     return @{@"schema":@1, @"generatedAtUnix":@(NSDate.date.timeIntervalSince1970),
         @"collectionBudgetSeconds":@15,@"collectionDurationSeconds":@(NSProcessInfo.processInfo.systemUptime-started),
@@ -1032,6 +1169,7 @@ static NSString *VML(NSString *key)
         @"profile":safeProfile ?: (id)NSNull.null, @"identity":safeIdentity,
         @"environmentPresence":environment,
         @"akd":akdReport, @"accountsd":accountsdReport,
+        @"storeProxy":storeProxyReport,
         @"trust":VMDiagnosticTrustSummary([self diagnosticJSON:octagonCommand],[self diagnosticJSON:ckksCommand]),
         @"trustStages":@{@"octagon":[self diagnosticCommandState:octagonCommand],
             @"ckks":[self diagnosticCommandState:ckksCommand]},

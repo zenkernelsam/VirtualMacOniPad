@@ -4,9 +4,14 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import "IndependentIdentityClient.h"
+#import "StoreProcessPolicy.h"
+#import "AMSStoreClientCompat.h"
 #include <mach-o/dyld.h>
 #include <pthread.h>
 #include <math.h>
+#include <dlfcn.h>
+#include <libproc.h>
+#include <sys/sysctl.h>
 
 static BOOL VMStoreEnabled(void) {
     const char *value = getenv("VM_STORE_IDENTITY");
@@ -199,15 +204,34 @@ static void VMInstallStoreAdapter(void) {
 }
 static void VMStoreImageAdded(const struct mach_header *image, intptr_t slide) {
     (void)image; (void)slide;
-    if (VMStoreEnabled()) VMInstallStoreAdapter();
+    if (!VMStoreEnabled()) return;
+    const char *name = getprogname();
+    if (name && !strcmp(name,"accountsd")) VMInstallStoreAdapter();
+    else if (name && !strcmp(name,"storeuid")) VMInstallStoreClientAdapter();
 }
 __attribute__((constructor)) static void VMStoreInitialize(void) {
     if (!VMStoreEnabled()) return;
     const char *name = getprogname();
-    if (!name || strcmp(name,"accountsd")) return;
+    if (!name || (strcmp(name,"accountsd") && strcmp(name,"storeuid"))) return;
     NSOperatingSystemVersion version = NSProcessInfo.processInfo.operatingSystemVersion;
     if (version.majorVersion != 15 || version.minorVersion != 6 || version.patchVersion != 1) {
         fprintf(stderr,"VMSTORE unsupported macOS profile\n"); return;
     }
+    char path[PROC_PIDPATHINFO_MAXSIZE] = {0}, model[256] = {0}, build[256] = {0};
+    int vm = 0; size_t vmSize = sizeof(vm), modelSize = sizeof(model), buildSize = sizeof(build);
+    unsigned flags = 0;
+    int (*queryFlags)(pid_t, unsigned, void *, size_t) = dlsym(RTLD_DEFAULT,"csops");
+    BOOL flagsKnown = queryFlags && !queryFlags(getpid(),0,&flags,sizeof(flags));
+    if (proc_pidpath(getpid(),path,sizeof(path)) <= 0 ||
+        sysctlbyname("hw.model",model,&modelSize,NULL,0) ||
+        sysctlbyname("kern.osversion",build,&buildSize,NULL,0) ||
+        sysctlbyname("kern.hv_vmm_present",&vm,&vmSize,NULL,0) ||
+        vmSize != sizeof(vm) ||
+        VMStoreProcessPolicy(name,path,model,build,getuid(),vm,flagsKnown,flags) == VMStoreProcessNone) {
+        fprintf(stderr,"VMSTORE native process scope unavailable\n"); return;
+    }
+    // The Store proxy's own options are extended through Apple's known API.
+    // Direct App Store / account daemon signatures and their LV policy remain
+    // unchanged; loading this image in akd still installs neither role.
     _dyld_register_func_for_add_image(VMStoreImageAdded);
 }

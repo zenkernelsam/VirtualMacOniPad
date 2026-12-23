@@ -81,6 +81,12 @@
 - 原生adid2264与accountsd共享581847/582113activity，5连接clientPID2109，错误到headers失败1.1ms/0.184ms支持本请求确经adid；packet规格仍未知。caller options无已研究HTTPHeaderskey/JF事件，accountsd/AppStore无AMS映射且LV1；akd3库映射不等于其accountsd-only适配启用。
 - 最新docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md§14；证据.diag/appstore-live-20261222-235959/login.ndjson为原回合，focused-log从00:03:37后仅观察，不能混淆。没有新审批拒绝/guesspacket/运行中注入/系统restart或账号改动，298仅诊断候选不修该核心门。
 
+### 2026-12-23 新Goal：原签Store caller候选
+
+- 用户要求下一候选最高概率修AppStore。原签storeuid9787已正常load4库/LV0/platformvalid，UIServiceInterface确建AMSUIAuthenticateTask并走原AMSAuthenticateTask；当前296真实直登caller仍AppStore本体LV1，不伪称代理已命中。
+- 新生产AMSStoreClientCompat按nativepath/VMmodel/build/validplatform/LV0/currentUID启用，perrequest仅iTunesStore实际account，异步providerS canonicalAMD60/24B，copy多态options/TLSscoped getter，原AMSPromise传播error/result/cancel，不改共享task/账号/密码；unknown/noStore原路、provider坏failclosed。disable精确VM_STORE_CLIENT_DISABLE1；底层每I/O8s不当total8s。
+- 新storeProxy报告mapped/installed/forwarded分开、旧/unknownnull、accountsd三态保持。15caller+28existingAMS+nativePromise+CPUprocessscope/MRCreportASan/dualarch验证通过，新候选scope与直接AppStore限制见docs/STORE-CALLER-CANDIDATE-20261223.md；构建交付后按WORKLOG最后条。adid命名metadata无provider，既有深解拒绝未重试/no签名AMFI/系统restart/running注入/真实认证。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

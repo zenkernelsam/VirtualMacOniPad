@@ -1,0 +1,23 @@
+#include "../../vz/guest/StoreProcessPolicy.h"
+#include <stdio.h>
+#define CHECK(x) do { if (!(x)) { fprintf(stderr,"FAIL %d\n",__LINE__);return 1; } } while(0)
+int main(void) {
+    unsigned validPlatform=0x04000001u;
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",501,1,1,validPlatform)==VMStoreProcessProxy);
+    CHECK(VMStoreProcessPolicy("accountsd",VM_STORE_ACCOUNTSD_PATH,"VirtualMac2,1","24G90",501,1,1,validPlatform|0x2000u)==VMStoreProcessAccountsd);
+    const char *other[]={"App Store","akd","adid","amsaccountsd","amsengagementd",NULL};
+    for(unsigned i=0;i<sizeof(other)/sizeof(other[0]);i++)
+        CHECK(VMStoreProcessPolicy(other[i],VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",501,1,1,validPlatform)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid","/tmp/storeuid","VirtualMac2,1","24G90",501,1,1,validPlatform)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"Mac14,5","24G90",501,1,1,validPlatform)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G91",501,1,1,validPlatform)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",0,1,1,validPlatform)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",501,0,1,validPlatform)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",501,1,0,validPlatform)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",501,1,1,validPlatform|0x2000u)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",501,1,1,1u)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",VM_STORE_PROXY_PATH,"VirtualMac2,1","24G90",501,1,1,0x04000000u)==VMStoreProcessNone);
+    CHECK(VMStoreProcessPolicy("storeuid",NULL,"VirtualMac2,1","24G90",501,1,1,validPlatform)==VMStoreProcessNone);
+    puts("PASS genuine Store proxy only; exact path/build/VM/UID/valid platform signature and LV guards");
+    return 0;
+}

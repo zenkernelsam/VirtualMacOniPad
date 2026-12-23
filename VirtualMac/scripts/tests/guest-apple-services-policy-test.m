@@ -143,6 +143,7 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 @property(nonatomic) BOOL invalidIdentity;
 @property(nonatomic,copy) NSString *reportDirectory;
 @property(nonatomic) NSUInteger commandCount;
+@property(nonatomic,copy) NSString *storeLogPath;
 @end
 @implementation VMDiagnosticFixture
 - (NSDictionary *)diagnosticCommand:(NSString *)path arguments:(NSArray *)arguments {
@@ -165,8 +166,10 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
     (void)accountsd;return @{@"observed":@NO,@"adapterMapped":NSNull.null};
 }
 - (NSDictionary *)diagnosticRecentEvents { return @{@"available":@NO}; }
+- (NSDictionary *)diagnosticStoreProxy { return @{@"observed":@NO,@"adapterMapped":NSNull.null}; }
+- (NSString *)storeProxyDiagnosticLogPath { return self.storeLogPath; }
 - (NSString *)appleServicesDiagnosticDirectory { return self.reportDirectory; }
-- (void)dealloc { [_reportDirectory release];[super dealloc]; }
+- (void)dealloc { [_reportDirectory release];[_storeLogPath release];[super dealloc]; }
 @end
 
 @interface VMEnvironmentFixture : VMGuestToolsDelegate
@@ -316,6 +319,20 @@ int main(void) { @autoreleasepool {
     CHECK(VMStoreReadinessState(@{@"storeReady":@"1"},YES)==0);
     CHECK(VMStoreReadinessState(@{@"storeReady":@YES},NO)==1);
     CHECK(VMStoreReadinessState(@{@"storeReady":@YES},YES)==2);
+    strcpy(fixtureAkd.kp_proc.p_comm,"storeuid");fixtureAkd.kp_proc.p_pid=999997;
+    fixtureNativePath="/System/Library/PrivateFrameworks/CommerceKit.framework/Versions/A/Resources/storeuid.app/Contents/MacOS/storeuid";
+    VMGuestAkdSnapshot proxy=VMCurrentGuestStoreProxy();CHECK(proxy.pid==999997);
+    CHECK(VMGuestStoreProxyUnchanged(proxy));
+    fixtureAkd.kp_proc.p_starttime.tv_usec++;CHECK(!VMGuestStoreProxyUnchanged(proxy));
+    fixtureAkd.kp_proc.p_starttime.tv_usec--;
+    fixtureNativePath="/tmp/storeuid";CHECK(VMCurrentGuestStoreProxy().pid<0);
+    fixtureNativePath="/System/Library/PrivateFrameworks/CommerceKit.framework/Versions/A/Resources/storeuid.app/Contents/MacOS/storeuid";
+    NSString *proxyMapping=@"Process: storeuid [999997]\nPath: /System/Library/PrivateFrameworks/CommerceKit.framework/Versions/A/Resources/storeuid.app/Contents/MacOS/storeuid\n__TEXT 1000-2000 [ 4K] r-x/r-x SM=COW /Library/VirtualMac/AMSStoreCompat.dylib\n";
+    CHECK(VMGuestStoreProxyMapped(proxyMapping,999997));
+    CHECK(!VMGuestStoreProxyMapped(proxyMapping,999998));
+    CHECK(!VMGuestStoreProxyMapped([proxyMapping stringByReplacingOccurrencesOfString:@"AMSStoreCompat.dylib" withString:@"AMSStoreCompat.dylib.previous"],999997));
+    CHECK(!VMGuestStoreProxyMapped(@"DYLD_INSERT_LIBRARIES=/Library/VirtualMac/AMSStoreCompat.dylib",999997));
+    CHECK(!VMGuestStoreProxyMapped([@"has not fully started\n" stringByAppendingString:proxyMapping],999997));
     delegate.statusChecking=YES;NSUInteger reads=fixtureProcessReads;
     [delegate refreshIdentityStatus];CHECK(fixtureProcessReads==reads);
     delegate.statusChecking=NO;
@@ -373,6 +390,36 @@ int main(void) { @autoreleasepool {
     CHECK(!VMDiagnosticEventTimeMatches(@355.907994,observedStart,observedWall,NAN));
     VMDiagnosticFixture *diagnostic=[VMDiagnosticFixture new];
     diagnostic.reportDirectory=[@(directory) stringByAppendingPathComponent:@"reports"];
+    diagnostic.storeLogPath=[@(directory) stringByAppendingPathComponent:@"store-client.log"];
+    double mono=VMDiagnosticMonotonic(),wall=NSDate.date.timeIntervalSince1970;
+    fixtureAkd.kp_proc.p_starttime.tv_sec=(time_t)(wall-10);fixtureAkd.kp_proc.p_starttime.tv_usec=0;
+    proxy=VMCurrentGuestStoreProxy();
+    NSMutableString *clientEvents=[NSMutableString string];
+    for(NSDictionary *event in @[
+        @{@"event":@"installed",@"role":@"storeuid-client",@"pid":@999997,@"time":@(mono-1),@"headers":@"PRIVATE-SENTINEL"},
+        @{@"event":@"forwarded",@"role":@"storeuid-client",@"pid":@999997,@"time":@(mono-1),@"password":@"PRIVATE-SENTINEL"},
+        @{@"event":@"forwarded",@"role":@"storeuid-client",@"pid":@999996,@"time":@(mono-1)},
+        @{@"event":@"installed",@"role":@"storeuid-client",@"pid":@999997,@"time":@(mono-20)},
+        @{@"event":@"forwarded",@"role":@"storeuid-client",@"pid":@999997,@"time":@(mono+100)},
+        @{@"event":@"error",@"role":@"accountsd",@"pid":@999997,@"time":@(mono-1)}]) {
+        NSData *json=[NSJSONSerialization dataWithJSONObject:event options:0 error:NULL];
+        [clientEvents appendFormat:@"VMSTORECLIENT %@\n",[[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease]];
+    }
+    NSDictionary *proxyEvents=VMDiagnosticStoreProxyEvents([clientEvents dataUsingEncoding:NSUTF8StringEncoding],proxy,wall,mono,NO);
+    CHECK([proxyEvents[@"clientAdapterInstalled"] boolValue]);
+    CHECK([proxyEvents[@"headersForwardedCount"] unsignedIntegerValue]==1);
+    CHECK([proxyEvents[@"currentPidRecords"] unsignedIntegerValue]==2);
+    CHECK([proxyEvents[@"otherPidOrTimeRecords"] unsignedIntegerValue]==3);
+    NSData *eventSummary=[NSJSONSerialization dataWithJSONObject:proxyEvents options:0 error:NULL];
+    CHECK([[[[NSString alloc] initWithData:eventSummary encoding:NSUTF8StringEncoding] autorelease] rangeOfString:@"PRIVATE-SENTINEL"].location==NSNotFound);
+    CHECK([clientEvents writeToFile:diagnostic.storeLogPath atomically:YES encoding:NSUTF8StringEncoding error:NULL]);
+    CHECK(!chmod(diagnostic.storeLogPath.fileSystemRepresentation,0600));
+    CHECK([[diagnostic diagnosticStoreProxyEvents:proxy][@"clientAdapterInstalled"] boolValue]);
+    CHECK(!chmod(diagnostic.storeLogPath.fileSystemRepresentation,0644));
+    CHECK([diagnostic diagnosticStoreProxyEvents:proxy][@"clientAdapterInstalled"]==NSNull.null);
+    CHECK(VMDiagnosticStoreProxyEvents([NSData data],proxy,wall,mono,NO)[@"clientAdapterInstalled"]==NSNull.null);
+    VMGuestAkdSnapshot missingProxy={.pid=-1};
+    CHECK(VMDiagnosticStoreProxyEvents([clientEvents dataUsingEncoding:NSUTF8StringEncoding],missingProxy,wall,mono,NO)[@"headersForwardedCount"]==NSNull.null);
     CHECK(([@{@"AppleServicesEnabled":@YES,@"AppleServicesProfile":@"independent-v1",
         @"AppleServicesRelayToken":@"PRIVATE-SENTINEL",@"AccountID":@"PRIVATE-SENTINEL"}
         writeToFile:fixtureConfiguration atomically:YES]));

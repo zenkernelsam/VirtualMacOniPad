@@ -1267,3 +1267,16 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 用户因GPT访问慢要求本把结束后交接。已写346行左右自足docs/APPLE-SERVICES-SUPER-HANDOVER-20261223.md，包含当前runtime/296失败因果/303源码与机制/剩余P0P1P2/数字闸门/被拒与未知分类/脚本证据地图/只读采集/回归/5jobsbackgroundcached完整构建/包核验/指定iPadFileProvider安全复制/rollback/下agentprompt。嵌入Python仅AST核syntax、正式脚本路径核存在，未跑新构建或安装。
 - 本次只读取证与文档，未compile/kill/restart/inject/写环境/修改账号keychainidentity或VM盘。当前没有自有collector需续跑，老capture均已时限结束。证据.diag/20261223-build303-live/verification-receipt.json及raw0600。最新AGENTS同步“303已运行”，不再按前条未安装状态处理，文档commit不改变303功能源。
 - 347行handover Markdown已复制iPad指定FileProvider目录同名APPLE-SERVICES-SUPER-HANDOVER-20261223.md，临时upload先hash/size校验后501:501/0644+rename，deliveryreceipt在.diag/20261223-build303-live/handover-delivery.json。源码及最新运行记录随后立即push；没有对303包重新构建或覆盖。
+
+
+### 2026-12-23 22:45 303 实机 App Store 两轮直登取证 + 全栈委托面盘点
+
+- 用户在已安装的 `303-89ef3f455a6ddb8e` 上完成两轮正常 App Store 登录（`22:45:47–22:46:53` 与 `22:46:56–22:47:55`），完整证据保存在 `.diag/appstore-live-20261223-224355/`（`login.ndjson` 16MiB、`focused-224615-224800.ndjson` 6.64MB、`analysis-summary.json`、`verification-receipt.json`）。
+- 实证结果：两轮均由 `App Store`（PID `9893`，LV `0x2000`）进程内直接发起 `AMSUIAuthenticateTask` → `akd`（PID `1089`）`Successful SRP!` → `accountsd`（PID `472`，LV `0x2000`）收到无 `HTTPHeaders` 的 `originalOptions` → `adid`（PID `618`，同 activity `570017`/`572855`/`572913`）返回 `-45052`/`-45056` → `AMSAnisette` type 2 `-45061` → `AMS 307` / `AMSAnisetteErrorCode=-43004`。`storeuid`（PID `1192`）日志仍仅 149B 初始 `installed/code=0`，**0 次** `begin`/`headers-ready`/`forwarded`/`error`。iCloud 保持 `Octagon Ready`、`CKKS 23/23 ready`、`provider_status` 全正常。
+- 只读全栈 LV 与委托面盘点确认：
+  - `App Store`/`Books`/`accountsd`（`0x2000`）与 `Music`/`TV`/`Podcasts`（`0x12000`）均开启 LV，原签不能加载兼容库；
+  - `AppleIDSettings.appex`（PID `1201`，系统设置媒体与购买 / `AMSMediaServiceOwner`）虽 `flags=0x0`，但 ExtensionKit unmanaged 进程不继承 `gui/501` `DYLD_INSERT_LIBRARIES`（`ps eww` 实证为空）；
+  - `storeuid`（PID `1192`，`flags=0x0`，4/4 库+303 hook 就绪）提供 `UIServiceInterface::handleAuthenticateRequest:resultHandler:`、`PurchaseDelegate` 与 `CKAuthenticationContext`；
+  - `appstoreagent`（PID `890`，`flags=0x0`）内含 `PromptForAccountTask` / `PerformPurchaseTask` / `FetchReceiptTask` 等 `AMSAuthenticateTask`/`AMSAuthenticateRequest` 入口，且本地 `NSSecureCoding` 实证 `AMSAuthenticateRequest` 跨 XPC 完整保留 `options.HTTPHeaders`；但 `appstoreagent`/`amsaccountsd`/`amsengagementd` 开机早于 GuestTools 发布 4 库，目前 `ps eww` 仅带 2/4 库（缺 `SEPBridgeCompat`/`AMSStoreCompat`）。
+- 同时记录 `/auth/v1/native` 的 `guid` 待确认点：`accountsd` 发送 `[AMSDevice deviceGUID]`（12 hex），独立 Store profile 用随机 12 hex `identity.json["guid"]`（`adi.pb` 加密不依赖 `guid`），服务端是否关联校验需在真实命中 LV=0 caller 时实测。
+- 全程仅只读取证与文档记录（同步 `docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md` §15、`AGENTS.md`），未改代码、未重打 303、未重启服务或触碰账号/keychain/身份/VM 盘；等待用户决策下一步测试或开发方向。

@@ -101,6 +101,11 @@
 - 用户要求本把分析后交接(访问GPT慢)，已完成自足docs/APPLE-SERVICES-SUPER-HANDOVER-20261223.md：事实/余项/P0P1P2/源码与证据地图/被拒清单/回归/同机cached构建/完整包核验/SSH复制指定FileProvider/回滚/下agent启动prompt。只做只读取证+文档，不compile/restart/注入/env/identity/账户或VM盘修改。
 - 证据.diag/20261223-build303-live，下一agent先核当前PID再P0正常登录是否命中proxy；installed不当转发或成功，直接AppStore仍未证代理。当前无自有采集需续跑，旧capture都有界已结束。不要因为文档HEAD变化重打303或恢复旧Sequoia盘。
 
+### 2026-12-23 303实机App Store两轮取证与委托面盘点
+
+- 用户在已装303（`303-89ef3f455a6ddb8e`）正常试登App Store两轮（`22:45:47–22:46:53` / `22:46:56–22:47:55`），证据 `.diag/appstore-live-20261223-224355/`：`App Store`9893(LV=0x2000)进程内直接跑 `AMSUIAuthenticateTask` → `akd`1089 SRP成功 → `accountsd`472(LV=0x2000)无HTTPHeaders → `adid`618 `-45052/-45056` → `AMSAnisette` type2 `-45061` → `AMS 307` / `-43004`。`storeuid`1192日志保持149B仅`installed`，0次`begin/headers-ready/forwarded/error`；iCloud `Octagon Ready` / `CKKS 23/23` / `provider_status` 均正常。
+- 只读委托盘点：`App Store`/`Books`/`accountsd`(0x2000)与`Music`/`TV`/`Podcasts`(0x12000)均LV=1；`AppleIDSettings.appex`(PID1201)虽LV=0但ExtensionKit不继承`DYLD_INSERT_LIBRARIES`；`storeuid`(LV=0,已装303 hook)服务`com.apple.storeuid`/CommerceKit/StoreKit；`appstoreagent`(LV=0)含`PromptForAccountTask`/`PerformPurchaseTask`且本地证`AMSAuthenticateRequest`经`NSSecureCoding`保留`options.HTTPHeaders`，但`appstoreagent`/`amsaccountsd`/`amsengagementd`开机早于4库发布仅带2/4库。`/auth/v1/native`的`AMSDevice.deviceGUID`与独立`store/identity.json["guid"]`相关性待真命中时实测。详见 `docs/AMS-MEDIA-ACCOUNT-AUDIT-20261112.md` §15；未改代码/未重打303/未动系统服务或账号。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

@@ -551,3 +551,27 @@ adid2264 live39行与独立historical33行分开留存；5个连接终止事件�
 本次登录失败不是密码丢失、不是仅等待UI、不是HTTP非200；明确仍为**原生Store ADI接线缺失**。298的时钟/mapping诊断改动没有声称修该核心路径。下一最小研究以已证原生adid请求或正常caller headers接线为目标，保留原accountsd签名/AMFI、不填keybag/猜AKresult/注入运行中服务。该轮没有新自动审批拒绝，既有深解拒绝未重试。
 
 完整原回合在`.diag/appstore-live-20261222-235959/login.ndjson`（0600，16MiB有界）；`focused-login.ndjson`从00:03:37开始，**未覆盖原登录**，仅后续观察。关联receipt/adid-window、native-store-stage-metadata.json、mapping-summary、password-stage-summary均脱敏。logstream为自有采集，完成后结束，不影响系统进程 / 账号 / identity。
+
+## 15. 2026-12-23：303 实机 App Store 直登两轮取证与原生委托面核查
+
+用户在已安装的 `303-89ef3f455a6ddb8e` 上正常执行 App Store 登录（完整捕获两轮：`22:45:47–22:46:53` 与 `22:46:56–22:47:55`），原始证据保存在 `.diag/appstore-live-20261223-224355/`（`login.ndjson` 16MiB 有界、`focused-224615-224800.ndjson` 6.64MB、`analysis-summary.json`、`verification-receipt.json`）。
+
+| 同次时间（第 1 轮 / 第 2 轮） | 实际证据 |
+|---|---|
+| `22:45:47.257` / `22:46:56.660` | `App Store`（PID `9893`，`flags=0x2000(library-validation)`）进程内直接启动 `AMSUIAuthenticateTask` |
+| `22:46:19.648` → `22:46:51.437` / `22:47:02.908` → `22:47:53.112` | `akd`（PID `1089`，已映射 4/4 库）收到密码并完成 `Successful SRP!` |
+| `22:46:51.806` / `22:47:53.434` | `accountsd`（PID `472`，`flags=0x2000(library-validation)`，未映射兼容库）收到 `caller = com.apple.AppStore` 的 `verifyCredentials`，`originalOptions` 不含 `AMSAuthenticateOptionsHTTPHeadersKey` |
+| `22:46:51.838`–`52.534` / `22:47:53.447`–`54.190` | `adid`（PID `618`，uid `265`）同 activity（`570017` / `572855` / `572913`）返回 `A4: 4294922244`（`-45052`）、`A5: 4294922240`（`-45056`）；`accountsd` 报 `AMSAnisette: Failed to generate Anisette (type: 2) headers. error = -45061` |
+| `22:46:52.795`–`53.946` / `22:47:54.453`–`55.489` | `AMSAnisetteProvisionTask` 报 `AMSErrorDomain code=307`；`App Store` 终止于 `AMSErrorDomain Code=307` / `AMSAnisetteErrorCode=-43004` |
+| 全程 `storeuid`（PID `1192`） | `store-client-events.log` 维持 149 bytes（仅启动时 `installed/code=0`）；**0 次** `begin`/`headers-ready`/`forwarded`/`error`；141 行日志全为 `CFPasteboard` 键盘布局通知 |
+| 事后 iCloud 与身份 | `octagonState = Ready`，`ckksKeyStateCounts = {"ready": 23}`，`provider_status = {"needsPreparation":false,"bound":true,"ready":true,"storeReady":true}` |
+
+结论：**303 的 `storeuid` caller 接线未被 App Store 侧栏直接登录命中**。原因不是 hook 失败或独立身份异常，而是 macOS 15.6.1 媒体栈的原生 LV 边界：
+
+1. **LV=1 受保护（原签无法加载 `AMSStoreCompat.dylib`）**：`App Store`（`0x2000`）、`Books`（`0x2000`）、`accountsd`（`0x2000`）、`Music`（`0x12000`）、`TV`（`0x12000`）、`Podcasts`（`0x12000`）。四款媒体 App 均在进程内直接跑 `AMSUIAuthenticateTask` → `accountsd`，不经 `storeuid`。
+2. **LV=0 但环境被清洗**：`AppleIDSettings.appex`（系统设置 → 媒体与购买，`AMSMediaServiceOwner` 宿主）虽为 `flags=0x0`，但作为 `ExtensionKit` unmanaged 扩展启动（PID `1201`），`ps eww` 实证未继承 `gui/501` 的 `DYLD_INSERT_LIBRARIES`。
+3. **LV=0 且具备正常认证/委托入口的原生进程**：
+   - `storeuid`（`flags=0x0`，PID `1192`，已映射 4/4 库且已装 303 hook）：通过 `com.apple.storeuid` / `com.apple.storeagent.storekit` 处理 `UIServiceInterface::handleAuthenticateRequest:resultHandler:`、`PurchaseDelegate` 及 `CommerceKit`（`CKAccountStore` / `CKAuthenticationContext`）代理认证。
+   - `appstoreagent`（`flags=0x0`，PID `890`）：内含 `PromptForAccountTask`、`PerformPurchaseTask`、`FetchReceiptTask` 等多处 `AMSAuthenticateTask` / `AMSAuthenticateRequest` 构造点；本地实证 `AMSAuthenticateRequest` 经 `NSSecureCoding` 序列化/反序列化可完整保留 `options.HTTPHeaders`（`X-Apple-AMD` / `X-Apple-AMD-M`）。但 `appstoreagent`（`21:20:48`）、`amsaccountsd`（`21:20:37`）、`amsengagementd`（`21:20:37`）早于 GuestTools 完成 4 库发布启动，当前 `ps eww` 仅带 2/4 库（缺 `SEPBridgeCompat`/`AMSStoreCompat`）。
+4. **`/auth/v1/native` 端到端待确认点**：`accountsd` 的 `AMSVerifyCredentialsTask` 在请求体中写入 `parameters[@"guid"] = [AMSDevice deviceGUID]`（12 hex），而 `independent-identity-provider --prepare-store` 使用独立生成的 12 hex `store/identity.json["guid"]`（`adi.pb` 密码学绑定仅依赖 `hardware_hash`，不依赖 `guid`）。服务端是否校验请求体 `guid` 与 `X-Apple-AMD-M` 对应关系，尚需一次实际命中 `storeuid` 或 LV=0 caller 的真实请求验证。
+

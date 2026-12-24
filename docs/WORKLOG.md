@@ -1289,3 +1289,30 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 实机只读比对证实 **`[AMSDevice deviceGUID]` 与 `store/identity.json["guid"]` 不一致**（均为 12 位大写 hex，`EXACT_MATCH=False`、`CASE_INSENSITIVE_MATCH=False`）。
 - 完成 macOS 15.6.1 全栈 LV 边界与启动时序梳理：`App Store.app`（LV=1）不含直接 `adid`/`X-Apple-AMD`/`kbsync`/FairPlay，下载与购买主逻辑在 LV=0 `appstoreagent`（当前开机早于 GuestTools 发布 4 库仅带 2/4 库）；`Music.app`/`TV.app`（LV=1 `0x12000`）本体内嵌 `adid` 与 FairPlay DRM，属合规硬边界。
 - 输出完整决策分析 `docs/APPLE-MEDIA-ROUTE-DECISION-20261224.md`（对比路线 A/B/C/D 及真实上限，推荐唤醒后先在现网 303 零代码测试「免费 App 点获取」验证 `storeuid` 委托与 `guid` 表现）；全程只读+文档提交，未改源码、未重打 303、未动系统进程或账户。
+
+
+### 2026-12-25 路线 A（LV=0 `appstoreagent` → `storeuid`）候选 build 308 构建与交付
+
+- 触发实证（仍在已装 build 303 `303-89ef3f455a6ddb8e`）：用户在未登录状态下于 `App Store.app` 点击免费应用（BBEdit `404009241`）「取得」，输入账号密码后登录弹窗消失、按钮由转圈回退为「取得」。日志证实 `appstoreagent`（PID 890，LV=0，因开机早于 GuestTools 4 库发布仅带 2/4 库）执行 `PromptForAccountTask` → `CallerRequestPresenter` → `XPCServiceClient -deliverAuthenticateRequest:withResultHandler:` 把认证请求回抛给 LV=1 `App Store.app`，随后 `accountsd` 遇 `adid -45061` / `AMS 307` / `-43004`（`AMSErrorDomain Code=100`），而 LV=0 `storeuid`（PID 1192，4/4 库+303 hook 就绪）0 次命中。
+- 设计前只读核验（未动任何系统进程/账户/身份）：
+  - `AMSKeybag` / `fairplayd`（PID 1186）在客机原生可用：`keybagSyncDataWithAccountID:@0 transactionType:1` 返回 212 字节且 `err=nil`；
+  - `appstoreagent` arm64e 二进制确认精确 ObjC 签名 `-[XPCServiceClient deliverAuthenticateRequest:withResultHandler:]`（`0x1002cb95c`）与 `-[StoreUIClient presentAuthenticateRequest:withResultHandler:]`（`0x1003aca9c`）均为 `v32@0:8@16@?24`；
+  - `storeuid` 的 `-[UIServiceInterface exportedObjectInterface]` 继承 `ISUIService` / `ASDNotificationCenterDialogObserver`，`-[UIServiceInterface handleAuthenticateRequest:resultHandler:]`（`0x100009190`）无前置握手直接执行 `AMSUIAuthenticateTask`；
+  - 独立抛弃式进程在真实 `/System/Library/Sandbox/Profiles/com.apple.appstoreagent.sb` 下实证：`csops(getpid(), 0)`、`proc_pidpath`、`sysctlbyname`（`hw.model`/`kern.osversion`/`kern.hv_vmm_present`）、`_DARWIN_USER_TEMP_DIR` `O_NOFOLLOW|0600` 写入、loopback `127.0.0.1` `connect` 全部允许，且策略明确包含 `(allow mach-lookup (global-name "com.apple.storeuid"))`；
+  - 本候选保持现有 `independent-identity-provider.mm` 及用户 `store/identity.json` / `store/adi.pb` 不变，先在真命中链路下实测 `/auth/v1/native` 对 `[AMSDevice deviceGUID]` 与随机 `store/identity.json["guid"]` 的接受性。
+- 生产代码改动（冻结提交 `340124d5e5afb565c208d231ae3e6c3f76ae6b36`，build 308）：
+  - `VirtualMac/vz/guest/StoreProcessPolicy.h`：新增 `VM_STORE_APPSTOREAGENT_PATH` 与 `VMStoreProcessAppStoreAgent = 3`（严格核验 exact path、`VirtualMac2,1`、`24G90`、`uid>=501`、`vm==1`、有效平台签名、`LV=0`）；
+  - `VirtualMac/vz/guest/AMSStoreClientCompat.h`：新增 `VMStoreResolveUserTempLogPath`（`confstr(_CS_DARWIN_USER_TEMP_DIR)`）与 `VMStoreClientConfigure`，保持 `storeuid` 默认角色与日志路径不变；
+  - `VirtualMac/vz/guest/AMSAppStoreAgentCompat.h`（新增）：严格 ABI 校核后拦截 `XPCServiceClient -deliverAuthenticateRequest:withResultHandler:` 与 `StoreUIClient -presentAuthenticateRequest:withResultHandler:`，经 `NSXPCConnection("com.apple.storeuid")` 转发 `AMSAuthenticateRequest` 至 `handleAuthenticateRequest:resultHandler:`；使用 `_Atomic(int)` 单次回复守卫处理正常回复/远端错误/中断/失效；支持 `VM_STORE_CLIENT_DISABLE=1` 或 `VM_STORE_IDENTITY!=1` 原路放行；有界单调日志写 `_DARWIN_USER_TEMP_DIR/virtualmac-appstoreagent-events.log`（`0600`）；
+  - `VirtualMac/vz/guest/AMSStoreCompat.m`：在 `VMStoreInitialize`（dyld 回调注册前，无竞态）配置 `appstoreagent` 角色与用户临时日志路径，在 `VMStoreImageAdded` 为 `appstoreagent` 安装 `VMInstallStoreAdapter`、`VMInstallStoreClientAdapter` 与 `VMInstallAppStoreAgentAuthRedirect`；
+  - `VirtualMac/vz/guest/VirtualMacGuestToolsApp.m`（MRC）：在 4 库环境发布完成后，如原生 `appstoreagent` 在跑且 `vmmap` 解析成功并确认未映射 `AMSStoreCompat.dylib`，仅发一次温和 `SIGTERM`（绝不 `SIGKILL`，由 `launchd` 按需以新环境拉起）；在脱敏诊断报告新增 `appstoreagent` 分段；未增改 UI 字符串（保持 37 语言 / 376 条目通过）。
+- 本地回归（`env -u DYLD_INSERT_LIBRARIES` 全部通过，0 警告）：
+  - 新增 `test-appstoreagent-redirect.py`（9/9，ASan+UBSan，覆盖 `deliver`/`present`、远端错误、连接失效单次回调、disable/off 原路、非请求放行、bad ABI 拒绝、以及真实 `AppleMediaServices` + `StoreFoundation` `ISUIService` 线协议收发）；
+  - 更新 `store-process-policy-test.c`（ASan+UBSan 通过）、`guest-apple-services-policy-test.m`（`-fno-objc-arc -Wall -Wextra -Werror` 通过）；
+  - 既有回归全过：`test-store-client-compat.py` 15/15、`test-ams-store-compat.py` 28/28（ASan+UBSan）、`test-native-accounts-xpc-headers.py`、`test-native-ams-header-options.py`、`test-account-diagnostic-log.py`、`test-sep-exit-scope.py`、`test-guest-install-readiness.py` 5/5、`test-install-guest-payload.py` 4/4、`test-independent-identity-client.py` 8/8、`validate-localizations.py`（37 语言/376 串）、以及 3-arch（`x86_64`/`arm64`/`arm64e`）`build-ams-store-compat.sh` 严格签名检查。
+- 候选包构建与全量闸门核验（`.diag/20261225-store-route-a/`，限流 `NUM_JOBS=5` + `taskpolicy -b`，5 个缓存 iPad 组件自 build 303 `84aa939` 源码零变更）：
+  - 包名 `VirtualMac_1.2.3_340124d5e5.deb`，版本 `2:1.2.3+308.340124d5e5`，大小 `22,756,816` bytes，SHA256 `4c33d32b9dec02a7398b5a81a7922379f02e3d91bb654314edac93591a739560`，期望 GuestTools 标记 `308-656888f50124eae4`；
+  - 核验通过：860 tracked 源匹配 freeze `340124d5e5`、93 个 iPad Mach-O platform=2 minos=14.5（full 14.5 ABI 因缺 DSC 跳过）、91 条 trustcache CDHash 逐条与 `ldid -h` 一致、8 个 `codesign --verify --strict` 目标全过、57 个 guest 归档文件零私有身份/token/备份/日志/符号链接、`package-ownership-test.py` 交集 0；解包后 `AMSStoreCompat.dylib`（`d216d720eb73ba70` ≠ 303 `0eb5462a7ed7d052`）与 `Virtual Mac Guest Tools`（`f4d7b4e2c5abd791` ≠ 303 `6f3edd19acfa430d`）逐字节匹配新编产物，90/91 打包 Mach-O 与 303 逐字节一致（仅新编 `sepinject.dylib` 变化且通过 strict 签名与 CDHash）。
+- 交付与当前状态：
+  - 已复制并逐字节核验 SHA256：`VirtualMac/build/release/VirtualMac_1.2.3_340124d5e5.deb`、飞牛本地 `VirtualMacOniPad_iOS/VirtualMac_1.2.3_340124d5e5.deb`、以及 iPad `/var/mobile/Containers/Shared/AppGroup/1B2AD29A-2C34-4770-86EC-E11CD02312FF/File Provider Storage/VirtualMac_1.2.3_340124d5e5.deb`（本次经 `192.168.68.59:22` 以 `HostKeyAlias=192.168.64.1` 严格公钥校验临时上传→SHA256 核对→`501:501` `0644` 原子 rename）；保留 303/298/296 回滚。
+  - **未执行动作**：未在运行中 VM 内安装 308、未重启宿主/客机系统服务、未改动账号/keychain/独立身份/VM 盘；`git push origin main` 因非交互 shell 缺 GitHub HTTPS 凭据暂未推送（`bb12350`、`38fa603`、`340124d` 与本文档提交均在本地 `main`，待用户推送）。**App Store 真实 UI 登录/下载及 `/auth/v1/native` `guid` 表现尚未实机验收，不可宣称已修复。**

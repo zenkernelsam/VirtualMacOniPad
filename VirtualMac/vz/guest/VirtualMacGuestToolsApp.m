@@ -253,6 +253,112 @@ static NSDictionary *VMDiagnosticStoreProxyEvents(NSData *data,VMGuestAkdSnapsho
         @"headersForwardedCount":current>0?(counts[@"forwarded"]?:@0):(id)NSNull.null};
 }
 
+static NSString * const VMGuestAppStoreAgentPath =
+    @"/System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstoreagent";
+
+static BOOL VMGuestAppStoreAgentMatches(struct kinfo_proc *process, VMGuestAkdSnapshot *snapshot)
+{
+    if (process->kp_eproc.e_ucred.cr_uid != getuid() || strcmp(process->kp_proc.p_comm,"appstoreagent")) return NO;
+    char path[PROC_PIDPATHINFO_MAXSIZE] = {0};
+    if (proc_pidpath(process->kp_proc.p_pid,path,sizeof(path)) <= 0 ||
+        strcmp(path,VMGuestAppStoreAgentPath.fileSystemRepresentation)) return NO;
+    snapshot->pid=process->kp_proc.p_pid; snapshot->started=process->kp_proc.p_starttime;
+    return snapshot->pid>1;
+}
+
+static VMGuestAkdSnapshot VMCurrentGuestAppStoreAgent(void)
+{
+    VMGuestAkdSnapshot result={.pid=-1};
+    if (!VMGuestAkdWakeAllowed()) return result;
+    int mib[]={CTL_KERN,KERN_PROC,KERN_PROC_ALL,0}; size_t size=0;
+    if (sysctl(mib,4,NULL,&size,NULL,0)||!size) return result;
+    struct kinfo_proc *processes=malloc(size); if(!processes)return result;
+    if(!sysctl(mib,4,processes,&size,NULL,0)) for(size_t i=0;i<size/sizeof(*processes);i++)
+        if(VMGuestAppStoreAgentMatches(&processes[i],&result))break;
+    free(processes); return result;
+}
+
+static BOOL VMGuestAppStoreAgentUnchanged(VMGuestAkdSnapshot original)
+{
+    struct kinfo_proc process={0}; size_t size=sizeof(process);
+    int mib[]={CTL_KERN,KERN_PROC,KERN_PROC_PID,original.pid}; VMGuestAkdSnapshot now={.pid=-1};
+    return original.pid>1&&!sysctl(mib,4,&process,&size,NULL,0)&&size==sizeof(process)&&
+        VMGuestAppStoreAgentMatches(&process,&now)&&now.pid==original.pid&&
+        now.started.tv_sec==original.started.tv_sec&&now.started.tv_usec==original.started.tv_usec;
+}
+
+static BOOL VMGuestAppStoreAgentMappingParsed(NSString *mapping, pid_t pid)
+{
+    if(pid<=1||!mapping.length||[mapping containsString:@"has not fully started"])return NO;
+    NSString *header=[NSString stringWithFormat:@"appstoreagent [%d]",pid]; BOOL process=NO,path=NO;
+    for(NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *trimmed=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if([trimmed hasPrefix:@"Process:"]&&[trimmed hasSuffix:header])process=YES;
+        if([trimmed hasPrefix:@"Path:"]&&[[[trimmed substringFromIndex:5]
+            stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] isEqual:VMGuestAppStoreAgentPath])path=YES;
+    }
+    return process&&path;
+}
+
+static BOOL VMGuestAppStoreAgentMapped(NSString *mapping, pid_t pid)
+{
+    if(!VMGuestAppStoreAgentMappingParsed(mapping,pid))return NO;
+    for(NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *trimmed=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if([trimmed hasPrefix:@"__"]&&[trimmed hasSuffix:@" /Library/VirtualMac/AMSStoreCompat.dylib"])return YES;
+    }
+    return NO;
+}
+
+static BOOL VMRefreshGuestAppStoreAgentSnapshot(VMGuestAkdSnapshot original)
+{
+    // Graceful SIGTERM only: appstoreagent is an on-demand user LaunchAgent
+    // (EnablePressuredExit=true) that launchd restarts with the updated user
+    // environment when App Store next connects. Never SIGKILL an active agent.
+    if (!VMGuestAppStoreAgentUnchanged(original)) return NO;
+    return kill(original.pid, SIGTERM) == 0;
+}
+
+static NSDictionary *VMDiagnosticAppStoreAgentEvents(NSData *data, VMGuestAkdSnapshot agent,
+                                                     double wallNow, double monotonicNow, BOOL truncated)
+{
+    NSString *text=[[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+    NSMutableDictionary *redirectCounts=[NSMutableDictionary dictionary];
+    NSMutableDictionary *clientCounts=[NSMutableDictionary dictionary];
+    NSUInteger parsed=0,current=0,other=0,invalid=0;
+    NSSet *redirectKnown=[NSSet setWithArray:@[@"installed",@"redirect-begin",@"redirect-ok",@"redirect-error"]];
+    NSSet *clientKnown=[NSSet setWithArray:@[@"installed",@"begin",@"headers-ready",@"forwarded",@"cancelled",@"error"]];
+    for(NSString *line in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        if(!line.length)continue;
+        BOOL isRedirect=[line hasPrefix:@"VMAPPSTOREAGENT "];
+        BOOL isClient=[line hasPrefix:@"VMSTORECLIENT "];
+        if(!isRedirect&&!isClient){invalid++;continue;}
+        NSData *json=[[line substringFromIndex:isRedirect?16:14] dataUsingEncoding:NSUTF8StringEncoding];
+        id event=[NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
+        if(![event isKindOfClass:NSDictionary.class]||![event[@"pid"] isKindOfClass:NSNumber.class]||
+            ![event[@"event"] isKindOfClass:NSString.class]){invalid++;continue;}
+        if(isRedirect&&(![event[@"role"] isEqual:@"appstoreagent-redirect"]||![redirectKnown containsObject:event[@"event"]])){invalid++;continue;}
+        if(isClient&&(![event[@"role"] isEqual:@"appstoreagent-client"]||![clientKnown containsObject:event[@"event"]])){invalid++;continue;}
+        parsed++;
+        if(agent.pid<=1||[event[@"pid"] intValue]!=agent.pid||
+            !VMDiagnosticEventTimeMatches(event[@"time"],agent.started,wallNow,monotonicNow)){other++;continue;}
+        current++;
+        NSString *tag=event[@"event"];
+        NSMutableDictionary *bucket=isRedirect?redirectCounts:clientCounts;
+        bucket[tag]=@([bucket[tag] unsignedIntegerValue]+1);
+    }
+    BOOL redirectInstalled=[redirectCounts[@"installed"] unsignedIntegerValue]>0;
+    BOOL clientInstalled=[clientCounts[@"installed"] unsignedIntegerValue]>0;
+    return @{@"parsedRecords":@(parsed),@"currentPidRecords":@(current),@"otherPidOrTimeRecords":@(other),
+        @"unparsedRecords":@(invalid),@"redirectEventCounts":redirectCounts,@"clientEventCounts":clientCounts,
+        @"redirectAdapterInstalled":redirectInstalled?@YES:(!truncated&&current>0?@NO:(id)NSNull.null),
+        @"redirectBeginCount":current>0?(redirectCounts[@"redirect-begin"]?:@0):(id)NSNull.null,
+        @"redirectOkCount":current>0?(redirectCounts[@"redirect-ok"]?:@0):(id)NSNull.null,
+        @"redirectErrorCount":current>0?(redirectCounts[@"redirect-error"]?:@0):(id)NSNull.null,
+        @"clientAdapterInstalled":clientInstalled?@YES:(!truncated&&current>0?@NO:(id)NSNull.null),
+        @"headersForwardedCount":current>0?(clientCounts[@"forwarded"]?:@0):(id)NSNull.null};
+}
+
 static NSDictionary *VMDiagnosticTrustSummary(id octagon, id ckks)
 {
     NSMutableDictionary *summary = [NSMutableDictionary dictionary];
@@ -336,12 +442,15 @@ static NSString *VML(NSString *key)
 @property(nonatomic) BOOL policyRefreshing;
 @property(nonatomic) BOOL policyRefreshPending;
 @property(nonatomic) BOOL akdRefreshPending;
+@property(nonatomic) BOOL appStoreAgentRefreshPending;
 @property(nonatomic) BOOL securityPolicyAvailable;
 @property(nonatomic) BOOL securityPolicyChecked;
 @property(nonatomic, retain) NSAlert *identityProgressAlert;
 @property(nonatomic, retain) NSMutableDictionary *publishedEnvironment;
 @property(nonatomic) BOOL akdRefreshing;
 @property(nonatomic) BOOL akdRefreshAgain;
+@property(nonatomic) BOOL appStoreAgentRefreshing;
+@property(nonatomic) BOOL appStoreAgentRefreshAgain;
 @property(nonatomic) NSUInteger identityGeneration;
 @property(nonatomic, retain) NSDictionary *environmentSnapshot;
 @property(nonatomic) BOOL environmentPolicyAvailable;
@@ -735,6 +844,9 @@ static NSString *VML(NSString *key)
                     if (self.akdRefreshPending) {
                         self.akdRefreshPending = NO; [self refreshGuestAkd];
                     }
+                    if (self.appStoreAgentRefreshPending) {
+                        self.appStoreAgentRefreshPending = NO; [self refreshGuestAppStoreAgentIfNeeded];
+                    }
                 }
             });
         });
@@ -838,6 +950,40 @@ static NSString *VML(NSString *key)
     // This requests an on-demand launch, not proof that a new process loaded
     // the bridge; the separate current-PID mapping check provides that witness.
     return YES;
+}
+
+- (void)refreshGuestAppStoreAgentIfNeeded
+{
+    if (self.appStoreAgentRefreshing) { self.appStoreAgentRefreshAgain = YES; return; }
+    if (!VMGuestAkdWakeAllowed() || !VMStoreIdentityReady(self.identityStatus) ||
+        ![self preferenceForKey:VMSEPBridgeKey defaultValue:NO] ||
+        !self.securityPolicyAvailable) return;
+    self.appStoreAgentRefreshing = YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @autoreleasepool {
+            VMGuestAkdSnapshot agent = VMCurrentGuestAppStoreAgent();
+            BOOL needed = NO, signalled = NO;
+            if (agent.pid > 1) {
+                NSString *mapping = [self outputForExecutable:@"/usr/bin/vmmap"
+                    arguments:@[@"-w", [NSString stringWithFormat:@"%d", agent.pid]]];
+                if (VMGuestAppStoreAgentUnchanged(agent) &&
+                    VMGuestAppStoreAgentMappingParsed(mapping, agent.pid) &&
+                    !VMGuestAppStoreAgentMapped(mapping, agent.pid)) {
+                    needed = YES;
+                    signalled = VMRefreshGuestAppStoreAgentSnapshot(agent);
+                }
+            }
+            fprintf(stderr, "[GuestTools] guest-appstoreagent refresh-needed=%d signalled=%d\n",
+                needed, signalled);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self.appStoreAgentRefreshing = NO;
+                if (self.appStoreAgentRefreshAgain) {
+                    self.appStoreAgentRefreshAgain = NO;
+                    [self refreshGuestAppStoreAgentIfNeeded];
+                }
+            });
+        }
+    });
 }
 
 - (void)refreshIdentityStatus
@@ -1031,6 +1177,84 @@ static NSString *VML(NSString *key)
         @"headersForwardedCount":current?events[@"headersForwardedCount"]:(id)NSNull.null,@"events":events};
 }
 
+- (NSString *)appStoreAgentDiagnosticLogPath
+{
+    char dir[PATH_MAX] = {0};
+    size_t len = confstr(_CS_DARWIN_USER_TEMP_DIR, dir, sizeof(dir));
+    if (len == 0 || len >= sizeof(dir) || dir[0] != '/') return nil;
+    NSString *base = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:dir length:strlen(dir)];
+    return [base stringByAppendingPathComponent:@"virtualmac-appstoreagent-events.log"];
+}
+
+- (NSDictionary *)diagnosticAppStoreAgentEvents:(VMGuestAkdSnapshot)agent
+{
+    NSString *logPath = [self appStoreAgentDiagnosticLogPath];
+    if (!logPath.length) return @{@"available":@NO,@"readError":@(ENOENT),
+        @"redirectAdapterInstalled":NSNull.null,@"redirectBeginCount":NSNull.null,
+        @"redirectOkCount":NSNull.null,@"redirectErrorCount":NSNull.null,
+        @"clientAdapterInstalled":NSNull.null,@"headersForwardedCount":NSNull.null};
+    int fd=open(logPath.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
+    if(fd<0)return @{@"available":@NO,@"readError":@(errno),
+        @"redirectAdapterInstalled":NSNull.null,@"redirectBeginCount":NSNull.null,
+        @"redirectOkCount":NSNull.null,@"redirectErrorCount":NSNull.null,
+        @"clientAdapterInstalled":NSNull.null,@"headersForwardedCount":NSNull.null};
+    struct stat info;
+    if(fstat(fd,&info)||!S_ISREG(info.st_mode)||info.st_uid!=getuid()||info.st_nlink!=1||
+        (info.st_mode&0777)!=0600){close(fd);return @{@"available":@NO,@"readError":@(EINVAL),
+        @"redirectAdapterInstalled":NSNull.null,@"redirectBeginCount":NSNull.null,
+        @"redirectOkCount":NSNull.null,@"redirectErrorCount":NSNull.null,
+        @"clientAdapterInstalled":NSNull.null,@"headersForwardedCount":NSNull.null};}
+    const off_t maximum=64*1024; off_t offset=MAX((off_t)0,info.st_size-maximum);
+    NSMutableData *data=[NSMutableData dataWithLength:(NSUInteger)(info.st_size-offset)];
+    ssize_t bytes=pread(fd,data.mutableBytes,data.length,offset); int error=errno; close(fd);
+    if(bytes<0)return @{@"available":@YES,@"readError":@(error),
+        @"redirectAdapterInstalled":NSNull.null,@"redirectBeginCount":NSNull.null,
+        @"redirectOkCount":NSNull.null,@"redirectErrorCount":NSNull.null,
+        @"clientAdapterInstalled":NSNull.null,@"headersForwardedCount":NSNull.null};
+    data.length=(NSUInteger)bytes;
+    NSMutableDictionary *result=[NSMutableDictionary dictionaryWithDictionary:
+        VMDiagnosticAppStoreAgentEvents(data,agent,NSDate.date.timeIntervalSince1970,VMDiagnosticMonotonic(),offset>0)];
+    BOOL current=agent.pid>1&&VMGuestAppStoreAgentUnchanged(agent);
+    result[@"available"]=@YES; result[@"readError"]=@0; result[@"tailBytesRead"]=@(bytes);
+    result[@"tailTruncated"]=@(offset>0); result[@"modifiedAtUnix"]=@(info.st_mtimespec.tv_sec);
+    result[@"snapshotStillCurrent"]=@(current);
+    if(!current){
+        result[@"redirectAdapterInstalled"]=NSNull.null; result[@"redirectBeginCount"]=NSNull.null;
+        result[@"redirectOkCount"]=NSNull.null; result[@"redirectErrorCount"]=NSNull.null;
+        result[@"clientAdapterInstalled"]=NSNull.null; result[@"headersForwardedCount"]=NSNull.null;
+    }
+    return result;
+}
+
+- (NSDictionary *)diagnosticAppStoreAgent
+{
+    VMGuestAkdSnapshot agent=VMCurrentGuestAppStoreAgent();
+    NSDictionary *events=[self diagnosticAppStoreAgentEvents:agent];
+    if(agent.pid<=1)return @{@"role":@"appstoreagent",@"observed":@NO,@"adapterMapped":NSNull.null,
+        @"redirectAdapterInstalled":NSNull.null,@"redirectBeginCount":NSNull.null,
+        @"redirectOkCount":NSNull.null,@"redirectErrorCount":NSNull.null,
+        @"clientAdapterInstalled":NSNull.null,@"headersForwardedCount":NSNull.null,@"events":events};
+    NSDictionary *command=[self diagnosticCommand:@"/usr/bin/vmmap"
+        arguments:@[@"-w",[NSString stringWithFormat:@"%d",agent.pid]]];
+    NSString *mapping=[[[NSString alloc] initWithData:command[@"data"]?:[NSData data]
+        encoding:NSUTF8StringEncoding] autorelease];
+    BOOL current=VMGuestAppStoreAgentUnchanged(agent),parsed=VMGuestAppStoreAgentMappingParsed(mapping,agent.pid);
+    uint32_t flags=0; int(*query)(pid_t,unsigned,void*,size_t)=dlsym(RTLD_DEFAULT,"csops");
+    int code=query?query(agent.pid,0,&flags,sizeof(flags)):-1;
+    int error=code?(query?errno:ENOSYS):0; current=current&&VMGuestAppStoreAgentUnchanged(agent);
+    return @{@"role":@"appstoreagent",@"observed":@YES,@"pid":@(agent.pid),@"path":VMGuestAppStoreAgentPath,
+        @"uidMatchesCurrentUser":@YES,@"processStartSeconds":@(agent.started.tv_sec),@"snapshotStillCurrent":@(current),
+        @"mappingStage":[self diagnosticCommandState:command],@"mappingParsed":@(parsed),
+        @"adapterMapped":current&&parsed?@(VMGuestAppStoreAgentMapped(mapping,agent.pid)):(id)NSNull.null,
+        @"codeFlagsQueryError":@(error),@"requiresLibraryValidation":!error&&current?@((flags&0x2000)!=0):(id)NSNull.null,
+        @"redirectAdapterInstalled":current?events[@"redirectAdapterInstalled"]:(id)NSNull.null,
+        @"redirectBeginCount":current?events[@"redirectBeginCount"]:(id)NSNull.null,
+        @"redirectOkCount":current?events[@"redirectOkCount"]:(id)NSNull.null,
+        @"redirectErrorCount":current?events[@"redirectErrorCount"]:(id)NSNull.null,
+        @"clientAdapterInstalled":current?events[@"clientAdapterInstalled"]:(id)NSNull.null,
+        @"headersForwardedCount":current?events[@"headersForwardedCount"]:(id)NSNull.null,@"events":events};
+}
+
 - (NSDictionary *)diagnosticRecentEvents
 {
     int fd = open("/tmp/sepbridge-events.log",O_RDONLY|O_NOFOLLOW);
@@ -1158,6 +1382,7 @@ static NSString *VML(NSString *key)
     NSDictionary *akdReport = [self diagnosticProcess:NO];
     NSDictionary *accountsdReport = [self diagnosticProcess:YES];
     NSDictionary *storeProxyReport = [self diagnosticStoreProxy];
+    NSDictionary *appStoreAgentReport = [self diagnosticAppStoreAgent];
     self.diagnosticDeadline = 0;
     return @{@"schema":@1, @"generatedAtUnix":@(NSDate.date.timeIntervalSince1970),
         @"collectionBudgetSeconds":@15,@"collectionDurationSeconds":@(NSProcessInfo.processInfo.systemUptime-started),
@@ -1170,6 +1395,7 @@ static NSString *VML(NSString *key)
         @"environmentPresence":environment,
         @"akd":akdReport, @"accountsd":accountsdReport,
         @"storeProxy":storeProxyReport,
+        @"appstoreagent":appStoreAgentReport,
         @"trust":VMDiagnosticTrustSummary([self diagnosticJSON:octagonCommand],[self diagnosticJSON:ckksCommand]),
         @"trustStages":@{@"octagon":[self diagnosticCommandState:octagonCommand],
             @"ckks":[self diagnosticCommandState:ckksCommand]},
@@ -1275,6 +1501,7 @@ static NSString *VML(NSString *key)
             self.identityPort = port;
             fprintf(stderr, "[GuestTools] provider-port ready=%d running=%d\n", valid, task.running);
             self.akdRefreshPending = YES;
+            self.appStoreAgentRefreshPending = YES;
             [self applyOpenGL];
             // Guest akd must inherit the new user environment. This occurs once
             // at provider startup, never on every menu opening/request.
@@ -1387,6 +1614,8 @@ static NSString *VML(NSString *key)
                 self.storeAdapterLoaded = loaded;
                 // Media preparation does not replace the running provider or
                 // refresh akd: an already successful iCloud session stays intact.
+                if (VMStoreIdentityReady(self.identityStatus))
+                    self.appStoreAgentRefreshPending = YES;
                 [self applyOpenGL]; [self updateMenu];
                 NSAlert *result = [[[NSAlert alloc] init] autorelease];
                 result.messageText = VML(@"Prepare Media Identity");

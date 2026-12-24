@@ -9,22 +9,48 @@
 #import "IndependentIdentityClient.h"
 #include <time.h>
 #include <pthread.h>
+#include <limits.h>
+#include <unistd.h>
 
 static IMP vmStoreClientOriginalPerform, vmStoreClientOriginalOptions;
 static pthread_mutex_t vmStoreClientInstallLock = PTHREAD_MUTEX_INITIALIZER;
 static VMAccountDiagnosticGate vmStoreClientLogGate = VM_ACCOUNT_DIAGNOSTIC_GATE_INIT;
+static NSString *vmStoreClientRole = @"storeuid-client";
+static char vmStoreClientLogPath[PATH_MAX] = "/tmp/virtualmac-store-client-events.log";
+
+static inline BOOL VMStoreResolveUserTempLogPath(const char *filename, char *output, size_t size) {
+    if (!filename || !filename[0] || !output || size < 64) return NO;
+    char dir[PATH_MAX] = {0};
+    size_t len = confstr(_CS_DARWIN_USER_TEMP_DIR, dir, sizeof(dir));
+    if (len == 0 || len >= sizeof(dir) || dir[0] != '/') return NO;
+    size_t actual = strlen(dir);
+    while (actual > 1 && dir[actual - 1] == '/') dir[--actual] = '\0';
+    int written = snprintf(output, size, "%s/%s", dir, filename);
+    return written > 0 && (size_t)written < size;
+}
+
+static inline void VMStoreClientConfigure(NSString *role, const char *logPath) {
+    pthread_mutex_lock(&vmStoreClientInstallLock);
+    if (role.length) vmStoreClientRole = [role copy];
+    if (!logPath) vmStoreClientLogPath[0] = '\0';
+    else if (logPath[0] == '/' && strlen(logPath) < sizeof(vmStoreClientLogPath))
+        strlcpy(vmStoreClientLogPath, logPath, sizeof(vmStoreClientLogPath));
+    pthread_mutex_unlock(&vmStoreClientInstallLock);
+}
 
 static void VMStoreClientLog(NSString *stage, NSInteger code) {
+    if (!vmStoreClientLogPath[0]) return;
     struct timespec time = {0};
     if (clock_gettime(CLOCK_MONOTONIC, &time)) return;
     double now = time.tv_sec + time.tv_nsec / 1e9; uint64_t dropped = 0;
     if (!VMAccountDiagnosticAllow(&vmStoreClientLogGate, now, code != 0, &dropped)) return;
+    NSString *role = vmStoreClientRole.length ? vmStoreClientRole : @"storeuid-client";
     NSDictionary *record = @{@"event":stage, @"stage":stage, @"code":@(code),
-        @"pid":@(getpid()), @"role":@"storeuid-client", @"time":@(now), @"diagnosticDropped":@(dropped)};
+        @"pid":@(getpid()), @"role":role, @"time":@(now), @"diagnosticDropped":@(dropped)};
     NSData *data = [NSJSONSerialization dataWithJSONObject:record options:0 error:nil];
     if (!data || data.length > 16383) return;
     NSMutableData *line = [NSMutableData dataWithBytes:"VMSTORECLIENT " length:14]; [line appendData:data]; [line appendBytes:"\n" length:1];
-    (void)VMAccountDiagnosticAppend("/tmp/virtualmac-store-client-events.log", line.bytes, line.length);
+    (void)VMAccountDiagnosticAppend(vmStoreClientLogPath, line.bytes, line.length);
 }
 static NSError *VMStoreClientError(NSInteger code) {
     return [NSError errorWithDomain:@"VirtualMacStoreClientIdentity" code:code

@@ -6,6 +6,7 @@
 #import "IndependentIdentityClient.h"
 #import "StoreProcessPolicy.h"
 #import "AMSStoreClientCompat.h"
+#import "AMSAppStoreAgentCompat.h"
 #include <mach-o/dyld.h>
 #include <pthread.h>
 #include <math.h>
@@ -208,11 +209,16 @@ static void VMStoreImageAdded(const struct mach_header *image, intptr_t slide) {
     const char *name = getprogname();
     if (name && !strcmp(name,"accountsd")) VMInstallStoreAdapter();
     else if (name && !strcmp(name,"storeuid")) VMInstallStoreClientAdapter();
+    else if (name && !strcmp(name,"appstoreagent")) {
+        VMInstallStoreAdapter();
+        VMInstallStoreClientAdapter();
+        VMInstallAppStoreAgentAuthRedirect();
+    }
 }
 __attribute__((constructor)) static void VMStoreInitialize(void) {
     if (!VMStoreEnabled()) return;
     const char *name = getprogname();
-    if (!name || (strcmp(name,"accountsd") && strcmp(name,"storeuid"))) return;
+    if (!name || (strcmp(name,"accountsd") && strcmp(name,"storeuid") && strcmp(name,"appstoreagent"))) return;
     NSOperatingSystemVersion version = NSProcessInfo.processInfo.operatingSystemVersion;
     if (version.majorVersion != 15 || version.minorVersion != 6 || version.patchVersion != 1) {
         fprintf(stderr,"VMSTORE unsupported macOS profile\n"); return;
@@ -229,6 +235,11 @@ __attribute__((constructor)) static void VMStoreInitialize(void) {
         vmSize != sizeof(vm) ||
         VMStoreProcessPolicy(name,path,model,build,getuid(),vm,flagsKnown,flags) == VMStoreProcessNone) {
         fprintf(stderr,"VMSTORE native process scope unavailable\n"); return;
+    }
+    if (!strcmp(name,"appstoreagent")) {
+        char logPath[PATH_MAX] = {0};
+        BOOL resolved = VMStoreResolveUserTempLogPath("virtualmac-appstoreagent-events.log", logPath, sizeof(logPath));
+        VMStoreClientConfigure(@"appstoreagent-client", resolved ? logPath : NULL);
     }
     // The Store proxy's own options are extended through Apple's known API.
     // Direct App Store / account daemon signatures and their LV policy remain

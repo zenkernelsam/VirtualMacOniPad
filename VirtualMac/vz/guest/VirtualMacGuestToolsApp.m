@@ -1792,7 +1792,23 @@ static BOOL VMGuestStoreErrorIsRateLimited(NSError *error)
     Class requestClass = NSClassFromString(@"AMSAuthenticateRequest");
     Class infoClass = NSClassFromString(@"AMSProcessInfo");
     if (!optionsClass || !requestClass || !infoClass || !mediaType.length) return nil;
-    id info = ((id (*)(id, SEL))objc_msgSend)((id)infoClass, sel_registerName("currentProcess"));
+    // Apple's Accounts bag routes unknown third-party bundle IDs to
+    // /auth/v1/native/fast (HTTP 429) instead of /auth/v1/native (HTTP 200).
+    // Use the canonical first-party client bundle ID for each media domain.
+    NSString *clientBundleID = @"com.apple.AppStore";
+    if ([mediaType hasSuffix:@".itunes"]) {
+        clientBundleID = @"com.apple.Music";
+    } else if ([mediaType hasSuffix:@".books"]) {
+        clientBundleID = @"com.apple.iBooksX";
+    }
+    id info = nil;
+    if ([infoClass instancesRespondToSelector:sel_registerName("initWithBundleIdentifier:")]) {
+        info = [((id (*)(id, SEL, id))objc_msgSend)([infoClass alloc],
+            sel_registerName("initWithBundleIdentifier:"), clientBundleID) autorelease];
+    }
+    if (!info) {
+        info = ((id (*)(id, SEL))objc_msgSend)((id)infoClass, sel_registerName("currentProcess"));
+    }
     if (info && [info respondsToSelector:sel_registerName("setAccountMediaType:")]) {
         ((void (*)(id, SEL, id))objc_msgSend)(info, sel_registerName("setAccountMediaType:"), mediaType);
     }

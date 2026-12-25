@@ -192,6 +192,7 @@ static NSInteger fixtureStoreSignInMode;
 static NSUInteger fixtureStoreSignInCalls;
 static NSMutableArray *fixtureSeenMediaTypes;
 static NSMutableArray *fixtureSeenAuthTypes;
+static NSMutableArray *fixtureSeenBundleIDs;
 
 @interface VMFixtureStoreSignInService : NSObject <VMGuestStoreUIDAuthProxy>
 @end
@@ -203,7 +204,10 @@ static NSMutableArray *fixtureSeenAuthTypes;
     NSUInteger authType = ((NSUInteger (*)(id, SEL))objc_msgSend)(options, sel_registerName("authenticationType"));
     BOOL canMakeActive = ((BOOL (*)(id, SEL))objc_msgSend)(options, sel_registerName("canMakeAccountActive"));
     NSString *mediaType = ((id (*)(id, SEL))objc_msgSend)(options, sel_registerName("mediaType"));
+    id clientInfo = ((id (*)(id, SEL))objc_msgSend)(options, sel_registerName("clientInfo"));
+    NSString *bundleID = clientInfo ? ((id (*)(id, SEL))objc_msgSend)(clientInfo, sel_registerName("bundleIdentifier")) : nil;
     if (mediaType) [fixtureSeenMediaTypes addObject:mediaType];
+    if (bundleID) [fixtureSeenBundleIDs addObject:bundleID];
     [fixtureSeenAuthTypes addObject:@(authType)];
     if (!canMakeActive) {
         resultHandler(nil, [NSError errorWithDomain:@"FixtureBadOptions" code:99 userInfo:nil]);
@@ -635,6 +639,7 @@ int main(void) { @autoreleasepool {
     vmGuestMediaRateLimitRetryDelaySeconds=0.01;
     fixtureSeenMediaTypes=[[NSMutableArray alloc] init];
     fixtureSeenAuthTypes=[[NSMutableArray alloc] init];
+    fixtureSeenBundleIDs=[[NSMutableArray alloc] init];
     // Mode 0: all 3 media domains succeed (appstore Always=2, itunes SilentPreferred=0, books SilentPreferred=0)
     fixtureStoreSignInMode=0;
     fixtureStoreSignInCalls=0;
@@ -652,6 +657,10 @@ int main(void) { @autoreleasepool {
             @"com.apple.AppleMediaServices.accountmediatype.itunes",
             @"com.apple.AppleMediaServices.accountmediatype.books"]]));
         CHECK(([fixtureSeenAuthTypes isEqual:@[@2, @0, @0]]));
+        CHECK(([fixtureSeenBundleIDs isEqual:@[
+            @"com.apple.AppStore",
+            @"com.apple.Music",
+            @"com.apple.iBooksX"]]));
         dispatch_release(done);
     }
     // Mode 1: user cancels step 0 -> stops immediately (1 call, cancelled=YES)
@@ -727,7 +736,7 @@ int main(void) { @autoreleasepool {
     NSUInteger ampTerms=fixtureTermCount, ampKills=fixtureKillCount;
     CHECK(VMRefreshGuestNativeProcessSnapshot(amp,"AMPLibraryAgent",VMGuestAMPLibraryAgentPath));
     CHECK(fixtureTermCount==ampTerms+1 && fixtureKillCount==ampKills);
-    [fixtureSeenMediaTypes release]; [fixtureSeenAuthTypes release];
+    [fixtureSeenMediaTypes release]; [fixtureSeenAuthTypes release]; [fixtureSeenBundleIDs release];
     vmGuestStoreSignInConnectionFactory=NULL;
     [signInListener invalidate];
     [signInDelegate release];

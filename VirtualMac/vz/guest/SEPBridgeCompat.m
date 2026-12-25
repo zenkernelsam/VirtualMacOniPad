@@ -987,11 +987,24 @@ static void sepExitCleanNoop(void) {
 // process still left through _exit(0)/exit(0). Block status-0 exits in
 // akd only (other processes keep normal semantics); nonzero exits and
 // signal deaths are unaffected.
+// Keep exit() and _exit() separate: non-akd callers of exit() must reach
+// real libc exit() so block-buffered stdio (e.g. piped stdout in git/git-lfs)
+// and atexit() handlers flush before process termination.
 static void sepExitBlock0(int status) {
-    if (!sepAkdPinActive || !sepIsAkd() || status != 0) { syscall(SYS_exit, status); }
+    if (!sepAkdPinActive || !sepIsAkd() || status != 0) {
+        exit(status);
+    }
     static int once;
     if (!__sync_fetch_and_add(&once, 1))
         sepLog(@"exit0-blocked", @{});
+}
+static void sepRawExitBlock0(int status) {
+    if (!sepAkdPinActive || !sepIsAkd() || status != 0) {
+        _exit(status);
+    }
+    static int once;
+    if (!__sync_fetch_and_add(&once, 1))
+        sepLog(@"raw-exit0-blocked", @{});
 }
 // DIAGNOSTIC ONLY (env-gated): DeviceIdentity decides "am I a VM?" with
 // sysctlbyname("kern.hv_vmm_present"). Reporting 0 inside akd makes AuthKit
@@ -1021,7 +1034,7 @@ __attribute__((used)) static const sepInterpose sepInterposes[]
     __attribute__((section("__DATA,__interpose"))) = {
         { (const void *)sepExitCleanNoop,
           (const void *)xpc_transaction_exit_clean },
-        { (const void *)sepExitBlock0, (const void *)_exit },
+        { (const void *)sepRawExitBlock0, (const void *)_exit },
         { (const void *)sepExitBlock0, (const void *)exit },
         { (const void *)sepSysctlByName, (const void *)sysctlbyname },
 };

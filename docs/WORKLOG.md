@@ -1316,3 +1316,18 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 交付与当前状态：
   - 已复制并逐字节核验 SHA256：`VirtualMac/build/release/VirtualMac_1.2.3_340124d5e5.deb`、飞牛本地 `VirtualMacOniPad_iOS/VirtualMac_1.2.3_340124d5e5.deb`、以及 iPad `/var/mobile/Containers/Shared/AppGroup/1B2AD29A-2C34-4770-86EC-E11CD02312FF/File Provider Storage/VirtualMac_1.2.3_340124d5e5.deb`（本次经 `192.168.68.59:22` 以 `HostKeyAlias=192.168.64.1` 严格公钥校验临时上传→SHA256 核对→`501:501` `0644` 原子 rename）；保留 303/298/296 回滚。
   - **未执行动作**：未在运行中 VM 内安装 308、未重启宿主/客机系统服务、未改动账号/keychain/独立身份/VM 盘；`git push origin main` 因非交互 shell 缺 GitHub HTTPS 凭据暂未推送（`bb12350`、`38fa603`、`340124d` 与本文档提交均在本地 `main`，待用户推送）。**App Store 真实 UI 登录/下载及 `/auth/v1/native` `guid` 表现尚未实机验收，不可宣称已修复。**
+
+
+### 2026-12-25 13:16 Build 308 实机验收突破：App Store 登录 + Affinity by Canva 下载安装成功
+
+- 用户安装 `VirtualMac_1.2.3_340124d5e5.deb`（`308-656888f50124eae4`）并重启客机后，只读核验全部就位：5 个核心 guest 文件与 308 打包产物逐字节 MATCH + `codesign --verify --strict` 5/5 通过；`independent-identity-provider` `ready=True, bound=True, storeReady=True`、`Octagon: Ready`；`appstoreagent`（PID `8220`, LV=0）与 `storeuid`（PID `8218`, LV=0）均完成 4/4 库映射且 hook 已安装。
+- 实机完整采集（`.diag/appstore-live-308-20261225-131517/login.ndjson`，16 MiB，0600）逐字实证：
+  1. **对照组（左下角直接点登录）**：`13:15:38.520` `App Store[8217]`（LV=1）直连 `accountsd[433]` 无 `HTTPHeaders` → `adid -45061` → `AMS 307`，弹窗加载后消失（符合 LV=1 预期）。
+  2. **实验组（未登录下点击免费 App「取得」——路线 A 全链路打通）**：
+     - `13:16:00.990` `appstoreagent[8220]` 启动 `6751323445:com.canva.affinity` 购买流程 → `PerformPurchaseTask` → `PromptForAccountTask`；
+     - `13:16:01.532` `appstoreagent[8220]` `activating connection: mach=true ... name=com.apple.storeuid`（`AMSAppStoreAgentCompat` 重定向命中）；
+     - `13:16:01.537` `storeuid[8218]` 启动 `AMSUIAuthenticateTask [E3659EC5]` 弹出原生登录框；
+     - `13:16:40.919` AuthKit SRP 成功后，`storeuid[8218]` 连续两次命中 `AMSStoreClientCompat`（`/tmp/virtualmac-store-client-events.log` 记录 `401.919/403.104` `begin` → `headers-ready` → `forwarded`），向 `options.HTTPHeaders` 注入独立 `X-Apple-AMD`/`X-Apple-AMD-M`；
+     - `13:16:40.953–13:16:41.675` `accountsd[433]` 在非致命 `adid -45061` 后合并 `options.HTTPHeaders` 发往 `https://auth.itunes.apple.com/auth/v1/native` **直接成功（无 AMS 307）**，同时实证随机 `store/identity.json["guid"]` 被 Apple 服务端接受；
+     - 系统原生创建并激活 `iTunesStore` 账户（`backingID = 003943EC-3040-4881-AD2C-E74357838EEF`，14 cookies），`appstoreagent` 完整下载、安装 `/Applications/Affinity.app`，并生成 `4,839` 字节真品 `/Applications/Affinity.app/Contents/_MASReceipt/receipt`。
+- 后续注意与小尾巴：① 首次登录 App Store 需通过点击任一免费 App「取得」触发 `appstoreagent`→`storeuid` 路径（一旦系统 `iTunesStore` 账户激活，App Store 整体即进入已登录状态）；② `appstoreagent` 沙盒内事件日志未写出 `redirect-begin`/`redirect-ok`（仅影响诊断计数，不影响重定向功能，后续有需要可改用 `realpath` 优化）；③ 未改源码、未重打 308。

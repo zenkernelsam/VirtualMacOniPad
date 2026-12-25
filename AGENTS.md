@@ -166,6 +166,12 @@
 - 回归全过：`validate-localizations.py`（37 语言/382 串）、`test-guest-apple-services-policy.py`（含新增 Mode 4 HTTP 429 自动重试测试）、`test-sep-exit-scope.py`（2/2）、`test-appstoreagent-redirect.py`（9/9）。
 - 完整包 `VirtualMac_1.2.3_ad92c4d855.deb`（`2:1.2.3+322.ad92c4d855`，22,820,272 bytes，SHA256 `2d255c65faa64805e736525952ed4ae79eb525d1a8babf660a81441f00193f0e`，GuestTools `322-a44b91cb3cc3ec9e`）闸门全通（93 platform/min14.5、91 trustcache CDHash、strict 签名、61 guest 文件零私有状态、ownership 0 交集），已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 319/317/315/313/311/308/303 回滚。证据 `.diag/20261225-media-429-restart-build/`；当前 VM 运行 319。
 
+### 2026-12-25 Build 324 交付：锁屏安全断帧 + 严格状态机自动暂停 + 热切换省电模式（未安装）
+
+- 冻结提交 `1ad601d1d7`（build 324）：① 新增纯 C 状态机 [VZPowerLifecycle.h](VirtualMac/vz/host/VZPowerLifecycle.h)（`Running/PauseScheduled/Pausing/Paused/Resuming`，generation 防陈旧回调、`resumePending`/`pausePending` 防快速锁屏解锁竞态、失败自动恢复）；② [VirtualMacApp.m](VirtualMac/vz/host/VirtualMacApp.m) 接入锁屏/后台显示层安全摘除（`com.apple.springboard.lockstate` / `hasBlankedScreen` / `ProtectedData` / `Background`，防 FrontBoard `0x2BAD45EC` 闪退），配合 2.5s 防抖自动 `pauseWithCompletionHandler:` / `resumeWithCompletionHandler:`（开关 `AutoPauseOnBackground`，默认开启）；③ 新增可运行中热切换的 `Eco Power Mode (60 Hz)`（`VZEcoPowerModeKey`，HUD 菜单 + 通用设置双入口）：同 UID VMM `setpriority(PRIO_PROCESS, vmmPid, 12)` + `gScrollDisplayLink` 60 Hz 限帧 + 外屏镜像 60 Hz 节流，无需重启 VM。
+- 回归全过：`power-lifecycle-test.c`（7 场景 ASan+UBSan `-Wall -Wextra -Werror`）、`validate-localizations.py`（37 语言/386 串）、`test-guest-apple-services-policy.py`、`test-sep-exit-scope.py`（2/2）。
+- 完整包 `VirtualMac_1.2.3_1ad601d1d7.deb`（`2:1.2.3+324.1ad601d1d7`，22,811,624 bytes，SHA256 `f8678b4521cf9fe030a559e505e818b202375af8d4877f796c24e74f687c7605`，GuestTools `324-241cd41eb8c557ff`）闸门全通（93 platform/min14.5、91 trustcache CDHash、strict 签名、61 guest 文件零私有状态、ownership 0 交集、包内 `SEPBridgeCompat.dylib` 管道 `git version` 实测通过），已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 322/319/317/315/313/311/308/303 回滚。证据 `.diag/20261225-power-eco-pause-build/`；当前 VM 运行 319。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

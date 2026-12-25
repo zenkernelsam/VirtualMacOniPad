@@ -1385,3 +1385,7 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 ### 2026-12-25 Build 322 — 三域媒体登录防 429 限流 + Restart Guest Tools 菜单（未安装）
 - 冻结提交 `ad92c4d855`（build 322）：`VirtualMacGuestToolsApp.m` 新增域间 4s 间隔与 `AMSStatusCode=429` 自动退避 10s 重试一次；新增 `Restart Virtual Mac Guest Tools` 菜单项（37 语言/382 串通过）并在退出/重启前清理 `independent-identity-provider` 子进程。
 - 全量回归（含 Mode 4 HTTP 429 自动重试测试）与包闸门全通：`VirtualMac_1.2.3_ad92c4d855.deb`（`2:1.2.3+322.ad92c4d855`，`22,820,272` bytes，SHA256 `2d255c65faa64805e736525952ed4ae79eb525d1a8babf660a81441f00193f0e`，GuestTools `322-a44b91cb3cc3ec9e`），已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 319/317/315/313/311/308/303 回滚。证据 `.diag/20261225-media-429-restart-build/`；当前 VM 运行 319。
+
+### 2026-12-25 Build 324 — 锁屏安全断帧 + 严格状态机自动暂停 + 热切换省电模式（未安装）
+- 冻结提交 `1ad601d1d7`（build 324）：新增 `VZPowerLifecycle.h` 5 态防重入状态机 + 锁屏/后台显示层安全摘除（防 FrontBoard `0x2BAD45EC` 闪退）+ 2.5s 防抖自动 `pause`/`resume`（`AutoPauseOnBackground` 默认开）；新增运行中可热切换的 `Eco Power Mode (60 Hz)`（HUD 菜单 + 通用设置双入口：同 UID VMM `nice +12` + 60 Hz 滚动/镜像节流）。
+- 全量回归（`power-lifecycle-test.c` 7 场景 ASan+UBSan、37 语言/386 串、GuestPolicy、SEP exit scope）与包闸门全通：`VirtualMac_1.2.3_1ad601d1d7.deb`（`2:1.2.3+324.1ad601d1d7`，`22,811,624` bytes，SHA256 `f8678b4521cf9fe030a559e505e818b202375af8d4877f796c24e74f687c7605`，GuestTools `324-241cd41eb8c557ff`），已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 322/319/317/315/313/311/308/303 回滚。证据 `.diag/20261225-power-eco-pause-build/`；当前 VM 运行 319。

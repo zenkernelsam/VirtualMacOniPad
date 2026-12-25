@@ -1331,3 +1331,15 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
      - `13:16:40.953–13:16:41.675` `accountsd[433]` 在非致命 `adid -45061` 后合并 `options.HTTPHeaders` 发往 `https://auth.itunes.apple.com/auth/v1/native` **直接成功（无 AMS 307）**，同时实证随机 `store/identity.json["guid"]` 被 Apple 服务端接受；
      - 系统原生创建并激活 `iTunesStore` 账户（`backingID = 003943EC-3040-4881-AD2C-E74357838EEF`，14 cookies），`appstoreagent` 完整下载、安装 `/Applications/Affinity.app`，并生成 `4,839` 字节真品 `/Applications/Affinity.app/Contents/_MASReceipt/receipt`。
 - 后续注意与小尾巴：① 首次登录 App Store 需通过点击任一免费 App「取得」触发 `appstoreagent`→`storeuid` 路径（一旦系统 `iTunesStore` 账户激活，App Store 整体即进入已登录状态）；② `appstoreagent` 沙盒内事件日志未写出 `redirect-begin`/`redirect-ok`（仅影响诊断计数，不影响重定向功能，后续有需要可改用 `realpath` 优化）；③ 未改源码、未重打 308。
+
+
+### 2026-12-25 13:27 Build 311 交付：GuestTools 菜单栏「登录 App Store…」 + 沙盒日志 realpath 修复
+
+- 用户反馈除 Affinity 外，商店内 iOS/iPadOS `.ipa` 版 Shadowrocket 亦安装成功，并希望把 App Store 登录入口直接加入 GuestTools 菜单栏。
+- 前置验证确认 ad-hoc 签名进程（与 GuestTools 相同）连接 `com.apple.storeuid` 无 entitlement 拦截（`barrier_reached=1`、`accepted_no_error`），且 `AMSAuthenticateOptions`（`authenticationType=2`, `canMakeAccountActive=YES`, `clientInfo.accountMediaType=com.apple.AppleMediaServices.accountmediatype.appstore`）可正常构造原生 `AMSAuthenticateRequest`。
+- 功能冻结提交 `cfef4c84a38c56da257c3f0d849abf771c85df0b`（Build 311）：
+  - `VirtualMac/vz/guest/VirtualMacGuestToolsApp.m`：在「准备媒体身份」下方新增 `Sign In to App Store…` 菜单项，启用条件为媒体身份就绪且无并发准备/登录任务；后台经 `NSXPCConnection("com.apple.storeuid")` 发起标准 `handleAuthenticateRequest:resultHandler:`（单次 `_Atomic(int)` 回复守卫、用户取消静默不报错、结果弹窗提示）；
+  - `VirtualMac/resources/Localizations/*.lproj/Localizable.strings`：全部 37 种语言同步新增 3 条本地化文案并通过 `validate-localizations.py`（37 语言 / 379 UI 串）；
+  - `VirtualMac/vz/guest/AMSStoreClientCompat.h` 与 `VirtualMacGuestToolsApp.m`：`VMStoreResolveUserTempLogPath` 与 `appStoreAgentDiagnosticLogPath` 增加 `realpath` 规范化，使 `/private/var/folders/...` 匹配 `appstoreagent` 沙盒写权限；
+  - `VirtualMac/scripts/tests/guest-apple-services-policy-test.m`：新增真实 `AppleMediaServices` + 匿名 `NSXPCListener` 的 GuestTools App Store 登录单测（成功、取消 `AMSErrorDomain:6`、连接失效单次回调、忙态守卫）。
+- 回归全过，完整包 `VirtualMac_1.2.3_cfef4c84a3.deb`（`2:1.2.3+311.cfef4c84a3`，22,790,788 bytes，SHA256 `6449249e49bf025fa3b964c99c8ae7458810d7e13e1d17f61d6dbe76ab31a117`，GuestTools `311-778b0bcc9acc1236`）全部闸门通过（93 platform/min14.5、91 trustcache CDHash、8 strict 签名、57 guest 私有排除、`package-ownership-test` 交集 0，新 `AMSStoreCompat`/`GuestTools` 均区别于 308），已逐字节核验交付至 `VirtualMac/build/release/`、飞牛本地目录与 iPad File Provider 目录（`501:501` `0644`），保留 308/303 回滚。证据 `.diag/20261225-guesttools-appstore-signin/`。

@@ -127,6 +127,12 @@
   - 实验组（路线 A）：未登录状态下直接点免费 App（Affinity by Canva `6751323445`）「取得」→ `appstoreagent[8220]` `PerformPurchaseTask`/`PromptForAccountTask` 经 `AMSAppStoreAgentCompat` 重定向连接 `com.apple.storeuid`（`13:16:01.532`）→ `storeuid[8218]` 弹原生登录框并在 AuthKit SRP 后连续两次命中 `AMSStoreClientCompat`（`begin`→`headers-ready`→`forwarded`）注入独立 `X-Apple-AMD`/`X-Apple-AMD-M` → `accountsd[433]` 合并 `options.HTTPHeaders` 发送 `/auth/v1/native` 直接成功（无 AMS 307，同时实证随机 `store/identity.json["guid"]` 被服务端接受）→ 系统原生建行并激活 `iTunesStore` 账户（14 cookies）→ 完整下载安装 `/Applications/Affinity.app`（含 4,839B `_MASReceipt/receipt`）。
 - 已知次要事项：① 直接点 `App Store.app` 左下角登录按钮仍受 LV=1 限制，需通过任一免费 App「取得」完成首次系统 `iTunesStore` 账户登录（登录后整个 App Store 即为已登录态）；② `appstoreagent` 进沙盒后诊断日志未落盘 `redirect-begin`/`redirect-ok`（仅影响诊断计数，不影响重定向功能）；③ Music/TV 本体 LV=1 边界未变。本地 `main` 待用户 `git push origin main`。
 
+### 2026-12-25 Build 311 交付：GuestTools 菜单一键「登录 App Store…」 + 沙盒日志 realpath 修复（未安装）
+
+- 用户进一步确认商店内 iOS/iPadOS `.ipa` 应用（Shadowrocket）亦安装成功，并希望在 GuestTools 菜单栏直接提供登录入口。实证 ad-hoc 签名客户端可直连 `com.apple.storeuid`（`barrier_reached=1`、`accepted_no_error`）。
+- 功能冻结提交 `cfef4c84a3`（build 311）：① `VirtualMacGuestToolsApp.m` 新增菜单项 `Sign In to App Store…`（`登录 App Store…`），由 `VMGuestToolsDelegate -signInAppStore:` 构造标准 `AMSAuthenticateRequest`（`authenticationType=2`、`canMakeAccountActive=YES`、`accountMediaType=com.apple.AppleMediaServices.accountmediatype.appstore`）经 `NSXPCConnection("com.apple.storeuid")` 弹原生登录框（单次原子回复守卫、用户取消静默、忙态保护），37 种语言 `Localizable.strings`（379 UI 串）全量同步并通过审计；② `AMSStoreClientCompat.h` 与 `VirtualMacGuestToolsApp.m` 的用户临时日志目录改用 `realpath` 解析 `/private/var/folders/...`，匹配 `appstoreagent` 沙盒路径规则。
+- 全量回归通过（含新增真实 `AppleMediaServices` + 匿名 `NSXPCListener` 的 GuestTools 登录单测），完整包 `VirtualMac_1.2.3_cfef4c84a3.deb`（`2:1.2.3+311.cfef4c84a3`，22,790,788 bytes，SHA256 `6449249e49bf025fa3b964c99c8ae7458810d7e13e1d17f61d6dbe76ab31a117`，GuestTools `311-778b0bcc9acc1236`）全部闸门通过（93 platform/min14.5、91 trustcache CDHash、8 strict 签名、57 guest 私有排除、ownership 0 交集），已三处交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644`），保留 308/303 回滚。证据 `.diag/20261225-guesttools-appstore-signin/`；本地 `main` 待用户 `git push origin main`。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

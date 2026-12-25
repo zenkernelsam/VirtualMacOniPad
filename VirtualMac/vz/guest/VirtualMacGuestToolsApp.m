@@ -258,68 +258,99 @@ static NSDictionary *VMDiagnosticStoreProxyEvents(NSData *data,VMGuestAkdSnapsho
 
 static NSString * const VMGuestAppStoreAgentPath =
     @"/System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstoreagent";
+static NSString * const VMGuestAmsAccountsdPath =
+    @"/System/Library/PrivateFrameworks/AppleMediaServices.framework/Resources/amsaccountsd";
+static NSString * const VMGuestAMPLibraryAgentPath =
+    @"/System/Library/PrivateFrameworks/AMPLibrary.framework/Versions/A/Support/AMPLibraryAgent";
+static NSString * const VMGuestCommercePath =
+    @"/System/Library/PrivateFrameworks/CommerceKit.framework/Versions/A/Resources/commerce";
 
-static BOOL VMGuestAppStoreAgentMatches(struct kinfo_proc *process, VMGuestAkdSnapshot *snapshot)
+static BOOL VMGuestNativeProcessMatches(struct kinfo_proc *process, const char *comm,
+                                        NSString *expectedPath, VMGuestAkdSnapshot *snapshot)
 {
-    if (process->kp_eproc.e_ucred.cr_uid != getuid() || strcmp(process->kp_proc.p_comm,"appstoreagent")) return NO;
+    if (process->kp_eproc.e_ucred.cr_uid != getuid() || strcmp(process->kp_proc.p_comm, comm)) return NO;
     char path[PROC_PIDPATHINFO_MAXSIZE] = {0};
-    if (proc_pidpath(process->kp_proc.p_pid,path,sizeof(path)) <= 0 ||
-        strcmp(path,VMGuestAppStoreAgentPath.fileSystemRepresentation)) return NO;
-    snapshot->pid=process->kp_proc.p_pid; snapshot->started=process->kp_proc.p_starttime;
-    return snapshot->pid>1;
+    if (proc_pidpath(process->kp_proc.p_pid, path, sizeof(path)) <= 0 ||
+        strcmp(path, expectedPath.fileSystemRepresentation)) return NO;
+    snapshot->pid = process->kp_proc.p_pid; snapshot->started = process->kp_proc.p_starttime;
+    return snapshot->pid > 1;
 }
 
-static VMGuestAkdSnapshot VMCurrentGuestAppStoreAgent(void)
+static VMGuestAkdSnapshot VMCurrentGuestNativeProcess(const char *comm, NSString *expectedPath)
 {
-    VMGuestAkdSnapshot result={.pid=-1};
+    VMGuestAkdSnapshot result = {.pid = -1};
     if (!VMGuestAkdWakeAllowed()) return result;
-    int mib[]={CTL_KERN,KERN_PROC,KERN_PROC_ALL,0}; size_t size=0;
-    if (sysctl(mib,4,NULL,&size,NULL,0)||!size) return result;
-    struct kinfo_proc *processes=malloc(size); if(!processes)return result;
-    if(!sysctl(mib,4,processes,&size,NULL,0)) for(size_t i=0;i<size/sizeof(*processes);i++)
-        if(VMGuestAppStoreAgentMatches(&processes[i],&result))break;
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0}; size_t size = 0;
+    if (sysctl(mib, 4, NULL, &size, NULL, 0) || !size) return result;
+    struct kinfo_proc *processes = malloc(size); if (!processes) return result;
+    if (!sysctl(mib, 4, processes, &size, NULL, 0)) for (size_t i = 0; i < size / sizeof(*processes); i++)
+        if (VMGuestNativeProcessMatches(&processes[i], comm, expectedPath, &result)) break;
     free(processes); return result;
 }
 
-static BOOL VMGuestAppStoreAgentUnchanged(VMGuestAkdSnapshot original)
+static BOOL VMGuestNativeProcessUnchanged(VMGuestAkdSnapshot original, const char *comm, NSString *expectedPath)
 {
-    struct kinfo_proc process={0}; size_t size=sizeof(process);
-    int mib[]={CTL_KERN,KERN_PROC,KERN_PROC_PID,original.pid}; VMGuestAkdSnapshot now={.pid=-1};
-    return original.pid>1&&!sysctl(mib,4,&process,&size,NULL,0)&&size==sizeof(process)&&
-        VMGuestAppStoreAgentMatches(&process,&now)&&now.pid==original.pid&&
-        now.started.tv_sec==original.started.tv_sec&&now.started.tv_usec==original.started.tv_usec;
+    struct kinfo_proc process = {0}; size_t size = sizeof(process);
+    int mib[] = {CTL_KERN, KERN_PROC, KERN_PROC_PID, original.pid}; VMGuestAkdSnapshot now = {.pid = -1};
+    return original.pid > 1 && !sysctl(mib, 4, &process, &size, NULL, 0) && size == sizeof(process) &&
+        VMGuestNativeProcessMatches(&process, comm, expectedPath, &now) && now.pid == original.pid &&
+        now.started.tv_sec == original.started.tv_sec && now.started.tv_usec == original.started.tv_usec;
 }
 
-static BOOL VMGuestAppStoreAgentMappingParsed(NSString *mapping, pid_t pid)
+static BOOL VMGuestNativeProcessMappingParsed(NSString *mapping, const char *comm, NSString *expectedPath, pid_t pid)
 {
-    if(pid<=1||!mapping.length||[mapping containsString:@"has not fully started"])return NO;
-    NSString *header=[NSString stringWithFormat:@"appstoreagent [%d]",pid]; BOOL process=NO,path=NO;
-    for(NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
-        NSString *trimmed=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-        if([trimmed hasPrefix:@"Process:"]&&[trimmed hasSuffix:header])process=YES;
-        if([trimmed hasPrefix:@"Path:"]&&[[[trimmed substringFromIndex:5]
-            stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] isEqual:VMGuestAppStoreAgentPath])path=YES;
+    if (pid <= 1 || !mapping.length || [mapping containsString:@"has not fully started"]) return NO;
+    NSString *header = [NSString stringWithFormat:@"%s [%d]", comm, pid]; BOOL process = NO, path = NO;
+    for (NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *trimmed = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if ([trimmed hasPrefix:@"Process:"] && [trimmed hasSuffix:header]) process = YES;
+        if ([trimmed hasPrefix:@"Path:"] && [[[trimmed substringFromIndex:5]
+            stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] isEqual:expectedPath]) path = YES;
     }
-    return process&&path;
+    return process && path;
 }
 
-static BOOL VMGuestAppStoreAgentMapped(NSString *mapping, pid_t pid)
+static BOOL VMGuestNativeProcessMapped(NSString *mapping, const char *comm, NSString *expectedPath, pid_t pid)
 {
-    if(!VMGuestAppStoreAgentMappingParsed(mapping,pid))return NO;
-    for(NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
-        NSString *trimmed=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-        if([trimmed hasPrefix:@"__"]&&[trimmed hasSuffix:@" /Library/VirtualMac/AMSStoreCompat.dylib"])return YES;
+    if (!VMGuestNativeProcessMappingParsed(mapping, comm, expectedPath, pid)) return NO;
+    for (NSString *line in [mapping componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *trimmed = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if ([trimmed hasPrefix:@"__"] && [trimmed hasSuffix:@" /Library/VirtualMac/AMSStoreCompat.dylib"]) return YES;
     }
     return NO;
 }
 
+static BOOL VMRefreshGuestNativeProcessSnapshot(VMGuestAkdSnapshot original, const char *comm, NSString *expectedPath)
+{
+    // Graceful SIGTERM only: on-demand user LaunchAgents restart under launchd
+    // with the updated 4-library environment when next needed. Never SIGKILL.
+    if (!VMGuestNativeProcessUnchanged(original, comm, expectedPath)) return NO;
+    return kill(original.pid, SIGTERM) == 0;
+}
+
+static VMGuestAkdSnapshot VMCurrentGuestAppStoreAgent(void)
+{
+    return VMCurrentGuestNativeProcess("appstoreagent", VMGuestAppStoreAgentPath);
+}
+
+static BOOL VMGuestAppStoreAgentUnchanged(VMGuestAkdSnapshot original)
+{
+    return VMGuestNativeProcessUnchanged(original, "appstoreagent", VMGuestAppStoreAgentPath);
+}
+
+static BOOL VMGuestAppStoreAgentMappingParsed(NSString *mapping, pid_t pid)
+{
+    return VMGuestNativeProcessMappingParsed(mapping, "appstoreagent", VMGuestAppStoreAgentPath, pid);
+}
+
+static BOOL VMGuestAppStoreAgentMapped(NSString *mapping, pid_t pid)
+{
+    return VMGuestNativeProcessMapped(mapping, "appstoreagent", VMGuestAppStoreAgentPath, pid);
+}
+
 static BOOL VMRefreshGuestAppStoreAgentSnapshot(VMGuestAkdSnapshot original)
 {
-    // Graceful SIGTERM only: appstoreagent is an on-demand user LaunchAgent
-    // (EnablePressuredExit=true) that launchd restarts with the updated user
-    // environment when App Store next connects. Never SIGKILL an active agent.
-    if (!VMGuestAppStoreAgentUnchanged(original)) return NO;
-    return kill(original.pid, SIGTERM) == 0;
+    return VMRefreshGuestNativeProcessSnapshot(original, "appstoreagent", VMGuestAppStoreAgentPath);
 }
 
 static NSDictionary *VMDiagnosticAppStoreAgentEvents(NSData *data, VMGuestAkdSnapshot agent,
@@ -427,20 +458,20 @@ static NSString *VML(NSString *key)
     _Atomic(int) completed;
 }
 @property(nonatomic, retain) NSXPCConnection *connection;
-@property(nonatomic, copy) void (^completion)(BOOL ok, BOOL cancelled, NSError *error);
+@property(nonatomic, copy) void (^completion)(id result, BOOL cancelled, NSError *error);
 @end
 
 @implementation VMGuestStoreSignInGuard
-- (void)finishWithOK:(BOOL)ok cancelled:(BOOL)cancelled error:(NSError *)error
+- (void)finishWithResult:(id)result cancelled:(BOOL)cancelled error:(NSError *)error
 {
     if (atomic_exchange(&self->completed, 1) != 0) return;
-    void (^completion)(BOOL, BOOL, NSError *) = [self.completion retain];
+    void (^completion)(id, BOOL, NSError *) = [self.completion retain];
     NSXPCConnection *connection = [self.connection retain];
     self.completion = nil;
     self.connection = nil;
     connection.interruptionHandler = nil;
     connection.invalidationHandler = nil;
-    if (completion) completion(ok, cancelled, error);
+    if (completion) completion(result, cancelled, error);
     [connection invalidate];
     [connection release];
     [completion release];
@@ -1013,20 +1044,28 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     self.appStoreAgentRefreshing = YES;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         @autoreleasepool {
-            VMGuestAkdSnapshot agent = VMCurrentGuestAppStoreAgent();
-            BOOL needed = NO, signalled = NO;
-            if (agent.pid > 1) {
-                NSString *mapping = [self outputForExecutable:@"/usr/bin/vmmap"
-                    arguments:@[@"-w", [NSString stringWithFormat:@"%d", agent.pid]]];
-                if (VMGuestAppStoreAgentUnchanged(agent) &&
-                    VMGuestAppStoreAgentMappingParsed(mapping, agent.pid) &&
-                    !VMGuestAppStoreAgentMapped(mapping, agent.pid)) {
-                    needed = YES;
-                    signalled = VMRefreshGuestAppStoreAgentSnapshot(agent);
+            struct { const char *comm; NSString *path; } targets[] = {
+                {"appstoreagent", VMGuestAppStoreAgentPath},
+                {"amsaccountsd", VMGuestAmsAccountsdPath},
+                {"AMPLibraryAgent", VMGuestAMPLibraryAgentPath},
+                {"commerce", VMGuestCommercePath},
+            };
+            for (size_t i = 0; i < sizeof(targets) / sizeof(targets[0]); i++) {
+                VMGuestAkdSnapshot snap = VMCurrentGuestNativeProcess(targets[i].comm, targets[i].path);
+                BOOL needed = NO, signalled = NO;
+                if (snap.pid > 1) {
+                    NSString *mapping = [self outputForExecutable:@"/usr/bin/vmmap"
+                        arguments:@[@"-w", [NSString stringWithFormat:@"%d", snap.pid]]];
+                    if (VMGuestNativeProcessUnchanged(snap, targets[i].comm, targets[i].path) &&
+                        VMGuestNativeProcessMappingParsed(mapping, targets[i].comm, targets[i].path, snap.pid) &&
+                        !VMGuestNativeProcessMapped(mapping, targets[i].comm, targets[i].path, snap.pid)) {
+                        needed = YES;
+                        signalled = VMRefreshGuestNativeProcessSnapshot(snap, targets[i].comm, targets[i].path);
+                    }
                 }
+                fprintf(stderr, "[GuestTools] guest-%s refresh-needed=%d signalled=%d\n",
+                    targets[i].comm, needed, signalled);
             }
-            fprintf(stderr, "[GuestTools] guest-appstoreagent refresh-needed=%d signalled=%d\n",
-                needed, signalled);
             dispatch_async(dispatch_get_main_queue(), ^{
                 self.appStoreAgentRefreshing = NO;
                 if (self.appStoreAgentRefreshAgain) {
@@ -1710,44 +1749,57 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     return interface;
 }
 
-- (id)buildAppStoreAuthenticateRequest
+- (id)buildMediaAuthenticateRequestForMediaType:(NSString *)mediaType
+                                        account:(id)account
+                             authenticationType:(NSUInteger)authType
 {
     dlopen("/System/Library/PrivateFrameworks/AppleMediaServices.framework/AppleMediaServices", RTLD_LAZY | RTLD_LOCAL);
     dlopen("/System/Library/PrivateFrameworks/StoreFoundation.framework/StoreFoundation", RTLD_LAZY | RTLD_LOCAL);
     Class optionsClass = NSClassFromString(@"AMSAuthenticateOptions");
     Class requestClass = NSClassFromString(@"AMSAuthenticateRequest");
     Class infoClass = NSClassFromString(@"AMSProcessInfo");
-    if (!optionsClass || !requestClass || !infoClass) return nil;
+    if (!optionsClass || !requestClass || !infoClass || !mediaType.length) return nil;
     id info = ((id (*)(id, SEL))objc_msgSend)((id)infoClass, sel_registerName("currentProcess"));
     if (info && [info respondsToSelector:sel_registerName("setAccountMediaType:")]) {
-        ((void (*)(id, SEL, id))objc_msgSend)(info, sel_registerName("setAccountMediaType:"),
-            @"com.apple.AppleMediaServices.accountmediatype.appstore");
+        ((void (*)(id, SEL, id))objc_msgSend)(info, sel_registerName("setAccountMediaType:"), mediaType);
     }
     id options = [[[optionsClass alloc] init] autorelease];
     if (!options) return nil;
     if ([options respondsToSelector:sel_registerName("setAuthenticationType:")])
-        ((void (*)(id, SEL, NSUInteger))objc_msgSend)(options, sel_registerName("setAuthenticationType:"), 2);
+        ((void (*)(id, SEL, NSUInteger))objc_msgSend)(options, sel_registerName("setAuthenticationType:"), authType);
     if ([options respondsToSelector:sel_registerName("setCanMakeAccountActive:")])
         ((void (*)(id, SEL, BOOL))objc_msgSend)(options, sel_registerName("setCanMakeAccountActive:"), YES);
+    if ([options respondsToSelector:sel_registerName("setMediaType:")])
+        ((void (*)(id, SEL, id))objc_msgSend)(options, sel_registerName("setMediaType:"), mediaType);
     if (info && [options respondsToSelector:sel_registerName("setClientInfo:")])
         ((void (*)(id, SEL, id))objc_msgSend)(options, sel_registerName("setClientInfo:"), info);
     return [((id (*)(id, SEL, id, id))objc_msgSend)([requestClass alloc],
-        sel_registerName("initWithAccount:options:"), nil, options) autorelease];
+        sel_registerName("initWithAccount:options:"), account, options) autorelease];
 }
 
-- (void)performAppStoreSignInWithCompletion:(void (^)(BOOL ok, BOOL cancelled, NSError *error))completion
+- (id)buildAppStoreAuthenticateRequest
 {
-    id request = [self buildAppStoreAuthenticateRequest];
+    return [self buildMediaAuthenticateRequestForMediaType:@"com.apple.AppleMediaServices.accountmediatype.appstore"
+                                                   account:nil
+                                        authenticationType:2];
+}
+
+- (void)performMediaSignInForMediaType:(NSString *)mediaType
+                               account:(id)account
+                    authenticationType:(NSUInteger)authType
+                            completion:(void (^)(id result, BOOL cancelled, NSError *error))completion
+{
+    id request = [self buildMediaAuthenticateRequestForMediaType:mediaType account:account authenticationType:authType];
     NSXPCInterface *interface = [self storeUIDSignInInterface];
     if (!request || !interface) {
-        if (completion) completion(NO, NO, [NSError errorWithDomain:@"VirtualMacGuestTools" code:1 userInfo:nil]);
+        if (completion) completion(nil, NO, [NSError errorWithDomain:@"VirtualMacGuestTools" code:1 userInfo:nil]);
         return;
     }
     NSXPCConnection *connection = vmGuestStoreSignInConnectionFactory
         ? vmGuestStoreSignInConnectionFactory()
         : [[NSXPCConnection alloc] initWithMachServiceName:@"com.apple.storeuid" options:0];
     if (!connection) {
-        if (completion) completion(NO, NO, [NSError errorWithDomain:@"VirtualMacGuestTools" code:2 userInfo:nil]);
+        if (completion) completion(nil, NO, [NSError errorWithDomain:@"VirtualMacGuestTools" code:2 userInfo:nil]);
         return;
     }
     connection.remoteObjectInterface = interface;
@@ -1757,25 +1809,102 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     guard.completion = completion;
     [connection release];
     connection.interruptionHandler = ^{
-        [guard finishWithOK:NO cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:3 userInfo:nil]];
+        [guard finishWithResult:nil cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:3 userInfo:nil]];
     };
     connection.invalidationHandler = ^{
-        [guard finishWithOK:NO cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:4 userInfo:nil]];
+        [guard finishWithResult:nil cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:4 userInfo:nil]];
     };
     [connection resume];
     id<VMGuestStoreUIDAuthProxy> proxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
-        [guard finishWithOK:NO cancelled:VMGuestStoreErrorIsCancelled(error) error:error];
+        [guard finishWithResult:nil cancelled:VMGuestStoreErrorIsCancelled(error) error:error];
     }];
     if (!proxy) {
-        [guard finishWithOK:NO cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:5 userInfo:nil]];
+        [guard finishWithResult:nil cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:5 userInfo:nil]];
         [guard release];
         return;
     }
     [proxy handleAuthenticateRequest:request resultHandler:^(id result, NSError *error) {
-        BOOL ok = (result != nil && error == nil);
-        [guard finishWithOK:ok cancelled:VMGuestStoreErrorIsCancelled(error) error:error];
+        id okResult = (error == nil) ? result : nil;
+        [guard finishWithResult:okResult cancelled:VMGuestStoreErrorIsCancelled(error) error:error];
     }];
     [guard release];
+}
+
+- (void)runUnifiedMediaSignInDomains:(NSArray *)domains
+                               index:(NSUInteger)index
+                           activated:(NSMutableArray *)activated
+                      primaryAccount:(id)primaryAccount
+                          firstError:(NSError *)firstError
+                          completion:(void (^)(NSArray *activatedDomains, BOOL cancelled, NSError *firstError))completion
+{
+    if (index >= domains.count) {
+        NSArray *snapshot = [[activated copy] autorelease];
+        if (completion) completion(snapshot, NO, firstError);
+        return;
+    }
+    NSString *mediaType = domains[index];
+    NSUInteger authType = (index == 0) ? 2 : 0;
+    void (^savedCompletion)(NSArray *, BOOL, NSError *) = [completion copy];
+    [domains retain];
+    [activated retain];
+    [primaryAccount retain];
+    [firstError retain];
+    [self performMediaSignInForMediaType:mediaType
+                                 account:(index == 0 ? nil : primaryAccount)
+                      authenticationType:authType
+                              completion:^(id result, BOOL cancelled, NSError *error) {
+        if (cancelled && index == 0) {
+            if (savedCompletion) savedCompletion(@[], YES, error);
+        } else {
+            id nextAccount = primaryAccount;
+            NSError *nextError = firstError;
+            if (result != nil && error == nil) {
+                [activated addObject:mediaType];
+                if (index == 0 && [result respondsToSelector:sel_registerName("account")]) {
+                    id acct = ((id (*)(id, SEL))objc_msgSend)(result, sel_registerName("account"));
+                    if (acct) nextAccount = acct;
+                }
+            } else if (!nextError && error) {
+                nextError = error;
+            }
+            if (index == 0 && (result == nil || error != nil)) {
+                NSArray *snapshot = [[activated copy] autorelease];
+                if (savedCompletion) savedCompletion(snapshot, NO, nextError);
+            } else {
+                [self runUnifiedMediaSignInDomains:domains
+                                             index:index + 1
+                                         activated:activated
+                                    primaryAccount:nextAccount
+                                        firstError:nextError
+                                        completion:savedCompletion];
+            }
+        }
+        [firstError release];
+        [primaryAccount release];
+        [activated release];
+        [domains release];
+        [savedCompletion release];
+    }];
+}
+
+- (void)performUnifiedMediaSignInWithCompletion:(void (^)(NSArray *activatedDomains, BOOL cancelled, NSError *firstError))completion
+{
+    // Unified 3-domain Apple Media sign-in via native LV=0 com.apple.storeuid:
+    // 1) appstore (interactive Always=2) prompts once for credentials;
+    // 2) itunes (Music/TV/Podcasts) & books follow with SilentPreferred=0 and
+    //    the returned account so credentials can be reused without re-prompting.
+    NSArray *domains = @[
+        @"com.apple.AppleMediaServices.accountmediatype.appstore",
+        @"com.apple.AppleMediaServices.accountmediatype.itunes",
+        @"com.apple.AppleMediaServices.accountmediatype.books",
+    ];
+    NSMutableArray *activated = [NSMutableArray array];
+    [self runUnifiedMediaSignInDomains:domains
+                                 index:0
+                             activated:activated
+                        primaryAccount:nil
+                            firstError:nil
+                            completion:completion];
 }
 
 - (void)signInAppStore:(NSMenuItem *)sender
@@ -1788,18 +1917,22 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     [self updateMenu];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         @autoreleasepool {
-            [self performAppStoreSignInWithCompletion:^(BOOL ok, BOOL cancelled, NSError *error) {
-                fprintf(stderr, "[GuestTools] appstore-signin ok=%d cancelled=%d code=%ld\n",
-                    ok, cancelled, (long)error.code);
+            [self performUnifiedMediaSignInWithCompletion:^(NSArray *activatedDomains, BOOL cancelled, NSError *firstError) {
+                fprintf(stderr, "[GuestTools] media-signin activated=%lu cancelled=%d code=%ld\n",
+                    (unsigned long)activatedDomains.count, cancelled, (long)firstError.code);
                 dispatch_async(dispatch_get_main_queue(), ^{
                     self.storeSigningIn = NO;
                     [self updateMenu];
                     if (cancelled) return;
                     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
-                    alert.messageText = VML(@"Sign In to App Store…");
-                    alert.informativeText = ok
-                        ? VML(@"App Store sign-in succeeded. Open App Store to use your account.")
-                        : VML(@"App Store sign-in did not complete. Make sure Media Identity is prepared and try again.");
+                    alert.messageText = VML(@"Sign In to Apple Media Services…");
+                    if (activatedDomains.count >= 3) {
+                        alert.informativeText = VML(@"Apple Media Services sign-in succeeded for App Store, Music, TV, and Books.");
+                    } else if (activatedDomains.count > 0) {
+                        alert.informativeText = VML(@"Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account.");
+                    } else {
+                        alert.informativeText = VML(@"Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again.");
+                    }
                     [alert addButtonWithTitle:VML(@"OK")];
                     [alert runModal];
                 });
@@ -1976,7 +2109,7 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
         action:nil representedObject:nil];
     self.storeStatusItem.enabled = NO;
     [menu addItem:self.storeMenuItem]; [menu addItem:self.storeStatusItem];
-    self.storeSignInMenuItem = [self itemWithTitle:VML(@"Sign In to App Store…")
+    self.storeSignInMenuItem = [self itemWithTitle:VML(@"Sign In to Apple Media Services…")
         action:@selector(signInAppStore:) representedObject:nil];
     [menu addItem:self.storeSignInMenuItem];
     self.diagnosticMenuItem = [self itemWithTitle:VML(@"Create Apple Services Diagnostic Report")

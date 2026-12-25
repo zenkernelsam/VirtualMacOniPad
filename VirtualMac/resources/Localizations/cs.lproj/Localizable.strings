@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@ není podporován";
 "%@ is out of video memory. macOS may appear frozen." = "%@ nemá dostatek videopaměti. macOS může vypadat jako zamrzlý.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ může mít problémy s výkonem nebo grafikou. Pro nejlepší zážitek použijte macOS Ventura, macOS Sonoma nebo macOS Sequoia.\\n\\nPokud efekty průhlednosti způsobují problémy se zobrazením, zapněte Omezit průhlednost v Nastavení systému > Zpřístupnění > Zobrazení.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ může mít problémy s výkonem nebo grafikou. Pro nejlepší zážitek použijte macOS Ventura, macOS Sonoma nebo macOS Sequoia.\\\\n\\\\nPokud efekty průhlednosti způsobují problémy se zobrazením, zapněte Omezit průhlednost v Nastavení systému > Zpřístupnění > Zobrazení.";
 "%@ remaining" = "Zbývá %@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ byl vytvořen s náhledem kandidáta. Adaptéry Apple zůstanou vypnuté do přípravy nové nezávislé identity ADI. Start a přihlášení nejsou ověřeny; původní VM zůstává pro návrat.";
-"%@\nState: %@\n%@\n\n" = "%@\\nStav: %@\\n%@\\n\\n";
+"%@\nState: %@\n%@\n\n" = "%@\\\\nStav: %@\\\\n%@\\\\n\\\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,8 +22,9 @@
 "Always On" = "Vždy zapnuto";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "Jiná služba usbmuxd převzala virtuální zařízení DFU před přechodem do RestoreOS. Odinstalujte usbmuxd v Sileo a zkuste to znovu.";
 "Another Virtual Mac Is Running" = "Je spuštěný jiný virtuální Mac";
-"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "Přihlášení k App Storu se nedokončilo. Ujistěte se, že je připravena identita médií, a zkuste to znovu.";
-"App Store sign-in succeeded. Open App Store to use your account." = "Přihlášení k App Storu proběhlo úspěšně. Otevřete App Store a používejte svůj účet.";
+"Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account." = "Přihlášení k mediálním službám Apple se dokončilo pro některé služby. Otevřete App Store, Hudbu, TV nebo Knihy a ověřte svůj účet.";
+"Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again." = "Přihlášení k mediálním službám Apple se nedokončilo. Ujistěte se, že je připravena identita médií, a zkuste to znovu.";
+"Apple Media Services sign-in succeeded for App Store, Music, TV, and Books." = "Přihlášení k mediálním službám Apple proběhlo úspěšně pro App Store, Hudbu, TV a Knihy.";
 "Apple Pencil Pressure" = "Přítlak Apple Pencilu";
 "Apple Pencil Pressure and Tilt" = "Přítlak a náklon Apple Pencilu";
 "Apple Service Adapters" = "Adaptéry služeb Apple";
@@ -258,7 +259,7 @@
 "Save" = "Uložit";
 "Save a ZIP file containing logs and crash reports." = "Uložte soubor ZIP obsahující protokoly a zprávy o pádech.";
 "Save Diagnostics to Files" = "Uložit diagnostiku do Souborů";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Záznam obrazovky začal až po výskytu problému, takže nezachytil, co se stalo.\\n\\nPokračujte v nahrávání a zopakujte kroky, které problém způsobily. Až se toto hlášení zobrazí znovu, uložte diagnostiku a k problému na Githubu přiložte záznam obrazovky i diagnostický ZIP.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Záznam obrazovky začal až po výskytu problému, takže nezachytil, co se stalo.\\\\n\\\\nPokračujte v nahrávání a zopakujte kroky, které problém způsobily. Až se toto hlášení zobrazí znovu, uložte diagnostiku a k problému na Githubu přiložte záznam obrazovky i diagnostický ZIP.";
 "Scroll with Two Fingers" = "Dotykové rolování dvěma prsty";
 "Scrolling Speed" = "Rychlost posouvání";
 "Search" = "Hledat";
@@ -274,7 +275,7 @@
 "Show Minor Releases" = "Zobrazit dílčí vydání";
 "Show Version Details" = "Zobrazit podrobnosti verze";
 "Show Virtual Mac Controls" = "Zobrazit ovládací prvky virtuálního Macu";
-"Sign In to App Store…" = "Přihlásit se k App Storu…";
+"Sign In to Apple Media Services…" = "Přihlásit se k mediálním službám Apple…";
 "Start" = "Spustit";
 "Start %@" = "Spustit %@";
 "Start in Recovery" = "Spustit v zotavení";
@@ -371,9 +372,9 @@
 "Width" = "Šířka";
 "Window Size" = "Velikost okna";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "Existující balíček virtuálního Macu můžete také zkopírovat do /var/mobile/Media/VirtualMac pomocí aplikace, jako je iMazing nebo Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu GB paměti; doporučeno je %llu GB. Zbývající paměť využívá zpracování grafiky a iOS.\\n\\nPřidělení maximálního množství paměti nezaručuje vyšší výkon virtuálního Macu a může zhoršit grafický výkon i stabilitu systému.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu GB paměti; doporučeno je %llu GB. Zbývající paměť využívá zpracování grafiky a iPadOS.\\n\\nPřidělení maximálního množství paměti nezaručuje vyšší výkon virtuálního Macu a může zhoršit grafický výkon i stabilitu systému.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu procesorových jader; doporučena jsou %lu jádra.\\n\\nPřidělení maximálního počtu procesorových jader nezaručuje vyšší výkon virtuálního Macu, protože iOS také potřebuje výpočetní výkon ke koordinaci systémových úloh.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu procesorových jader; doporučena jsou %lu jádra.\\n\\nPřidělení maximálního počtu procesorových jader nezaručuje vyšší výkon virtuálního Macu, protože iPadOS také potřebuje výpočetní výkon ke koordinaci systémových úloh.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu GB paměti; doporučeno je %llu GB. Zbývající paměť využívá zpracování grafiky a iOS.\\\\n\\\\nPřidělení maximálního množství paměti nezaručuje vyšší výkon virtuálního Macu a může zhoršit grafický výkon i stabilitu systému.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu GB paměti; doporučeno je %llu GB. Zbývající paměť využívá zpracování grafiky a iPadOS.\\\\n\\\\nPřidělení maximálního množství paměti nezaručuje vyšší výkon virtuálního Macu a může zhoršit grafický výkon i stabilitu systému.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu procesorových jader; doporučena jsou %lu jádra.\\\\n\\\\nPřidělení maximálního počtu procesorových jader nezaručuje vyšší výkon virtuálního Macu, protože iOS také potřebuje výpočetní výkon ke koordinaci systémových úloh.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Tomuto virtuálnímu Macu můžete přidělit %llu až %llu procesorových jader; doporučena jsou %lu jádra.\\\\n\\\\nPřidělení maximálního počtu procesorových jader nezaručuje vyšší výkon virtuálního Macu, protože iPadOS také potřebuje výpočetní výkon ke koordinaci systémových úloh.";
 "Your changes to this Virtual Mac will not be saved." = "Změny tohoto virtuálního Macu nebudou uloženy.";
 "“%@” and all files stored in it will be permanently deleted." = "„%@“ a všechny soubory v něm budou trvale smazány.";

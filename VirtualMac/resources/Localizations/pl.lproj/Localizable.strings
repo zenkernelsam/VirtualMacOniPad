@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@ nie jest obsługiwany";
 "%@ is out of video memory. macOS may appear frozen." = "W %@ zabrakło pamięci wideo. macOS może wyglądać na zawieszony.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "W systemie %@ mogą wystąpić problemy z wydajnością lub grafiką. Aby uzyskać najlepsze działanie, użyj macOS Ventura, macOS Sonoma lub macOS Sequoia.\\n\\nJeśli efekty przezroczystości powodują problemy z wyświetlaniem, włącz opcję Redukuj przezroczystość w Ustawienia systemowe > Dostępność > Ekran.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "W systemie %@ mogą wystąpić problemy z wydajnością lub grafiką. Aby uzyskać najlepsze działanie, użyj macOS Ventura, macOS Sonoma lub macOS Sequoia.\\\\n\\\\nJeśli efekty przezroczystości powodują problemy z wyświetlaniem, włącz opcję Redukuj przezroczystość w Ustawienia systemowe > Dostępność > Ekran.";
 "%@ remaining" = "Pozostało: %@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "Utworzono %@ z podglądaną tożsamością. Adaptery Apple pozostają wyłączone do przygotowania nowej niezależnej tożsamości ADI. Uruchomienie i logowanie niezweryfikowane; oryginalna VM umożliwia powrót.";
-"%@\nState: %@\n%@\n\n" = "%@\\nStan: %@\\n%@\\n\\n";
+"%@\nState: %@\n%@\n\n" = "%@\\\\nStan: %@\\\\n%@\\\\n\\\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,8 +22,9 @@
 "Always On" = "Zawsze włączone";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "Inna usługa usbmuxd przejęła wirtualne urządzenie DFU przed uruchomieniem RestoreOS. Odinstaluj usbmuxd w Sileo i spróbuj ponownie.";
 "Another Virtual Mac Is Running" = "Inny Virtual Mac jest uruchomiony";
-"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "Logowanie do App Store nie zostało ukończone. Upewnij się, że tożsamość multimedialna jest przygotowana, i spróbuj ponownie.";
-"App Store sign-in succeeded. Open App Store to use your account." = "Logowanie do App Store powiodło się. Otwórz App Store, aby korzystać ze swojego konta.";
+"Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account." = "Logowanie w usługach multimedialnych Apple zakończyło się dla części usług. Otwórz App Store, Muzykę, TV lub Książki, aby zweryfikować konto.";
+"Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again." = "Logowanie w usługach multimedialnych Apple nie zostało ukończone. Upewnij się, że tożsamość multimedialna jest przygotowana, i spróbuj ponownie.";
+"Apple Media Services sign-in succeeded for App Store, Music, TV, and Books." = "Logowanie w usługach multimedialnych Apple powiodło się dla App Store, Muzyki, TV i Książek.";
 "Apple Pencil Pressure" = "Nacisk Apple Pencil";
 "Apple Pencil Pressure and Tilt" = "Nacisk i pochylenie Apple Pencil";
 "Apple Service Adapters" = "Adaptery usług Apple";
@@ -258,7 +259,7 @@
 "Save" = "Zachowaj";
 "Save a ZIP file containing logs and crash reports." = "Zapisz plik ZIP zawierający dzienniki i raporty awarii.";
 "Save Diagnostics to Files" = "Zapisz diagnostykę w Plikach";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Nagrywanie ekranu rozpoczęło się po wystąpieniu problemu, więc nie zarejestrowało zdarzenia.\\n\\nKontynuuj nagrywanie i powtórz kroki, które spowodowały problem. Gdy ten raport pojawi się ponownie, zapisz diagnostykę i dołącz do zgłoszenia w Githubie zarówno nagranie ekranu, jak i diagnostyczny plik ZIP.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Nagrywanie ekranu rozpoczęło się po wystąpieniu problemu, więc nie zarejestrowało zdarzenia.\\\\n\\\\nKontynuuj nagrywanie i powtórz kroki, które spowodowały problem. Gdy ten raport pojawi się ponownie, zapisz diagnostykę i dołącz do zgłoszenia w Githubie zarówno nagranie ekranu, jak i diagnostyczny plik ZIP.";
 "Scroll with Two Fingers" = "Przewijanie dotykowe dwoma palcami";
 "Scrolling Speed" = "Szybkość przewijania";
 "Search" = "Szukaj";
@@ -274,7 +275,7 @@
 "Show Minor Releases" = "Pokazuj wydania podrzędne";
 "Show Version Details" = "Pokaż szczegóły wersji";
 "Show Virtual Mac Controls" = "Pokaż elementy sterujące Virtual Maca";
-"Sign In to App Store…" = "Zaloguj się w App Store…";
+"Sign In to Apple Media Services…" = "Zaloguj się w usługach multimedialnych Apple…";
 "Start" = "Uruchom";
 "Start %@" = "Uruchom %@";
 "Start in Recovery" = "Uruchom w trybie odzyskiwania";
@@ -371,9 +372,9 @@
 "Width" = "Szerokość";
 "Window Size" = "Rozmiar okna";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "Możesz też skopiować istniejący pakiet Virtual Mac do /var/mobile/Media/VirtualMac za pomocą aplikacji takiej jak iMazing lub Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu GB pamięci; zalecana wartość to %llu GB. Pozostała pamięć jest używana do przetwarzania grafiki oraz przez iOS.\\n\\nPrzydzielenie maksymalnej ilości pamięci nie gwarantuje lepszej wydajności w Virtual Mac i może pogorszyć wydajność grafiki oraz stabilność systemu.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu GB pamięci; zalecana wartość to %llu GB. Pozostała pamięć jest używana do przetwarzania grafiki oraz przez iPadOS.\\n\\nPrzydzielenie maksymalnej ilości pamięci nie gwarantuje lepszej wydajności w Virtual Mac i może pogorszyć wydajność grafiki oraz stabilność systemu.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu rdzeni procesora; zalecana wartość to %lu.\\n\\nPrzydzielenie maksymalnej liczby rdzeni procesora nie gwarantuje lepszej wydajności w Virtual Mac, ponieważ iOS również potrzebuje mocy obliczeniowej do koordynowania zadań systemowych.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu rdzeni procesora; zalecana wartość to %lu.\\n\\nPrzydzielenie maksymalnej liczby rdzeni procesora nie gwarantuje lepszej wydajności w Virtual Mac, ponieważ iPadOS również potrzebuje mocy obliczeniowej do koordynowania zadań systemowych.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu GB pamięci; zalecana wartość to %llu GB. Pozostała pamięć jest używana do przetwarzania grafiki oraz przez iOS.\\\\n\\\\nPrzydzielenie maksymalnej ilości pamięci nie gwarantuje lepszej wydajności w Virtual Mac i może pogorszyć wydajność grafiki oraz stabilność systemu.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu GB pamięci; zalecana wartość to %llu GB. Pozostała pamięć jest używana do przetwarzania grafiki oraz przez iPadOS.\\\\n\\\\nPrzydzielenie maksymalnej ilości pamięci nie gwarantuje lepszej wydajności w Virtual Mac i może pogorszyć wydajność grafiki oraz stabilność systemu.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu rdzeni procesora; zalecana wartość to %lu.\\\\n\\\\nPrzydzielenie maksymalnej liczby rdzeni procesora nie gwarantuje lepszej wydajności w Virtual Mac, ponieważ iOS również potrzebuje mocy obliczeniowej do koordynowania zadań systemowych.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Do tego wirtualnego Maca można przydzielić od %llu do %llu rdzeni procesora; zalecana wartość to %lu.\\\\n\\\\nPrzydzielenie maksymalnej liczby rdzeni procesora nie gwarantuje lepszej wydajności w Virtual Mac, ponieważ iPadOS również potrzebuje mocy obliczeniowej do koordynowania zadań systemowych.";
 "Your changes to this Virtual Mac will not be saved." = "Zmiany w tym Virtual Macu nie zostaną zapisane.";
 "“%@” and all files stored in it will be permanently deleted." = "„%@” oraz wszystkie zapisane w nim pliki zostaną trwale usunięte.";

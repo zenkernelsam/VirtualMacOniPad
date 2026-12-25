@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@ is not supported";
 "%@ is out of video memory. macOS may appear frozen." = "%@ is out of video memory. macOS may appear frozen.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\\n\\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\\\\n\\\\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display.";
 "%@ remaining" = "%@ remaining";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback.";
-"%@\nState: %@\n%@\n\n" = "%@\\nState: %@\\n%@\\n\\n";
+"%@\nState: %@\n%@\n\n" = "%@\\\\nState: %@\\\\n%@\\\\n\\\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,8 +22,9 @@
 "Always On" = "Always On";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again.";
 "Another Virtual Mac Is Running" = "Another Virtual Mac Is Running";
-"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "App Store sign-in did not complete. Make sure Media Identity is prepared and try again.";
-"App Store sign-in succeeded. Open App Store to use your account." = "App Store sign-in succeeded. Open App Store to use your account.";
+"Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account." = "Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account.";
+"Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again." = "Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again.";
+"Apple Media Services sign-in succeeded for App Store, Music, TV, and Books." = "Apple Media Services sign-in succeeded for App Store, Music, TV, and Books.";
 "Apple Pencil Pressure" = "Apple Pencil Pressure";
 "Apple Pencil Pressure and Tilt" = "Apple Pencil Pressure and Tilt";
 "Apple Service Adapters" = "Apple Service Adapters";
@@ -258,7 +259,7 @@
 "Save" = "Save";
 "Save a ZIP file containing logs and crash reports." = "Save a ZIP file containing logs and crash reports.";
 "Save Diagnostics to Files" = "Save Diagnostics to Files";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Screen Recording started after the problem occurred, so it did not capture what happened.\\n\\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Screen Recording started after the problem occurred, so it did not capture what happened.\\\\n\\\\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue.";
 "Scroll with Two Fingers" = "Scroll with Two Fingers";
 "Scrolling Speed" = "Scrolling Speed";
 "Search" = "Search";
@@ -274,7 +275,7 @@
 "Show Minor Releases" = "Show Minor Releases";
 "Show Version Details" = "Show Version Details";
 "Show Virtual Mac Controls" = "Show Virtual Mac Controls";
-"Sign In to App Store…" = "Sign In to App Store…";
+"Sign In to Apple Media Services…" = "Sign In to Apple Media Services…";
 "Start" = "Start";
 "Start %@" = "Start %@";
 "Start in Recovery" = "Start in Recovery";
@@ -371,9 +372,9 @@
 "Width" = "Width";
 "Window Size" = "Window Size";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\\n\\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\\n\\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\\n\\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\\n\\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\\\\n\\\\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\\\\n\\\\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\\\\n\\\\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\\\\n\\\\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks.";
 "Your changes to this Virtual Mac will not be saved." = "Your changes to this Virtual Mac will not be saved.";
 "“%@” and all files stored in it will be permanently deleted." = "“%@” and all files stored in it will be permanently deleted.";

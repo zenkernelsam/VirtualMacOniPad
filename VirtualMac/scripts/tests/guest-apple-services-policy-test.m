@@ -190,6 +190,8 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 static NSXPCListenerEndpoint *fixtureStoreSignInEndpoint;
 static NSInteger fixtureStoreSignInMode;
 static NSUInteger fixtureStoreSignInCalls;
+static NSMutableArray *fixtureSeenMediaTypes;
+static NSMutableArray *fixtureSeenAuthTypes;
 
 @interface VMFixtureStoreSignInService : NSObject <VMGuestStoreUIDAuthProxy>
 @end
@@ -200,7 +202,10 @@ static NSUInteger fixtureStoreSignInCalls;
     id options = ((id (*)(id, SEL))objc_msgSend)(request, sel_registerName("options"));
     NSUInteger authType = ((NSUInteger (*)(id, SEL))objc_msgSend)(options, sel_registerName("authenticationType"));
     BOOL canMakeActive = ((BOOL (*)(id, SEL))objc_msgSend)(options, sel_registerName("canMakeAccountActive"));
-    if (authType != 2 || !canMakeActive) {
+    NSString *mediaType = ((id (*)(id, SEL))objc_msgSend)(options, sel_registerName("mediaType"));
+    if (mediaType) [fixtureSeenMediaTypes addObject:mediaType];
+    [fixtureSeenAuthTypes addObject:@(authType)];
+    if (!canMakeActive) {
         resultHandler(nil, [NSError errorWithDomain:@"FixtureBadOptions" code:99 userInfo:nil]);
         return;
     }
@@ -210,6 +215,14 @@ static NSUInteger fixtureStoreSignInCalls;
         resultHandler(result, nil);
     } else if (fixtureStoreSignInMode == 1) {
         resultHandler(nil, [NSError errorWithDomain:@"AMSErrorDomain" code:6 userInfo:nil]);
+    } else if (fixtureStoreSignInMode == 2) {
+        if ([mediaType isEqualToString:@"com.apple.AppleMediaServices.accountmediatype.books"]) {
+            resultHandler(nil, [NSError errorWithDomain:@"FixtureBooksFail" code:307 userInfo:nil]);
+        } else {
+            Class resultClass = NSClassFromString(@"AMSAuthenticateResult");
+            id result = [((id (*)(id, SEL, id))objc_msgSend)([resultClass alloc], sel_registerName("initWithAccount:"), nil) autorelease];
+            resultHandler(result, nil);
+        }
     } else {
         [[NSXPCConnection currentConnection] invalidate];
     }
@@ -606,22 +619,81 @@ int main(void) { @autoreleasepool {
     [signInListener resume];
     fixtureStoreSignInEndpoint=signInListener.endpoint;
     vmGuestStoreSignInConnectionFactory=VMFixtureStoreSignInConnection;
-    for (NSInteger testMode=0; testMode<3; testMode++) {
-        fixtureStoreSignInMode=testMode;
+    fixtureSeenMediaTypes=[[NSMutableArray alloc] init];
+    fixtureSeenAuthTypes=[[NSMutableArray alloc] init];
+    // Mode 0: all 3 media domains succeed (appstore Always=2, itunes SilentPreferred=0, books SilentPreferred=0)
+    fixtureStoreSignInMode=0;
+    fixtureStoreSignInCalls=0;
+    {
         dispatch_semaphore_t done=dispatch_semaphore_create(0);
-        __block BOOL gotOK=NO, gotCancelled=NO; __block int callbacks=0;
-        [delegate performAppStoreSignInWithCompletion:^(BOOL ok, BOOL cancelled, NSError *error) {
-            (void)error; callbacks++; gotOK=ok; gotCancelled=cancelled; dispatch_semaphore_signal(done);
+        __block NSUInteger activatedCount=0; __block BOOL gotCancelled=NO; __block int callbacks=0;
+        [delegate performUnifiedMediaSignInWithCompletion:^(NSArray *activatedDomains, BOOL cancelled, NSError *firstError) {
+            (void)firstError; callbacks++; activatedCount=activatedDomains.count; gotCancelled=cancelled; dispatch_semaphore_signal(done);
         }];
-        CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC)));
+        CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC)));
         usleep(100000);
-        CHECK(callbacks==1);
-        if (testMode==0) CHECK(gotOK && !gotCancelled);
-        else if (testMode==1) CHECK(!gotOK && gotCancelled);
-        else CHECK(!gotOK && !gotCancelled);
+        CHECK(callbacks==1 && activatedCount==3 && !gotCancelled && fixtureStoreSignInCalls==3);
+        CHECK(([fixtureSeenMediaTypes isEqual:@[
+            @"com.apple.AppleMediaServices.accountmediatype.appstore",
+            @"com.apple.AppleMediaServices.accountmediatype.itunes",
+            @"com.apple.AppleMediaServices.accountmediatype.books"]]));
+        CHECK(([fixtureSeenAuthTypes isEqual:@[@2, @0, @0]]));
         dispatch_release(done);
     }
-    CHECK(fixtureStoreSignInCalls==3);
+    // Mode 1: user cancels step 0 -> stops immediately (1 call, cancelled=YES)
+    [fixtureSeenMediaTypes removeAllObjects]; [fixtureSeenAuthTypes removeAllObjects];
+    fixtureStoreSignInMode=1;
+    fixtureStoreSignInCalls=0;
+    {
+        dispatch_semaphore_t done=dispatch_semaphore_create(0);
+        __block NSUInteger activatedCount=99; __block BOOL gotCancelled=NO; __block int callbacks=0;
+        [delegate performUnifiedMediaSignInWithCompletion:^(NSArray *activatedDomains, BOOL cancelled, NSError *firstError) {
+            (void)firstError; callbacks++; activatedCount=activatedDomains.count; gotCancelled=cancelled; dispatch_semaphore_signal(done);
+        }];
+        CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC)));
+        usleep(100000);
+        CHECK(callbacks==1 && activatedCount==0 && gotCancelled && fixtureStoreSignInCalls==1);
+        dispatch_release(done);
+    }
+    // Mode 2: partial success (appstore + itunes succeed, books fails)
+    [fixtureSeenMediaTypes removeAllObjects]; [fixtureSeenAuthTypes removeAllObjects];
+    fixtureStoreSignInMode=2;
+    fixtureStoreSignInCalls=0;
+    {
+        dispatch_semaphore_t done=dispatch_semaphore_create(0);
+        __block NSUInteger activatedCount=0; __block BOOL gotCancelled=NO; __block BOOL gotErr=NO; __block int callbacks=0;
+        [delegate performUnifiedMediaSignInWithCompletion:^(NSArray *activatedDomains, BOOL cancelled, NSError *firstError) {
+            callbacks++; activatedCount=activatedDomains.count; gotCancelled=cancelled; gotErr=(firstError!=nil); dispatch_semaphore_signal(done);
+        }];
+        CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC)));
+        usleep(100000);
+        CHECK(callbacks==1 && activatedCount==2 && !gotCancelled && gotErr && fixtureStoreSignInCalls==3);
+        dispatch_release(done);
+    }
+    // Mode 3: connection invalidated on step 0 -> finishes once with 0 activated
+    [fixtureSeenMediaTypes removeAllObjects]; [fixtureSeenAuthTypes removeAllObjects];
+    fixtureStoreSignInMode=3;
+    fixtureStoreSignInCalls=0;
+    {
+        dispatch_semaphore_t done=dispatch_semaphore_create(0);
+        __block NSUInteger activatedCount=99; __block BOOL gotCancelled=NO; __block int callbacks=0;
+        [delegate performUnifiedMediaSignInWithCompletion:^(NSArray *activatedDomains, BOOL cancelled, NSError *firstError) {
+            (void)firstError; callbacks++; activatedCount=activatedDomains.count; gotCancelled=cancelled; dispatch_semaphore_signal(done);
+        }];
+        CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC)));
+        usleep(100000);
+        CHECK(callbacks==1 && activatedCount==0 && !gotCancelled && fixtureStoreSignInCalls==1);
+        dispatch_release(done);
+    }
+    // Verify generic native media daemon snapshot/refresh (SIGTERM only, never SIGKILL)
+    strcpy(fixtureAkd.kp_proc.p_comm,"AMPLibraryAgent");fixtureAkd.kp_proc.p_pid=999993;
+    fixtureNativePath=VMGuestAMPLibraryAgentPath.fileSystemRepresentation;
+    VMGuestAkdSnapshot amp=VMCurrentGuestNativeProcess("AMPLibraryAgent",VMGuestAMPLibraryAgentPath);
+    CHECK(amp.pid==999993 && VMGuestNativeProcessUnchanged(amp,"AMPLibraryAgent",VMGuestAMPLibraryAgentPath));
+    NSUInteger ampTerms=fixtureTermCount, ampKills=fixtureKillCount;
+    CHECK(VMRefreshGuestNativeProcessSnapshot(amp,"AMPLibraryAgent",VMGuestAMPLibraryAgentPath));
+    CHECK(fixtureTermCount==ampTerms+1 && fixtureKillCount==ampKills);
+    [fixtureSeenMediaTypes release]; [fixtureSeenAuthTypes release];
     vmGuestStoreSignInConnectionFactory=NULL;
     [signInListener invalidate];
     [signInDelegate release];

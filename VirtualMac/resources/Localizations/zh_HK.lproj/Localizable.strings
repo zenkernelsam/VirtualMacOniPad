@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@核CPU · %@ GB內存 · %llu GB · %@%@";
 "%@ is not supported" = "不支援%@";
 "%@ is out of video memory. macOS may appear frozen." = "%@的顯示記憶體不足。macOS畫面可能會停止回應。";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@可能會遇到圖像和效能問題。建議使用macOS Ventura、macOS Sonoma或macOS Sequoia，以獲得最佳體驗。\\n\\n如果透明效果導致顯示異常，請前往系統設定 > 輔助使用 > 顯示器，開啟減少透明度。";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@可能會遇到圖像和效能問題。建議使用macOS Ventura、macOS Sonoma或macOS Sequoia，以獲得最佳體驗。\\\\n\\\\n如果透明效果導致顯示異常，請前往系統設定 > 輔助使用 > 顯示器，開啟減少透明度。";
 "%@ remaining" = "尚餘%@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ 已使用預覽的候選身分建立。Apple 服務配接器維持關閉，需先準備新的獨立 ADI 身分。啟動與登入仍待驗證；原虛擬機可供還原。";
-"%@\nState: %@\n%@\n\n" = "%@\\n狀態：%@\\n%@\\n\\n";
+"%@\nState: %@\n%@\n\n" = "%@\\\\n狀態：%@\\\\n%@\\\\n\\\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,8 +22,9 @@
 "Always On" = "永遠開啟";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "另一個usbmuxd服務在虛擬DFU設備進入RestoreOS前取得了控制權。請從Sileo卸載usbmuxd後重試。";
 "Another Virtual Mac Is Running" = "另一台虛擬Mac正在運行";
-"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "App Store 登入未完成。請確認媒體身分已準備就緒，然後再試。";
-"App Store sign-in succeeded. Open App Store to use your account." = "App Store 登入成功。請開啟 App Store 使用你的帳户。";
+"Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account." = "部分 Apple 媒體服務已完成登入。請開啟 App Store、音樂、TV 或書籍核對你的帳户。";
+"Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again." = "Apple 媒體服務登入未完成。請確認媒體身分已準備就緒，然後再試。";
+"Apple Media Services sign-in succeeded for App Store, Music, TV, and Books." = "Apple 媒體服務登入成功，已覆蓋 App Store、音樂、TV 和書籍。";
 "Apple Pencil Pressure" = "Apple Pencil壓力";
 "Apple Pencil Pressure and Tilt" = "Apple Pencil壓力與傾斜";
 "Apple Service Adapters" = "Apple 服務配接器";
@@ -258,7 +259,7 @@
 "Save" = "儲存";
 "Save a ZIP file containing logs and crash reports." = "儲存包含記錄和當機報告的ZIP檔案。";
 "Save Diagnostics to Files" = "將診斷資料儲存到「檔案」";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "螢幕錄影在問題發生後才開始，因此沒有錄下當時的情況。\\n\\n請繼續錄影，然後重複導致問題的步驟。此報告再次出現時，請儲存診斷，並將螢幕錄影和診斷ZIP都附加到Github問題中。";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "螢幕錄影在問題發生後才開始，因此沒有錄下當時的情況。\\\\n\\\\n請繼續錄影，然後重複導致問題的步驟。此報告再次出現時，請儲存診斷，並將螢幕錄影和診斷ZIP都附加到Github問題中。";
 "Scroll with Two Fingers" = "兩指觸控捲動";
 "Scrolling Speed" = "捲動速度";
 "Search" = "搜尋";
@@ -274,7 +275,7 @@
 "Show Minor Releases" = "顯示次要版本";
 "Show Version Details" = "顯示版本詳細資料";
 "Show Virtual Mac Controls" = "顯示虛擬Mac控制項";
-"Sign In to App Store…" = "登入 App Store…";
+"Sign In to Apple Media Services…" = "登入 Apple 媒體服務…";
 "Start" = "啓動";
 "Start %@" = "啓動%@";
 "Start in Recovery" = "在恢復模式中啓動";
@@ -371,9 +372,9 @@
 "Width" = "寬度";
 "Window Size" = "視窗大小";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "你也可以使用iMazing或Filza等app，將現有虛擬Mac包複製到/var/mobile/Media/VirtualMac。";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以為此虛擬Mac分配%llu至%lluGB記憶體，建議分配%lluGB。其餘記憶體將用於圖像處理和iOS。\\n\\n將記憶體分配至上限並不一定能提升虛擬Mac的效能，反而可能降低圖像效能和系統穩定性。";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以為此虛擬Mac分配%llu至%lluGB記憶體，建議分配%lluGB。其餘記憶體將用於圖像處理和iPadOS。\\n\\n將記憶體分配至上限並不一定能提升虛擬Mac的效能，反而可能降低圖像效能和系統穩定性。";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "你可以為此虛擬Mac分配%llu至%llu個處理器核心，建議分配%lu個。\\n\\n將處理器核心數設為上限並不一定能提升虛擬Mac的效能，因為iOS也需要處理器資源來處理系統工作。";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "你可以為此虛擬Mac分配%llu至%llu個處理器核心，建議分配%lu個。\\n\\n將處理器核心數設為上限並不一定能提升虛擬Mac的效能，因為iPadOS也需要處理器資源來處理系統工作。";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以為此虛擬Mac分配%llu至%lluGB記憶體，建議分配%lluGB。其餘記憶體將用於圖像處理和iOS。\\\\n\\\\n將記憶體分配至上限並不一定能提升虛擬Mac的效能，反而可能降低圖像效能和系統穩定性。";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以為此虛擬Mac分配%llu至%lluGB記憶體，建議分配%lluGB。其餘記憶體將用於圖像處理和iPadOS。\\\\n\\\\n將記憶體分配至上限並不一定能提升虛擬Mac的效能，反而可能降低圖像效能和系統穩定性。";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "你可以為此虛擬Mac分配%llu至%llu個處理器核心，建議分配%lu個。\\\\n\\\\n將處理器核心數設為上限並不一定能提升虛擬Mac的效能，因為iOS也需要處理器資源來處理系統工作。";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "你可以為此虛擬Mac分配%llu至%llu個處理器核心，建議分配%lu個。\\\\n\\\\n將處理器核心數設為上限並不一定能提升虛擬Mac的效能，因為iPadOS也需要處理器資源來處理系統工作。";
 "Your changes to this Virtual Mac will not be saved." = "你對此虛擬Mac所做的更改不會被保存。";
 "“%@” and all files stored in it will be permanently deleted." = "“%@”及其中存儲的所有文件將被永久刪除。";

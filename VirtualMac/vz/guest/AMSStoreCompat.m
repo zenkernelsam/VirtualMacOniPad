@@ -203,6 +203,10 @@ static void VMInstallStoreAdapter(void) {
         fprintf(stderr,"VMSTORE installed profile=macos-accounts type=2\n");
     } @finally { pthread_mutex_unlock(&storeInstallMutex); }
 }
+static BOOL VMStoreIsMediaAgentName(const char *name) {
+    return name && (!strcmp(name,"amsaccountsd") ||
+        !strcmp(name,"AMPLibraryAgent") || !strcmp(name,"commerce"));
+}
 static void VMStoreImageAdded(const struct mach_header *image, intptr_t slide) {
     (void)image; (void)slide;
     if (!VMStoreEnabled()) return;
@@ -213,12 +217,16 @@ static void VMStoreImageAdded(const struct mach_header *image, intptr_t slide) {
         VMInstallStoreAdapter();
         VMInstallStoreClientAdapter();
         VMInstallAppStoreAgentAuthRedirect();
+    } else if (VMStoreIsMediaAgentName(name)) {
+        VMInstallStoreAdapter();
+        VMInstallStoreClientAdapter();
     }
 }
 __attribute__((constructor)) static void VMStoreInitialize(void) {
     if (!VMStoreEnabled()) return;
     const char *name = getprogname();
-    if (!name || (strcmp(name,"accountsd") && strcmp(name,"storeuid") && strcmp(name,"appstoreagent"))) return;
+    if (!name || (strcmp(name,"accountsd") && strcmp(name,"storeuid") &&
+        strcmp(name,"appstoreagent") && !VMStoreIsMediaAgentName(name))) return;
     NSOperatingSystemVersion version = NSProcessInfo.processInfo.operatingSystemVersion;
     if (version.majorVersion != 15 || version.minorVersion != 6 || version.patchVersion != 1) {
         fprintf(stderr,"VMSTORE unsupported macOS profile\n"); return;
@@ -240,9 +248,14 @@ __attribute__((constructor)) static void VMStoreInitialize(void) {
         char logPath[PATH_MAX] = {0};
         BOOL resolved = VMStoreResolveUserTempLogPath("virtualmac-appstoreagent-events.log", logPath, sizeof(logPath));
         VMStoreClientConfigure(@"appstoreagent-client", resolved ? logPath : NULL);
+    } else if (VMStoreIsMediaAgentName(name)) {
+        char logPath[PATH_MAX] = {0};
+        BOOL resolved = VMStoreResolveUserTempLogPath("virtualmac-media-agents-events.log", logPath, sizeof(logPath));
+        NSString *role = [NSString stringWithFormat:@"%s-client", name];
+        VMStoreClientConfigure(role, resolved ? logPath : NULL);
     }
     // The Store proxy's own options are extended through Apple's known API.
-    // Direct App Store / account daemon signatures and their LV policy remain
-    // unchanged; loading this image in akd still installs neither role.
+    // Direct App Store / Music / TV / account daemon signatures and their LV
+    // policy remain unchanged; loading this image in akd installs no role.
     _dyld_register_func_for_add_image(VMStoreImageAdded);
 }

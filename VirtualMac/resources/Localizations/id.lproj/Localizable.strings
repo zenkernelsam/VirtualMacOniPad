@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · RAM %@ GB · %llu GB · %@%@";
 "%@ is not supported" = "%@ tidak didukung";
 "%@ is out of video memory. macOS may appear frozen." = "%@ kehabisan memori video. macOS mungkin tampak berhenti merespons.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ mungkin mengalami masalah kinerja atau grafis. Untuk pengalaman terbaik, gunakan macOS Ventura, macOS Sonoma, atau macOS Sequoia.\\n\\nJika efek transparansi menyebabkan masalah visual, nyalakan Kurangi Transparansi di Pengaturan Sistem > Aksesibilitas > Tampilan.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ mungkin mengalami masalah kinerja atau grafis. Untuk pengalaman terbaik, gunakan macOS Ventura, macOS Sonoma, atau macOS Sequoia.\\\\n\\\\nJika efek transparansi menyebabkan masalah visual, nyalakan Kurangi Transparansi di Pengaturan Sistem > Aksesibilitas > Tampilan.";
 "%@ remaining" = "%@ lagi";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ dibuat dengan kandidat yang dipratinjau. Adaptor Apple tetap nonaktif hingga identitas ADI mandiri baru disiapkan. Boot dan masuk belum diverifikasi; VM sumber disimpan untuk pemulihan.";
-"%@\nState: %@\n%@\n\n" = "%@\\nStatus: %@\\n%@\\n\\n";
+"%@\nState: %@\n%@\n\n" = "%@\\\\nStatus: %@\\\\n%@\\\\n\\\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,8 +22,9 @@
 "Always On" = "Selalu Nyala";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "Layanan usbmuxd lain mengambil alih perangkat DFU virtual sebelum masuk ke RestoreOS. Hapus instalasi usbmuxd dari Sileo, lalu coba lagi.";
 "Another Virtual Mac Is Running" = "Virtual Mac Lain Sedang Berjalan";
-"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "Masuk ke App Store belum selesai. Pastikan Identitas Media sudah disiapkan, lalu coba lagi.";
-"App Store sign-in succeeded. Open App Store to use your account." = "Berhasil masuk ke App Store. Buka App Store untuk menggunakan akun Anda.";
+"Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account." = "Masuk ke Layanan Media Apple selesai untuk beberapa layanan. Buka App Store, Musik, TV, atau Buku untuk memverifikasi akun Anda.";
+"Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again." = "Masuk ke Layanan Media Apple belum selesai. Pastikan Identitas Media sudah disiapkan, lalu coba lagi.";
+"Apple Media Services sign-in succeeded for App Store, Music, TV, and Books." = "Berhasil masuk ke Layanan Media Apple untuk App Store, Musik, TV, dan Buku.";
 "Apple Pencil Pressure" = "Tekanan Apple Pencil";
 "Apple Pencil Pressure and Tilt" = "Tekanan dan Kemiringan Apple Pencil";
 "Apple Service Adapters" = "Adaptor Layanan Apple";
@@ -258,7 +259,7 @@
 "Save" = "Simpan";
 "Save a ZIP file containing logs and crash reports." = "Simpan file ZIP yang berisi log dan laporan crash.";
 "Save Diagnostics to Files" = "Simpan Diagnostik ke File";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Perekaman layar dimulai setelah masalah terjadi, sehingga tidak merekam kejadian tersebut.\\n\\nTeruskan perekaman, lalu ulangi langkah yang menyebabkan masalah. Saat laporan ini muncul lagi, simpan diagnostik dan lampirkan rekaman layar serta ZIP diagnostik ke laporan Github Anda.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Perekaman layar dimulai setelah masalah terjadi, sehingga tidak merekam kejadian tersebut.\\\\n\\\\nTeruskan perekaman, lalu ulangi langkah yang menyebabkan masalah. Saat laporan ini muncul lagi, simpan diagnostik dan lampirkan rekaman layar serta ZIP diagnostik ke laporan Github Anda.";
 "Scroll with Two Fingers" = "Pengguliran Sentuh Dua Jari";
 "Scrolling Speed" = "Kecepatan Gulir";
 "Search" = "Cari";
@@ -274,7 +275,7 @@
 "Show Minor Releases" = "Tampilkan Rilis Minor";
 "Show Version Details" = "Tampilkan Detail Versi";
 "Show Virtual Mac Controls" = "Tampilkan Kontrol Virtual Mac";
-"Sign In to App Store…" = "Masuk ke App Store…";
+"Sign In to Apple Media Services…" = "Masuk ke Layanan Media Apple…";
 "Start" = "Mulai";
 "Start %@" = "Mulai %@";
 "Start in Recovery" = "Mulai dalam Pemulihan";
@@ -371,9 +372,9 @@
 "Width" = "Lebar";
 "Window Size" = "Ukuran Jendela";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "Anda juga dapat menyalin bundel Virtual Mac yang ada ke /var/mobile/Media/VirtualMac menggunakan app seperti iMazing atau Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Anda dapat mengalokasikan memori antara %llu dan %llu GB ke Mac virtual ini, dengan rekomendasi %llu GB. Sisa memori digunakan untuk pemrosesan grafis dan iOS.\\n\\nMengalokasikan memori dalam jumlah maksimum tidak menjamin peningkatan kinerja di Virtual Mac dan dapat menurunkan kinerja grafis serta stabilitas sistem.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Anda dapat mengalokasikan memori antara %llu dan %llu GB ke Mac virtual ini, dengan rekomendasi %llu GB. Sisa memori digunakan untuk pemrosesan grafis dan iPadOS.\\n\\nMengalokasikan memori dalam jumlah maksimum tidak menjamin peningkatan kinerja di Virtual Mac dan dapat menurunkan kinerja grafis serta stabilitas sistem.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Anda dapat mengalokasikan antara %llu dan %llu inti prosesor ke Mac virtual ini, dengan rekomendasi %lu inti.\\n\\nMengalokasikan jumlah maksimum inti prosesor tidak menjamin peningkatan kinerja di Virtual Mac karena iOS juga memerlukan daya pemrosesan untuk mengoordinasikan tugas sistem.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Anda dapat mengalokasikan antara %llu dan %llu inti prosesor ke Mac virtual ini, dengan rekomendasi %lu inti.\\n\\nMengalokasikan jumlah maksimum inti prosesor tidak menjamin peningkatan kinerja di Virtual Mac karena iPadOS juga memerlukan daya pemrosesan untuk mengoordinasikan tugas sistem.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Anda dapat mengalokasikan memori antara %llu dan %llu GB ke Mac virtual ini, dengan rekomendasi %llu GB. Sisa memori digunakan untuk pemrosesan grafis dan iOS.\\\\n\\\\nMengalokasikan memori dalam jumlah maksimum tidak menjamin peningkatan kinerja di Virtual Mac dan dapat menurunkan kinerja grafis serta stabilitas sistem.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Anda dapat mengalokasikan memori antara %llu dan %llu GB ke Mac virtual ini, dengan rekomendasi %llu GB. Sisa memori digunakan untuk pemrosesan grafis dan iPadOS.\\\\n\\\\nMengalokasikan memori dalam jumlah maksimum tidak menjamin peningkatan kinerja di Virtual Mac dan dapat menurunkan kinerja grafis serta stabilitas sistem.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Anda dapat mengalokasikan antara %llu dan %llu inti prosesor ke Mac virtual ini, dengan rekomendasi %lu inti.\\\\n\\\\nMengalokasikan jumlah maksimum inti prosesor tidak menjamin peningkatan kinerja di Virtual Mac karena iOS juga memerlukan daya pemrosesan untuk mengoordinasikan tugas sistem.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Anda dapat mengalokasikan antara %llu dan %llu inti prosesor ke Mac virtual ini, dengan rekomendasi %lu inti.\\\\n\\\\nMengalokasikan jumlah maksimum inti prosesor tidak menjamin peningkatan kinerja di Virtual Mac karena iPadOS juga memerlukan daya pemrosesan untuk mengoordinasikan tugas sistem.";
 "Your changes to this Virtual Mac will not be saved." = "Perubahan Anda pada Virtual Mac ini tidak akan disimpan.";
 "“%@” and all files stored in it will be permanently deleted." = "“%@” dan semua file yang tersimpan di dalamnya akan dihapus permanen.";

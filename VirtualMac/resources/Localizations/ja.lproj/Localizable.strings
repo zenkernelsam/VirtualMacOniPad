@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@はサポートされていません";
 "%@ is out of video memory. macOS may appear frozen." = "%@のビデオメモリが不足しています。macOSがフリーズしたように見える場合があります。";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@では、パフォーマンスやグラフィックスの問題が発生する可能性があります。最適な動作には、macOS Ventura、macOS Sonoma、またはmacOS Sequoiaを使用してください。\\n\\n透明効果で表示上の問題が発生する場合は、「システム設定」>「アクセシビリティ」>「ディスプレイ」で「透明度を下げる」をオンにしてください。";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@では、パフォーマンスやグラフィックスの問題が発生する可能性があります。最適な動作には、macOS Ventura、macOS Sonoma、またはmacOS Sequoiaを使用してください。\\\\n\\\\n透明効果で表示上の問題が発生する場合は、「システム設定」>「アクセシビリティ」>「ディスプレイ」で「透明度を下げる」をオンにしてください。";
 "%@ remaining" = "残り%@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ をプレビューした候補で作成しました。独立した新しい ADI ID の準備まで Apple サービスアダプターは無効です。起動とサインインは未検証です。元の VM に戻せます。";
-"%@\nState: %@\n%@\n\n" = "%@\\n状態：%@\\n%@\\n\\n";
+"%@\nState: %@\n%@\n\n" = "%@\\\\n状態：%@\\\\n%@\\\\n\\\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,8 +22,9 @@
 "Always On" = "常にオン";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "仮想DFUデバイスがRestoreOSに入る前に、別のusbmuxdサービスが制御を取得しました。Sileoからusbmuxdをアンインストールして、もう一度お試しください。";
 "Another Virtual Mac Is Running" = "別の仮想Macが実行中です";
-"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "App Storeへのサインインが完了しませんでした。メディアIDが準備されていることを確認して、もう一度お試しください。";
-"App Store sign-in succeeded. Open App Store to use your account." = "App Storeへのサインインに成功しました。App Storeを開いてアカウントを使用してください。";
+"Apple Media Services sign-in completed for some services. Open App Store, Music, TV, or Books to verify your account." = "一部のAppleメディアサービスへのサインインが完了しました。App Store、ミュージック、TV、またはブックを開いてアカウントを確認してください。";
+"Apple Media Services sign-in did not complete. Make sure Media Identity is prepared and try again." = "Appleメディアサービスへのサインインが完了しませんでした。メディアIDが準備されていることを確認して、もう一度お試しください。";
+"Apple Media Services sign-in succeeded for App Store, Music, TV, and Books." = "App Store、ミュージック、TV、ブックのAppleメディアサービスへのサインインに成功しました。";
 "Apple Pencil Pressure" = "Apple Pencilの筆圧";
 "Apple Pencil Pressure and Tilt" = "Apple Pencilの筆圧と傾き";
 "Apple Service Adapters" = "Apple サービスアダプター";
@@ -258,7 +259,7 @@
 "Save" = "保存";
 "Save a ZIP file containing logs and crash reports." = "ログとクラッシュレポートを含むZIPファイルを保存します。";
 "Save Diagnostics to Files" = "診断情報を「ファイル」に保存";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "問題の発生後に画面収録が始まったため、発生時の状況は記録されていません。\\n\\n収録を続けたまま、問題が発生した手順を繰り返してください。このレポートが再び表示されたら、診断を保存し、画面収録と診断ZIPの両方をGithubの問題に添付してください。";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "問題の発生後に画面収録が始まったため、発生時の状況は記録されていません。\\\\n\\\\n収録を続けたまま、問題が発生した手順を繰り返してください。このレポートが再び表示されたら、診断を保存し、画面収録と診断ZIPの両方をGithubの問題に添付してください。";
 "Scroll with Two Fingers" = "2本指のタッチでスクロール";
 "Scrolling Speed" = "スクロール速度";
 "Search" = "検索";
@@ -274,7 +275,7 @@
 "Show Minor Releases" = "マイナーリリースを表示";
 "Show Version Details" = "バージョンの詳細を表示";
 "Show Virtual Mac Controls" = "仮想Macのコントロールを表示";
-"Sign In to App Store…" = "App Storeにサインイン…";
+"Sign In to Apple Media Services…" = "Appleメディアサービスにサインイン…";
 "Start" = "開始";
 "Start %@" = "%@を起動";
 "Start in Recovery" = "復旧モードで起動";
@@ -371,9 +372,9 @@
 "Width" = "幅";
 "Window Size" = "ウインドウサイズ";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "iMazingやFilzaなどのアプリを使って、既存の仮想Macバンドルを/var/mobile/Media/VirtualMacにコピーすることもできます。";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "この仮想Macには%llu〜%lluGBのメモリを割り当てられます。推奨値は%lluGBです。残りのメモリはグラフィックス処理とiOSに使用されます。\\n\\nメモリを最大まで割り当てても仮想Macの性能が向上するとは限らず、グラフィックス性能やシステムの安定性が低下する場合があります。";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "この仮想Macには%llu〜%lluGBのメモリを割り当てられます。推奨値は%lluGBです。残りのメモリはグラフィックス処理とiPadOSに使用されます。\\n\\nメモリを最大まで割り当てても仮想Macの性能が向上するとは限らず、グラフィックス性能やシステムの安定性が低下する場合があります。";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "この仮想Macには%llu〜%llu個のプロセッサコアを割り当てられます。推奨値は%lu個です。\\n\\nプロセッサコアを最大数まで割り当てても仮想Macの性能が向上するとは限りません。iOSもシステムタスクの処理にプロセッサ性能を必要とします。";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "この仮想Macには%llu〜%llu個のプロセッサコアを割り当てられます。推奨値は%lu個です。\\n\\nプロセッサコアを最大数まで割り当てても仮想Macの性能が向上するとは限りません。iPadOSもシステムタスクの処理にプロセッサ性能を必要とします。";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "この仮想Macには%llu〜%lluGBのメモリを割り当てられます。推奨値は%lluGBです。残りのメモリはグラフィックス処理とiOSに使用されます。\\\\n\\\\nメモリを最大まで割り当てても仮想Macの性能が向上するとは限らず、グラフィックス性能やシステムの安定性が低下する場合があります。";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "この仮想Macには%llu〜%lluGBのメモリを割り当てられます。推奨値は%lluGBです。残りのメモリはグラフィックス処理とiPadOSに使用されます。\\\\n\\\\nメモリを最大まで割り当てても仮想Macの性能が向上するとは限らず、グラフィックス性能やシステムの安定性が低下する場合があります。";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "この仮想Macには%llu〜%llu個のプロセッサコアを割り当てられます。推奨値は%lu個です。\\\\n\\\\nプロセッサコアを最大数まで割り当てても仮想Macの性能が向上するとは限りません。iOSもシステムタスクの処理にプロセッサ性能を必要とします。";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "この仮想Macには%llu〜%llu個のプロセッサコアを割り当てられます。推奨値は%lu個です。\\\\n\\\\nプロセッサコアを最大数まで割り当てても仮想Macの性能が向上するとは限りません。iPadOSもシステムタスクの処理にプロセッサ性能を必要とします。";
 "Your changes to this Virtual Mac will not be saved." = "この仮想Macへの変更は保存されません。";
 "“%@” and all files stored in it will be permanently deleted." = "「%@」とその中に保存されているすべてのファイルは完全に削除されます。";

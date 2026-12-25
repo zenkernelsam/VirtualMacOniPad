@@ -108,7 +108,7 @@
 
 ### 2026-12-24 外部参考包全量审阅与路线决策
 
-- 100%审阅`VirtualMac-账号修复源码与说明-20261111.2`(210项)：仅修GS/`akd`独立ADI，无任何App Store/Music/TV/`accountsd`/type-2修复，已被本仓库原生C++ provider超越；内嵌`apple-auth`与仓库同版。
+- 100%审阅`VirtualMac-账号修复源码与说明-20261111.2`(210项)：仅修GS/`akd`独立ADI，无任何App Store/Music/TV/`accountsd`/type-2修复，已被本仓库原生C++ provider超越；内嵌`apple-auth`与仓库同版。其全部非重复文档与校验记录已按SSOT规范归档至`docs/archive/external-ref-20261111.2/`。
 - 双证确认`AMSAccountAuthenticationPlugin`在非致命`-45061`之后才合并`options.HTTPHeaders`（不破坏Mescal体签名）；实机只读证实`[AMSDevice deviceGUID]`与`store/identity.json["guid"]`不匹配(`EXACT_MATCH=False`)；全栈分化确认`App Store`购买/下载在LV=0 `appstoreagent`，`Music`/`TV`本体LV=1且内嵌`adid`/FairPlay DRM。
 - 完整路线对比（A: LV=0原生App Store路线 / B: 独立`AppStoreMacClient` / C: 排除合规红线 / D: 保留iCloud回归GPU与热点）及唤醒后第一步零代码验证见 `docs/APPLE-MEDIA-ROUTE-DECISION-20261224.md`；仅文档提交，未改源码或重打303。
 

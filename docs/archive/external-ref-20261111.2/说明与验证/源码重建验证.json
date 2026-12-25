@@ -1,0 +1,11 @@
+{
+  "rebuiltFromBackupSource": true,
+  "compiled": [
+    "guest_vsock_broker",
+    "native_anisette_27.dylib",
+    "archive_probe",
+    "libprobe.dylib"
+  ],
+  "codesignVerified": true,
+  "installed": false
+}

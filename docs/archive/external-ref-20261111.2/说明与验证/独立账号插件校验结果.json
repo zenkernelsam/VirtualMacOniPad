@@ -1,0 +1,35 @@
+{
+  "file": "VirtualMac_1.2.4-独立账号修复-20261111.2.deb",
+  "version": "2:1.2.4+617.repair20261111.2",
+  "sha256": "fbd745260695c6b793e6756211ed28061388f4695646bc7a0481427fbfeae3e3",
+  "bytes": 50362848,
+  "changedOuterFiles": [
+    "var/jb/Applications/VirtualMac.app/GuestTools/VirtualMacGuestTools.tar.gz",
+    "var/jb/Applications/VirtualMac.app/Info.plist",
+    "var/jb/Applications/VirtualMac.app/VirtualMac",
+    "var/jb/Applications/VirtualMac.app/_CodeSignature/CodeResources",
+    "var/jb/usr/share/VirtualMac/trustcache.txt"
+  ],
+  "tests": {
+    "freshProvisioning": true,
+    "repeatIdentityPreserved": true,
+    "partialStateFailsClosed": true,
+    "existingIdentityPreserved": true,
+    "privateStateBundled": false
+  },
+  "guestDeepSignatureVerified": true,
+  "hostSignatureVerified": true,
+  "fullIPadReinstallationTest": "pending",
+  "productionRuntimeModified": false,
+  "changedExistingGuestFiles": [
+    "Library/VirtualMac/Virtual Mac Guest Tools.app/Contents/Info.plist",
+    "Library/VirtualMac/Virtual Mac Guest Tools.app/Contents/MacOS/Virtual Mac Guest Tools",
+    "Library/VirtualMac/Virtual Mac Guest Tools.app/Contents/Resources/AccountBridge/guest_vsock_broker",
+    "Library/VirtualMac/Virtual Mac Guest Tools.app/Contents/Resources/AccountBridge/native_anisette_27.dylib",
+    "Library/VirtualMac/Virtual Mac Guest Tools.app/Contents/_CodeSignature/CodeResources"
+  ],
+  "addedComponentFiles": 18,
+  "allTrustcacheEntriesVerified": true,
+  "archiveStructureVerified": true,
+  "airdropFilesUnchanged": true
+}

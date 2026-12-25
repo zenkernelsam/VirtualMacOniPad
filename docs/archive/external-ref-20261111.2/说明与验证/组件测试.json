@@ -1,0 +1,7 @@
+{
+  "freshProvisioning": true,
+  "repeatIdentityPreserved": true,
+  "partialStateFailsClosed": true,
+  "existingIdentityPreserved": true,
+  "privateStateBundled": false
+}

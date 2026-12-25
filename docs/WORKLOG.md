@@ -1343,3 +1343,19 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
   - `VirtualMac/vz/guest/AMSStoreClientCompat.h` 与 `VirtualMacGuestToolsApp.m`：`VMStoreResolveUserTempLogPath` 与 `appStoreAgentDiagnosticLogPath` 增加 `realpath` 规范化，使 `/private/var/folders/...` 匹配 `appstoreagent` 沙盒写权限；
   - `VirtualMac/scripts/tests/guest-apple-services-policy-test.m`：新增真实 `AppleMediaServices` + 匿名 `NSXPCListener` 的 GuestTools App Store 登录单测（成功、取消 `AMSErrorDomain:6`、连接失效单次回调、忙态守卫）。
 - 回归全过，完整包 `VirtualMac_1.2.3_cfef4c84a3.deb`（`2:1.2.3+311.cfef4c84a3`，22,790,788 bytes，SHA256 `6449249e49bf025fa3b964c99c8ae7458810d7e13e1d17f61d6dbe76ab31a117`，GuestTools `311-778b0bcc9acc1236`）全部闸门通过（93 platform/min14.5、91 trustcache CDHash、8 strict 签名、57 guest 私有排除、`package-ownership-test` 交集 0，新 `AMSStoreCompat`/`GuestTools` 均区别于 308），已逐字节核验交付至 `VirtualMac/build/release/`、飞牛本地目录与 iPad File Provider 目录（`501:501` `0644`），保留 308/303 回滚。证据 `.diag/20261225-guesttools-appstore-signin/`。
+
+
+### 2026-12-25 13:37 `/goal` 完成：Build 313 Apple 媒体服务大一统方案构建与交付
+
+- 日志与只读盘点确认：
+  - macOS 15.6.1 所有 Apple 媒体 App 归属 3 个 `AMSAccountMediaType`：`appstore`（App Store）、`itunes`（Music / TV / Podcasts 共用）、`books`（Books），且 `AMSAuthenticateOptions.mediaType` 与 `authenticationType` 跨 `NSSecureCoding`/XPC 完整保留；
+  - `amsaccountsd`、`AMPLibraryAgent`、`commerce` 三个核心媒体后台守护进程均为 `LV=0` 且直接链接 `AppleMediaServices.framework`（前二者无沙盒，`commerce` 沙盒明确 `(allow network-outbound)`），此前仅因早启未带 4 库。
+- 功能冻结提交 `3d65a33958f318970e1b9fc560dc2671226279e2`（Build 313）：
+  - `VirtualMac/vz/guest/StoreProcessPolicy.h` & `AMSStoreCompat.m`：新增严格白名单角色 `VMStoreProcessMediaAgent = 4` 覆盖 `amsaccountsd`、`AMPLibraryAgent`、`commerce`（均强制 exact path、`VirtualMac2,1`、`24G90`、`uid>=501`、`vm==1`、有效平台签名、`LV=0`；`App Store`/`Music`/`TV`/`Books` 等 LV=1 本体仍严格排除），为其安装 type-2 `AMSAnisette` 与 `AMSAuthenticateTask` 独立 AMD 适配，日志落 `_DARWIN_USER_TEMP_DIR/virtualmac-media-agents-events.log`；
+  - `VirtualMac/vz/guest/VirtualMacGuestToolsApp.m`：
+    - 泛化原生进程温和刷新逻辑，4 库发布后按需对未映射 `AMSStoreCompat.dylib` 的 `appstoreagent`、`amsaccountsd`、`AMPLibraryAgent`、`commerce` 各发单次温和 `SIGTERM`（绝不 `SIGKILL`）；
+    - 将菜单栏登录入口升级为「登录 Apple 媒体服务…」（`Sign In to Apple Media Services…`），通过 `LV=0` `com.apple.storeuid` 按序执行 `appstore`（`Always=2` 弹一次框）→ `itunes`（`SilentPreferred=0` 复用首步返回账户）→ `books`（`SilentPreferred=0`），采用显式 MRC 递归状态机避免异步回调悬空，首步取消即静默中止，完成后如实反馈全成功/部分成功/未完成；
+  - `VirtualMac/resources/Localizations/*.lproj/Localizable.strings`：37 种语言全部更新并通过 `validate-localizations.py`（37 语言 / 380 UI 串）。
+- 全量回归全部通过：更新后的 `store-process-policy-test.c`（ASan+UBSan）、`guest-apple-services-policy-test.m`（MRC，覆盖全 3 域成功 / 首步取消中止 / 部分成功 / 连接失效单次回调 + `AMPLibraryAgent` 温和刷新）、`test-appstoreagent-redirect.py` 9/9、`test-store-client-compat.py` 15/15、`test-ams-store-compat.py` 28/28（ASan+UBSan）、native XPC/AMS、diagnostic log、SEP exit scope、install/client 与 3-arch `AMSStoreCompat.dylib`。
+- 完整包 `VirtualMac_1.2.3_3d65a33958.deb`（`2:1.2.3+313.3d65a33958`，`22,790,776` bytes，SHA256 `4c2102f75b1e4cd43e1d8532d0766283bd95f7c047765456b2fea557ac340b94`，GuestTools `313-b8ce21edddc3c744`）全量闸门通过（93 Mach-O platform=2 minos=14.5、91/91 trustcache CDHash、8/8 strict 签名、57 guest 私有排除、`package-ownership-test` 交集 0，新 `AMSStoreCompat` 与 `GuestTools` 均区别于 311 且匹配新编字节），已三处逐字节交付（repo release、飞牛本地、iPad File Provider `501:501`/`0644` via `192.168.64.1`），保留 311/308/303 回滚。证据 `.diag/20261225-unified-media-signin/`。
+- **实机边界如实标注**：当前 VM 仍运行 308（未安装 313），`Music.app`/`TV.app` 进程本体仍为 `LV=1`，大一统登录对 `itunes`/`books` 账户激活及 `Music`/`TV` 播放 DRM 的实际表现待用户安装 313 后实机验收。

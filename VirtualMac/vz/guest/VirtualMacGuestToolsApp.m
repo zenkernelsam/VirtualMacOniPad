@@ -258,6 +258,8 @@ static NSDictionary *VMDiagnosticStoreProxyEvents(NSData *data,VMGuestAkdSnapsho
 
 static NSString * const VMGuestAppStoreAgentPath =
     @"/System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstoreagent";
+static NSString * const VMGamepadScriptPath =
+    @"/Library/VirtualMac/Gamepad/Start VirtualMac Gamepad.command";
 static NSString * const VMGuestAmsAccountsdPath =
     @"/System/Library/PrivateFrameworks/AppleMediaServices.framework/Resources/amsaccountsd";
 static NSString * const VMGuestAMPLibraryAgentPath =
@@ -499,6 +501,7 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
 @property(nonatomic, retain) NSStatusItem *statusItem;
 @property(nonatomic, retain) NSMenuItem *statusMenuItem;
 @property(nonatomic, retain) NSMenuItem *openGLMenuItem;
+@property(nonatomic, retain) NSMenuItem *gamepadScriptMenuItem;
 @property(nonatomic, copy) NSString *readyToken;
 @property(nonatomic) NSUInteger dockIconCacheRepairAttempts;
 @property(nonatomic) NSTimeInterval dockIconCacheRepairTime;
@@ -1958,6 +1961,8 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     self.openGLMenuItem.state = enabled ? NSControlStateValueOn
                                         : NSControlStateValueOff;
     self.openGLMenuItem.enabled = [self guestSupportsOpenGL];
+    self.gamepadScriptMenuItem.enabled =
+        [NSFileManager.defaultManager fileExistsAtPath:VMGamepadScriptPath];
     self.statusItem.button.image = [self statusImageNamed:enabled
         ? @"vm.laptopcomputer.badge.checkmark" : @"vm.laptopcomputer"];
     self.statusItem.button.imageScaling = NSImageScaleProportionallyDown;
@@ -2023,6 +2028,13 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     [self applyOpenGL];
     [self startIndependentIdentity];
     [self updateMenu];
+}
+
+- (void)openGamepadScriptFolder:(NSMenuItem *)sender
+{
+    (void)sender;
+    NSURL *script = [NSURL fileURLWithPath:VMGamepadScriptPath];
+    [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[script]];
 }
 
 - (NSString *)productVersion
@@ -2094,6 +2106,10 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
         : VML(@"OpenGL Acceleration requires macOS Sonoma or later.")
         action:@selector(toggleOpenGL:) representedObject:nil];
     [menu addItem:self.openGLMenuItem];
+    self.gamepadScriptMenuItem = [self itemWithTitle:
+        VML(@"Open Gamepad Script Folder")
+        action:@selector(openGamepadScriptFolder:) representedObject:nil];
+    [menu addItem:self.gamepadScriptMenuItem];
     self.identityMenuItem = [self itemWithTitle:VML(@"Apple Services Identity")
         action:@selector(showAppleServices:) representedObject:nil];
     [menu addItem:self.identityMenuItem];

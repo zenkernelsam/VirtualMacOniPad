@@ -12,6 +12,7 @@ need_command xcrun
 
 OUT="${VZ_GUEST_TOOLS_BUILD:-$VZ_BUILD_ROOT/guest-tools}"
 OPENGL_OUT="$VZ_BUILD_ROOT/guest-opengl"
+GAMEPAD_RECEIVER="$VZ_BUILD_ROOT/guest-gamepad-probe"
 APP="$OUT/Virtual Mac Guest Tools.app"
 CONTENTS="$APP/Contents"
 MACOS="$CONTENTS/MacOS"
@@ -23,6 +24,7 @@ SYMBOL_CATALOG="$OUT/VirtualMacGuestTools.xcassets"
 "$SCRIPT_DIR/development/build-sepbridge-compat.sh"
 "$SCRIPT_DIR/development/build-independent-identity.sh"
 "$SCRIPT_DIR/development/build-ams-store-compat.sh"
+"$SCRIPT_DIR/development/build-guest-gamepad-probe.sh"
 
 if [[ -e "$OUT" ]]; then
     mv "$OUT" "${OUT}.previous.$(date +%Y%m%d-%H%M%S).$$"
@@ -94,6 +96,12 @@ cp "$VZ_REPO_ROOT/vz/guest/apply-sep-bridge.sh" "$PAYLOAD/Library/VirtualMac/"
 chmod 755 "$PAYLOAD/Library/VirtualMac/"*.sh
 cp "$OUT/com.mac.virtual.guest-tools.plist" \
     "$PAYLOAD/Library/LaunchAgents/"
+mkdir -p "$PAYLOAD/Library/VirtualMac/Gamepad"
+cp "$GAMEPAD_RECEIVER" "$PAYLOAD/Library/VirtualMac/Gamepad/VirtualMacGamepadReceiver"
+cp "$VZ_REPO_ROOT/vz/guest/Start VirtualMac Gamepad.command" \
+    "$PAYLOAD/Library/VirtualMac/Gamepad/Start VirtualMac Gamepad.command"
+chmod 755 "$PAYLOAD/Library/VirtualMac/Gamepad/VirtualMacGamepadReceiver" \
+    "$PAYLOAD/Library/VirtualMac/Gamepad/Start VirtualMac Gamepad.command"
 # Do not encode checkout provenance into the guest payload. macOS 27 launchd
 # rejects quarantined LaunchAgents even when their syntax, ownership, and code
 # signature are valid.

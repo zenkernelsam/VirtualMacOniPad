@@ -1894,6 +1894,7 @@ void VZRemovePaths(NSArray<NSString *> *paths)
         (void)action;
         self.options[@"AppleServicesEnabled"] = @YES;
         self.options[@"AppleServicesProfile"] = @"independent-v1";
+        self.options[@"AppleServicesIdentityResetRequired"] = @NO;
         [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:6]
             withRowAnimation:UITableViewRowAnimationNone];
     }]];

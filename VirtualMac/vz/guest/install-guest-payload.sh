@@ -18,6 +18,10 @@ AMSStoreCompat.dylib
 independent-identity-provider
 install-guest-payload.sh
 apply-sep-bridge.sh'
+if test -d "$payload/Gamepad"; then
+    items="$items
+Gamepad"
+fi
 printf '%s\n' "$items" > "$transaction/items"
 # Validate every code object before changing any live path.
 while IFS= read -r item; do
@@ -25,6 +29,13 @@ while IFS= read -r item; do
     cp -R "$payload/$item" "$transaction/stage/$item"
     case "$item" in
         *.sh) chmod 755 "$transaction/stage/$item"; /bin/sh -n "$transaction/stage/$item";;
+        Gamepad)
+            test -f "$transaction/stage/Gamepad/VirtualMacGamepadReceiver"
+            test -f "$transaction/stage/Gamepad/Start VirtualMac Gamepad.command"
+            chmod 755 "$transaction/stage/Gamepad/VirtualMacGamepadReceiver" \
+                "$transaction/stage/Gamepad/Start VirtualMac Gamepad.command"
+            /usr/bin/codesign --verify --strict "$transaction/stage/Gamepad/VirtualMacGamepadReceiver"
+            ;;
         *) /usr/bin/codesign --verify --strict "$transaction/stage/$item";;
     esac
 done < "$transaction/items"

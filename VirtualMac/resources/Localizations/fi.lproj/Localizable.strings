@@ -33,6 +33,8 @@
 "Archived Identities" = "Arkistoidut tunnisteet";
 "Audio and Acceleration" = "Ääni ja kiihdytys";
 "Audio Output" = "Äänilähtö";
+"Auto-Pause" = "Automaattitauko";
+"Auto-Pause When Locked" = "Keskeytä automaattisesti lukittaessa";
 "Available macOS Releases" = "Saatavilla olevat macOS-julkaisut";
 "Available macOS Versions" = "Saatavilla olevat macOS-versiot";
 "Because OpenGL acceleration requires Virtual Mac guest tools, turning off Virtual Mac guest tools will also turn off OpenGL acceleration. Apps such as Final Cut Pro mostly use Metal, but they check for OpenGL capabilities in order to launch." = "Koska OpenGL-kiihdytys vaatii Virtual Macin vierastyökalut, niiden poistaminen käytöstä poistaa käytöstä myös OpenGL-kiihdytyksen. Final Cut Pron kaltaiset apit käyttävät enimmäkseen Metalia, mutta tarkistavat OpenGL-ominaisuudet käynnistyäkseen.";
@@ -122,6 +124,8 @@
 "Download Xcode" = "Lataa Xcode";
 "Downloading macOS" = "Ladataan macOS:ää";
 "Downloads" = "Lataukset";
+"Eco Power Mode" = "Virransäästötila";
+"Eco Power Mode (60 Hz)" = "Virransäästötila (60 Hz)";
 "Enable Independent Identity" = "Ota riippumaton tunniste käyttöön";
 "Enable the independent-v1 identity profile for this VM. Guest Tools will guide identity preparation; iCloud and media sign-in are verified separately. Copied ADI identities stay blocked until a new identity is prepared. Disabling adapters preserves account data." = "Ottaa independent-v1-profiilin käyttöön. Guest Tools opastaa valmistelussa. iCloud- ja mediakirjautumiset tarkistetaan erikseen. Kopioidut ADI-tunnisteet estetään, kunnes uusi on valmisteltu. Käytöstäpoisto säilyttää tilitiedot.";
 "Enter six hexadecimal octets separated by colons." = "Syötä kuusi kaksoispistein erotettua heksadesimaalioktettia.";

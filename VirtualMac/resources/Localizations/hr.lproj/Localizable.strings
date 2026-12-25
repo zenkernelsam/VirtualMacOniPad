@@ -33,6 +33,8 @@
 "Archived Identities" = "Arhivirani identiteti";
 "Audio and Acceleration" = "Zvuk i ubrzanje";
 "Audio Output" = "Izlaz zvuka";
+"Auto-Pause" = "Automatska pauza";
+"Auto-Pause When Locked" = "Automatski pauziraj pri zaključavanju";
 "Available macOS Releases" = "Dostupna izdanja macOS-a";
 "Available macOS Versions" = "Dostupne verzije sustava macOS";
 "Because OpenGL acceleration requires Virtual Mac guest tools, turning off Virtual Mac guest tools will also turn off OpenGL acceleration. Apps such as Final Cut Pro mostly use Metal, but they check for OpenGL capabilities in order to launch." = "Budući da ubrzanje OpenGL-a zahtijeva gostujuće alate za Virtual Mac, njihovim isključivanjem isključit će se i ubrzanje OpenGL-a. Aplikacije kao što je Final Cut Pro uglavnom koriste Metal, ali pri pokretanju provjeravaju mogućnosti OpenGL-a.";
@@ -122,6 +124,8 @@
 "Download Xcode" = "Preuzmi Xcode";
 "Downloading macOS" = "Preuzimanje macOS-a";
 "Downloads" = "Preuzimanja";
+"Eco Power Mode" = "Štedni način";
+"Eco Power Mode (60 Hz)" = "Štedni način rada (60 Hz)";
 "Enable Independent Identity" = "Uključi neovisni identitet";
 "Enable the independent-v1 identity profile for this VM. Guest Tools will guide identity preparation; iCloud and media sign-in are verified separately. Copied ADI identities stay blocked until a new identity is prepared. Disabling adapters preserves account data." = "Uključuje independent-v1 za ovaj VM. Guest Tools vodi pripremu. Prijave u iCloud i medije provjeravaju se zasebno. Kopirani ADI identiteti blokirani su do pripreme novog. Isključivanje čuva podatke računa.";
 "Enter six hexadecimal octets separated by colons." = "Unesite šest heksadecimalnih okteta odvojenih dvotočkama.";

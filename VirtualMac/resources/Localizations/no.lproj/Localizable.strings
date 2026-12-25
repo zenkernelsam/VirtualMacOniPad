@@ -33,6 +33,8 @@
 "Archived Identities" = "Arkiverte identiteter";
 "Audio and Acceleration" = "Lyd og akselerasjon";
 "Audio Output" = "Lydutgang";
+"Auto-Pause" = "Autopause";
+"Auto-Pause When Locked" = "Sett automatisk på pause ved låsing";
 "Available macOS Releases" = "Tilgjengelige macOS-utgivelser";
 "Available macOS Versions" = "Tilgjengelige macOS-versjoner";
 "Because OpenGL acceleration requires Virtual Mac guest tools, turning off Virtual Mac guest tools will also turn off OpenGL acceleration. Apps such as Final Cut Pro mostly use Metal, but they check for OpenGL capabilities in order to launch." = "Fordi OpenGL-akselerasjon krever Virtual Mac-gjesteverktøy, blir OpenGL-akselerasjon også slått av når gjesteverktøyene slås av. Apper som Final Cut Pro bruker hovedsakelig Metal, men kontrollerer OpenGL-funksjoner for å kunne starte.";
@@ -122,6 +124,8 @@
 "Download Xcode" = "Last ned Xcode";
 "Downloading macOS" = "Laster ned macOS";
 "Downloads" = "Nedlastinger";
+"Eco Power Mode" = "Strømsparingsmodus";
+"Eco Power Mode (60 Hz)" = "Strømsparingsmodus (60 Hz)";
 "Enable Independent Identity" = "Aktiver uavhengig identitet";
 "Enable the independent-v1 identity profile for this VM. Guest Tools will guide identity preparation; iCloud and media sign-in are verified separately. Copied ADI identities stay blocked until a new identity is prepared. Disabling adapters preserves account data." = "Aktiverer independent-v1 for denne VM-en. Guest Tools veileder klargjøringen. iCloud- og medieinnlogging bekreftes separat. Kopierte ADI-identiteter blokkeres til en ny er klargjort. Deaktivering bevarer kontodata.";
 "Enter six hexadecimal octets separated by colons." = "Skriv inn seks heksadesimale oktetter atskilt med kolon.";

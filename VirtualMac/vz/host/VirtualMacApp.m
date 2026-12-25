@@ -19,6 +19,7 @@
 #import "VZGuestRuntimePolicy.h"
 #import "PVGDeviceInfoPolicy.h"
 #import "VZTrackpadScrollBridge.h"
+#import "VZPowerLifecycle.h"
 
 // Experimental Magic Trackpad pointing device (VZUSBTrackpadRelay.m).
 extern void VZUSBTrackpadRelayStart(id virtualMachine);
@@ -41,6 +42,8 @@ extern void VZUSBTrackpadRelaySetMouseHandler(void (*moved)(double dx, double dy
 #include <pthread.h>
 #include <sys/socket.h>
 #include <sys/sysctl.h>
+#include <sys/resource.h>
+#include <notify.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <arpa/inet.h>
@@ -118,6 +121,16 @@ static UITapGestureRecognizer *gSmartMagnifyRecognizer;
 static BOOL gSoftwareKeyboardRequested;
 static NSDate *gLastApplicationResignDate;
 static NSLayoutConstraint *gHUDHorizontalConstraint;
+static uint32_t gDisplayPresentationSuppressed;
+static uint32_t gEcoPowerMode;
+static BOOL gProtectedDataUnavailable;
+static BOOL gApplicationInBackground;
+static int gLockStateNotifyToken = -1;
+static int gBlankedScreenNotifyToken = -1;
+static VZPowerStateMachine gPowerStateMachine;
+static void applyEcoPowerMode(BOOL eco);
+static void updateDisplayPresentationState(BOOL force);
+static void installLockedScreenSuppression(void);
 static NSLayoutConstraint *gHUDVerticalConstraint;
 static IMP gOriginalFrameUpdate;
 static IMP gOriginalCursorUpdate;
@@ -1054,6 +1067,8 @@ static void resumeScrollFlush(void) {
         [gScrollDisplayLink retain];
         [gScrollDisplayLink addToRunLoop:NSRunLoop.mainRunLoop
                                  forMode:NSRunLoopCommonModes];
+        gScrollDisplayLink.preferredFramesPerSecond =
+            __atomic_load_n(&gEcoPowerMode, __ATOMIC_ACQUIRE) ? 60 : 0;
         gScrollDisplayLink.paused = YES;
     }
     gScrollDisplayLink.paused = NO;
@@ -3521,6 +3536,7 @@ static bool pencilVsockSend(uint8_t type, float pressure,
     [self updateHUDPosition];
     [(VZHUDView *)gHUDView refreshMenu];
     [self updateHUDVisibility];
+    applyEcoPowerMode([VZAppSettings.sharedSettings boolForKey:VZEcoPowerModeKey]);
     updateDisplayGeometry();
     if (gTouchScrollRecognizer) {
         BOOL enabled = [VZAppSettings.sharedSettings
@@ -3656,6 +3672,18 @@ static bool pencilVsockSend(uint8_t type, float pressure,
             placements.reverseObjectEnumerator.allObjects];
     UIMenu *moveMenu = [UIMenu menuWithTitle:VZL(@"Move Controls") children:placements];
     NSMutableArray *machineActions = [NSMutableArray array];
+    BOOL ecoEnabled = [VZAppSettings.sharedSettings boolForKey:VZEcoPowerModeKey];
+    UIAction *ecoToggle = [UIAction actionWithTitle:VZL(@"Eco Power Mode (60 Hz)")
+        image:[UIImage systemImageNamed:@"leaf"]
+        identifier:nil handler:^(UIAction *action) {
+        (void)action;
+        BOOL now = ![VZAppSettings.sharedSettings boolForKey:VZEcoPowerModeKey];
+        [VZAppSettings.sharedSettings setBool:now forKey:VZEcoPowerModeKey];
+        applyEcoPowerMode(now);
+        [(VZHUDView *)gHUDView refreshMenu];
+    }];
+    ecoToggle.state = ecoEnabled ? UIMenuElementStateOn : UIMenuElementStateOff;
+    [machineActions addObject:ecoToggle];
     if (UIScreen.screens.count > 1) {
         BOOL extEnabled = [VZAppSettings.sharedSettings
             boolForKey:VZExternalDisplayEnabledKey];
@@ -4485,6 +4513,9 @@ static void VZWriteInstallationAttempt(NSString *attemptPath, NSString *state,
     gDisplayLayer = nil;
     gDisplayContainer = nil;
     gFramebuffer = nil;
+    __atomic_store_n(&gDisplayPresentationSuppressed, 0u, __ATOMIC_RELEASE);
+    VZSetNSViewFrameRequestsSuppressed(NO);
+    VZPowerStateMachineReset(&gPowerStateMachine);
     [gFramebufferView release];
     gFramebufferView = nil;
     [gVirtualMachine release];
@@ -4637,6 +4668,258 @@ static void setStatus(NSString *status) {
     gStatusLabel.text = status;
 }
 
+static BOOL displayPresentationIsSuppressed(void) {
+    return __atomic_load_n(&gDisplayPresentationSuppressed, __ATOMIC_ACQUIRE) != 0;
+}
+
+static uint64_t lockNotifyState(int token) {
+    uint64_t state = 0;
+    if (token < 0)
+        return 0;
+    if (notify_get_state(token, &state) != NOTIFY_STATUS_OK)
+        return 0;
+    return state;
+}
+
+static BOOL displayIsUnavailable(void) {
+    if (lockNotifyState(gLockStateNotifyToken) != 0)
+        return YES;
+    if (lockNotifyState(gBlankedScreenNotifyToken) != 0)
+        return YES;
+    return gProtectedDataUnavailable || gApplicationInBackground;
+}
+
+static pid_t findChildVMMPid(void) {
+    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0};
+    size_t size = 0;
+    if (sysctl(mib, 4, NULL, &size, NULL, 0) != 0 || size == 0)
+        return -1;
+    struct kinfo_proc *procs = (struct kinfo_proc *)malloc(size);
+    if (!procs)
+        return -1;
+    pid_t found = -1;
+    uid_t myUID = getuid();
+    if (sysctl(mib, 4, procs, &size, NULL, 0) == 0) {
+        size_t count = size / sizeof(struct kinfo_proc);
+        for (size_t i = 0; i < count; i++) {
+            if (procs[i].kp_eproc.e_ucred.cr_uid != myUID)
+                continue;
+            // p_comm is truncated to MAXCOMLEN (16 bytes): "com.apple.Virtua"
+            if (strncmp(procs[i].kp_proc.p_comm, "com.apple.Virtua", 16) == 0) {
+                found = procs[i].kp_proc.p_pid;
+                break;
+            }
+        }
+    }
+    free(procs);
+    return found;
+}
+
+static void applyEcoPowerMode(BOOL eco) {
+    __atomic_store_n(&gEcoPowerMode, eco ? 1u : 0u, __ATOMIC_RELEASE);
+    if (gScrollDisplayLink)
+        gScrollDisplayLink.preferredFramesPerSecond = eco ? 60 : 0;
+    pid_t vmmPid = findChildVMMPid();
+    int rc = -1;
+    if (vmmPid > 1) {
+        rc = setpriority(PRIO_PROCESS, (id_t)vmmPid, eco ? 12 : 0);
+    }
+    printf("[VirtualMac] eco power mode=%d vmmPid=%d nice_rc=%d\n",
+           eco, (int)vmmPid, rc);
+}
+
+static void setGuestDisplayLayerAttached(BOOL attached) {
+    CALayer *layer = gDisplayLayer;
+    CALayer *containerLayer = gDisplayContainer.layer;
+    if (!layer || !containerLayer)
+        return;
+    if (attached) {
+        if (layer.superlayer != containerLayer)
+            [containerLayer insertSublayer:layer atIndex:0];
+        layer.hidden = NO;
+    } else {
+        layer.hidden = YES;
+        [layer removeFromSuperlayer];
+    }
+}
+
+static BOOL vmCanPauseNow(void) {
+    if (!gVirtualMachine || ![gVirtualMachine respondsToSelector:S("canPause")])
+        return NO;
+    return ((BOOL(*)(id, SEL))objc_msgSend)(gVirtualMachine, S("canPause"));
+}
+
+static BOOL vmCanResumeNow(void) {
+    if (!gVirtualMachine || ![gVirtualMachine respondsToSelector:S("canResume")])
+        return NO;
+    return ((BOOL(*)(id, SEL))objc_msgSend)(gVirtualMachine, S("canResume"));
+}
+
+static void executePowerLifecycleAction(VZPowerAction action);
+
+static void performVMPauseNow(uint64_t gen) {
+    id vm = [gVirtualMachine retain];
+    if (!vm || ![vm respondsToSelector:S("pauseWithCompletionHandler:")]) {
+        [vm release];
+        VZPowerStateMachineOnPauseCompleted(&gPowerStateMachine, gen, false, false);
+        return;
+    }
+    printf("[VirtualMac] auto-pausing VM (gen=%llu)\n", (unsigned long long)gen);
+    void (^handler)(NSError *) = ^(NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BOOL ok = (error == nil);
+            printf("[VirtualMac] VM auto-pause completed ok=%d err=%s\n",
+                   ok, error ? error.localizedDescription.UTF8String : "(none)");
+            VZPowerAction next = VZPowerStateMachineOnPauseCompleted(
+                &gPowerStateMachine, gen, ok, vmCanResumeNow());
+            executePowerLifecycleAction(next);
+            [vm release];
+        });
+    };
+    ((void(*)(id, SEL, id))objc_msgSend)(vm, S("pauseWithCompletionHandler:"), handler);
+}
+
+static void performVMResumeNow(uint64_t gen) {
+    id vm = [gVirtualMachine retain];
+    if (!vm || ![vm respondsToSelector:S("resumeWithCompletionHandler:")]) {
+        [vm release];
+        VZPowerStateMachineOnResumeCompleted(&gPowerStateMachine, gen, false, false, false);
+        return;
+    }
+    printf("[VirtualMac] auto-resuming VM (gen=%llu)\n", (unsigned long long)gen);
+    void (^handler)(NSError *) = ^(NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BOOL ok = (error == nil);
+            printf("[VirtualMac] VM auto-resume completed ok=%d err=%s\n",
+                   ok, error ? error.localizedDescription.UTF8String : "(none)");
+            BOOL autoPause = [VZAppSettings.sharedSettings boolForKey:VZAutoPauseOnBackgroundKey];
+            VZPowerAction next = VZPowerStateMachineOnResumeCompleted(
+                &gPowerStateMachine, gen, ok, autoPause, vmCanPauseNow());
+            if (ok && !displayIsUnavailable()) {
+                applyEcoPowerMode([VZAppSettings.sharedSettings boolForKey:VZEcoPowerModeKey]);
+                updateDisplayPresentationState(YES);
+            }
+            executePowerLifecycleAction(next);
+            [vm release];
+        });
+    };
+    ((void(*)(id, SEL, id))objc_msgSend)(vm, S("resumeWithCompletionHandler:"), handler);
+}
+
+static void executePowerLifecycleAction(VZPowerAction action) {
+    uint64_t gen = gPowerStateMachine.generation;
+    if (action == VZPowerActionSchedulePause) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            BOOL autoPause = [VZAppSettings.sharedSettings boolForKey:VZAutoPauseOnBackgroundKey];
+            VZPowerAction next = VZPowerStateMachineOnGraceTimerFired(
+                &gPowerStateMachine, gen, autoPause, displayIsUnavailable(), vmCanPauseNow());
+            executePowerLifecycleAction(next);
+        });
+    } else if (action == VZPowerActionPauseNow) {
+        performVMPauseNow(gen);
+    } else if (action == VZPowerActionResumeNow) {
+        performVMResumeNow(gen);
+    }
+}
+
+static void updateDisplayPresentationState(BOOL force) {
+    BOOL suppress = displayIsUnavailable();
+    BOOL wasSuppressed = displayPresentationIsSuppressed();
+    if (force || suppress != wasSuppressed) {
+        __atomic_store_n(&gDisplayPresentationSuppressed, suppress ? 1u : 0u,
+                         __ATOMIC_RELEASE);
+        VZSetNSViewFrameRequestsSuppressed(suppress);
+        setGuestDisplayLayerAttached(!suppress);
+        if (suppress) {
+            if (gExternalMirrorView)
+                gExternalMirrorView.layer.contents = nil;
+        } else {
+            updateDisplayGeometry();
+            NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+            for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+                if (![scene isKindOfClass:[UIWindowScene class]])
+                    continue;
+                for (UIWindow *window in ((UIWindowScene *)scene).windows)
+                    [center postNotificationName:
+                        NSWindowDidChangeOcclusionStateNotification object:window];
+            }
+        }
+        printf("[VirtualMac] display presentation %s lock=%llu blanked=%llu "
+               "protected-unavailable=%d background=%d attached=%d\n",
+               suppress ? "suspended" : "restored",
+               (unsigned long long)lockNotifyState(gLockStateNotifyToken),
+               (unsigned long long)lockNotifyState(gBlankedScreenNotifyToken),
+               gProtectedDataUnavailable, gApplicationInBackground,
+               gDisplayLayer != nil && gDisplayLayer.superlayer != nil);
+    }
+    BOOL autoPause = [VZAppSettings.sharedSettings boolForKey:VZAutoPauseOnBackgroundKey];
+    if (suppress) {
+        VZPowerAction action = VZPowerStateMachineOnUnavailable(
+            &gPowerStateMachine, autoPause, gVirtualMachine != nil, vmCanPauseNow());
+        executePowerLifecycleAction(action);
+    } else {
+        VZPowerAction action = VZPowerStateMachineOnAvailable(
+            &gPowerStateMachine, vmCanResumeNow());
+        executePowerLifecycleAction(action);
+    }
+}
+
+static void installLockedScreenSuppression(void) {
+    dispatch_queue_t mainQueue = dispatch_get_main_queue();
+    if (notify_register_dispatch("com.apple.springboard.lockstate",
+        &gLockStateNotifyToken, mainQueue, ^(int token) {
+            (void)token;
+            updateDisplayPresentationState(NO);
+        }) != NOTIFY_STATUS_OK) {
+        gLockStateNotifyToken = -1;
+    }
+    if (notify_register_dispatch("com.apple.springboard.hasBlankedScreen",
+        &gBlankedScreenNotifyToken, mainQueue, ^(int token) {
+            (void)token;
+            updateDisplayPresentationState(NO);
+        }) != NOTIFY_STATUS_OK) {
+        gBlankedScreenNotifyToken = -1;
+    }
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    static id protectedUnavailableObserver;
+    static id protectedAvailableObserver;
+    static id backgroundObserver;
+    static id foregroundObserver;
+    protectedUnavailableObserver = [[center addObserverForName:
+        UIApplicationProtectedDataWillBecomeUnavailable
+        object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            (void)note;
+            gProtectedDataUnavailable = YES;
+            updateDisplayPresentationState(NO);
+        }] retain];
+    protectedAvailableObserver = [[center addObserverForName:
+        UIApplicationProtectedDataDidBecomeAvailable
+        object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            (void)note;
+            gProtectedDataUnavailable = NO;
+            updateDisplayPresentationState(NO);
+        }] retain];
+    backgroundObserver = [[center addObserverForName:
+        UIApplicationDidEnterBackgroundNotification
+        object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            (void)note;
+            gApplicationInBackground = YES;
+            updateDisplayPresentationState(NO);
+        }] retain];
+    foregroundObserver = [[center addObserverForName:
+        UIApplicationWillEnterForegroundNotification
+        object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            (void)note;
+            gApplicationInBackground = NO;
+            updateDisplayPresentationState(NO);
+        }] retain];
+}
+
 static void traceFrameUpdate(id self, SEL selector, id framebuffer,
                              VZFrameUpdateSharedPtr update) {
     uint64_t count = __sync_add_and_fetch(&gFrameUpdateCount, 1);
@@ -4648,9 +4931,19 @@ static void traceFrameUpdate(id self, SEL selector, id framebuffer,
                shared ? shared->control : NULL);
     ((void(*)(id, SEL, id, VZFrameUpdateSharedPtr))gOriginalFrameUpdate)(
         self, selector, framebuffer, update);
-    // Mirror rendered frame to external display.
-    if (gExternalMirrorView && gDisplayLayer)
+    if (displayPresentationIsSuppressed())
+        return;
+    // Mirror rendered frame to external display (60 Hz paced in Eco Power Mode).
+    if (gExternalMirrorView && gDisplayLayer) {
+        if (__atomic_load_n(&gEcoPowerMode, __ATOMIC_ACQUIRE)) {
+            static CFAbsoluteTime lastEcoMirror = 0;
+            CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+            if (now - lastEcoMirror < (1.0 / 60.0))
+                return;
+            lastEcoMirror = now;
+        }
         gExternalMirrorView.layer.contents = gDisplayLayer.contents;
+    }
 }
 
 static UIImage *copyCursorImage(const uint8_t *cursor) {
@@ -6170,6 +6463,9 @@ static void startVirtualMachineWorker(UIView *container, id delegate,
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
             250 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
                 activateFramebuffer();
+                applyEcoPowerMode([VZAppSettings.sharedSettings
+                    boolForKey:VZEcoPowerModeKey]);
+                updateDisplayPresentationState(YES);
             });
         fprintf(stderr, "[GuestPolicy] start completion enabled=%d\n",
                 runtimePolicyEnabled);
@@ -6646,6 +6942,8 @@ static void disconnectExternalDisplay(void) {
     gLastInputWasDirectTouch = NO;
     gCursorSuppressedForDirectTouch = NO;
     installGCMouse();
+    installLockedScreenSuppression();
+    applyEcoPowerMode([VZAppSettings.sharedSettings boolForKey:VZEcoPowerModeKey]);
     gGamepadBridge = [VZGamepadBridge sharedBridge];
     [gGamepadBridge start];
     startHealthMonitor();

@@ -33,6 +33,8 @@
 "Archived Identities" = "संग्रहीत पहचानें";
 "Audio and Acceleration" = "ऑडियो और एक्सेलरेशन";
 "Audio Output" = "ऑडियो आउटपुट";
+"Auto-Pause" = "स्वतः विराम";
+"Auto-Pause When Locked" = "लॉक होने पर स्वतः विराम दें";
 "Available macOS Releases" = "उपलब्ध macOS रिलीज़";
 "Available macOS Versions" = "उपलब्ध macOS संस्करण";
 "Because OpenGL acceleration requires Virtual Mac guest tools, turning off Virtual Mac guest tools will also turn off OpenGL acceleration. Apps such as Final Cut Pro mostly use Metal, but they check for OpenGL capabilities in order to launch." = "OpenGL एक्सेलेरेशन के लिए Virtual Mac गेस्ट टूल्स आवश्यक हैं, इसलिए गेस्ट टूल्स बंद करने पर OpenGL एक्सेलेरेशन भी बंद हो जाएगा। Final Cut Pro जैसे ऐप मुख्य रूप से Metal का उपयोग करते हैं, लेकिन शुरू होने के लिए OpenGL क्षमताओं की जाँच करते हैं।";
@@ -122,6 +124,8 @@
 "Download Xcode" = "Xcode डाउनलोड करें";
 "Downloading macOS" = "macOS डाउनलोड हो रहा है";
 "Downloads" = "डाउनलोड";
+"Eco Power Mode" = "इको पावर मोड";
+"Eco Power Mode (60 Hz)" = "इको पावर मोड (60 Hz)";
 "Enable Independent Identity" = "स्वतंत्र पहचान सक्षम करें";
 "Enable the independent-v1 identity profile for this VM. Guest Tools will guide identity preparation; iCloud and media sign-in are verified separately. Copied ADI identities stay blocked until a new identity is prepared. Disabling adapters preserves account data." = "इस VM के लिए independent-v1 सक्षम करें। Guest Tools तैयारी में मदद करेगा। iCloud और मीडिया साइन इन अलग सत्यापित होंगे। नई ADI पहचान तैयार होने तक कॉपी की गई पहचानें अवरुद्ध रहेंगी। बंद करने से खाते का डेटा सुरक्षित रहता है।";
 "Enter six hexadecimal octets separated by colons." = "कोलन से अलग किए गए छह हेक्साडेसिमल ऑक्टेट दर्ज करें।";

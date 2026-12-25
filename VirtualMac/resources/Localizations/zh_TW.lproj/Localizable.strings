@@ -33,6 +33,8 @@
 "Archived Identities" = "身分檔案";
 "Audio and Acceleration" = "音訊與加速";
 "Audio Output" = "音訊輸出";
+"Auto-Pause" = "自動暫停";
+"Auto-Pause When Locked" = "鎖定或背景時自動暫停";
 "Available macOS Releases" = "可用的macOS版本";
 "Available macOS Versions" = "可用的macOS版本";
 "Because OpenGL acceleration requires Virtual Mac guest tools, turning off Virtual Mac guest tools will also turn off OpenGL acceleration. Apps such as Final Cut Pro mostly use Metal, but they check for OpenGL capabilities in order to launch." = "OpenGL加速需要虛擬Mac客體工具，因此關閉客體工具也會關閉OpenGL加速。Final Cut Pro等app主要使用Metal，但啟動時仍會檢查OpenGL功能。";
@@ -122,6 +124,8 @@
 "Download Xcode" = "下載Xcode";
 "Downloading macOS" = "正在下載macOS";
 "Downloads" = "下載項目";
+"Eco Power Mode" = "省電模式";
+"Eco Power Mode (60 Hz)" = "省電模式 (60 Hz)";
 "Enable Independent Identity" = "啟用獨立身分";
 "Enable the independent-v1 identity profile for this VM. Guest Tools will guide identity preparation; iCloud and media sign-in are verified separately. Copied ADI identities stay blocked until a new identity is prepared. Disabling adapters preserves account data." = "為此虛擬機啟用 independent-v1 身分設定。Guest Tools 會引導準備身分；iCloud 與媒體登入須分別驗證。新的 ADI 身分準備完成前，複製來的身分保持停用。關閉配接器會保留帳號資料。";
 "Enter six hexadecimal octets separated by colons." = "輸入六組以冒號分隔的十六進位制數。";

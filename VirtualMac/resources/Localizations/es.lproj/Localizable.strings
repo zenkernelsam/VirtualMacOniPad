@@ -33,6 +33,8 @@
 "Archived Identities" = "Identidades archivadas";
 "Audio and Acceleration" = "Audio y aceleración";
 "Audio Output" = "Salida de audio";
+"Auto-Pause" = "Pausa automática";
+"Auto-Pause When Locked" = "Pausar automáticamente al bloquear";
 "Available macOS Releases" = "Versiones disponibles de macOS";
 "Available macOS Versions" = "Versiones disponibles de macOS";
 "Because OpenGL acceleration requires Virtual Mac guest tools, turning off Virtual Mac guest tools will also turn off OpenGL acceleration. Apps such as Final Cut Pro mostly use Metal, but they check for OpenGL capabilities in order to launch." = "Como la aceleración OpenGL requiere las herramientas de invitado de Virtual Mac, al desactivarlas también se desactivará OpenGL. Apps como Final Cut Pro usan principalmente Metal, pero comprueban las funciones de OpenGL para poder abrirse.";
@@ -122,6 +124,8 @@
 "Download Xcode" = "Descargar Xcode";
 "Downloading macOS" = "Descargando macOS";
 "Downloads" = "Descargas";
+"Eco Power Mode" = "Modo ahorro";
+"Eco Power Mode (60 Hz)" = "Modo ahorro de energía (60 Hz)";
 "Enable Independent Identity" = "Activar identidad independiente";
 "Enable the independent-v1 identity profile for this VM. Guest Tools will guide identity preparation; iCloud and media sign-in are verified separately. Copied ADI identities stay blocked until a new identity is prepared. Disabling adapters preserves account data." = "Activa independent-v1 para esta VM. Guest Tools guiará la preparación. Los inicios de sesión de iCloud y multimedia se verifican por separado. Las identidades ADI copiadas se bloquean hasta preparar una nueva. Desactivar conserva los datos de la cuenta.";
 "Enter six hexadecimal octets separated by colons." = "Introduce seis octetos hexadecimales separados por dos puntos.";

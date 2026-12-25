@@ -27,6 +27,8 @@ NSString * const VZDebugLoggingKey = @"DebugLogging";
 NSString * const VZGamepadRelayEnabledKey = @"GamepadRelayEnabled";
 NSString * const VZGamepadDestinationKey = @"GamepadDestination";
 NSString * const VZGamepadTransportKey = @"GamepadTransport";
+NSString * const VZAutoPauseOnBackgroundKey = @"AutoPauseOnBackground";
+NSString * const VZEcoPowerModeKey = @"EcoPowerMode";
 NSString * const VZGamepadTransportVirtioSocket = @"vsock";
 NSString * const VZGamepadTransportUDP = @"udp";
 NSString * const VZDebugLoggingModeOff = @"off";
@@ -118,6 +120,8 @@ BOOL VZIsRootHideEnvironment(void)
         VZGamepadRelayEnabledKey: @NO,
         VZGamepadDestinationKey: @"",
         VZGamepadTransportKey: VZGamepadTransportVirtioSocket,
+        VZAutoPauseOnBackgroundKey: @YES,
+        VZEcoPowerModeKey: @NO,
     };
 }
 

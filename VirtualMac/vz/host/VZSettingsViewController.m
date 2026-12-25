@@ -235,7 +235,7 @@ static NSString *VZSettingsFittingTitle(UITableView *tableView,
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section
 {
     (void)tableView;
-    return section == 0 ? 4 : section == 1 ? 6 : section == 2 ? 5 :
+    return section == 0 ? 6 : section == 1 ? 6 : section == 2 ? 5 :
         section == 3 ? 3 : section == 4 ? 3 : section == 5 ? 2 :
         section == 6 ? 1 : 4;
 }
@@ -340,7 +340,7 @@ static NSString *VZSettingsFittingTitle(UITableView *tableView,
         NSString *visibility = [settings stringForKey:VZHUDVisibilityKey];
         cell.detailTextLabel.text = names[visibility] ?: VZL(@"On");
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    } else if (indexPath.section == 0) {
+    } else if (indexPath.section == 0 && indexPath.row == 3) {
         cell.textLabel.text = VZSettingsFittingTitle(tableView,
             VZL(@"Virtual Mac Controls Opacity"), VZL(@"Controls Opacity"), 196.0);
         UISlider *slider = [[[UISlider alloc] initWithFrame:
@@ -351,6 +351,24 @@ static NSString *VZSettingsFittingTitle(UITableView *tableView,
         [slider addTarget:self action:@selector(hudOpacityChanged:)
             forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = slider;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    } else if (indexPath.section == 0 && indexPath.row == 4) {
+        cell.textLabel.text = VZSettingsFittingTitle(tableView,
+            VZL(@"Auto-Pause When Locked"), VZL(@"Auto-Pause"), 67.0);
+        UISwitch *toggle = [[[UISwitch alloc] init] autorelease];
+        toggle.on = [settings boolForKey:VZAutoPauseOnBackgroundKey];
+        [toggle addTarget:self action:@selector(autoPauseToggleChanged:)
+            forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    } else if (indexPath.section == 0 && indexPath.row == 5) {
+        cell.textLabel.text = VZSettingsFittingTitle(tableView,
+            VZL(@"Eco Power Mode (60 Hz)"), VZL(@"Eco Power Mode"), 67.0);
+        UISwitch *toggle = [[[UISwitch alloc] init] autorelease];
+        toggle.on = [settings boolForKey:VZEcoPowerModeKey];
+        [toggle addTarget:self action:@selector(ecoPowerToggleChanged:)
+            forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
     } else if (indexPath.section == 1 && indexPath.row < 5) {
         NSArray *titles = @[VZL(@"Show Cursor When Using Touch"),
@@ -567,6 +585,16 @@ static NSString *VZSettingsFittingTitle(UITableView *tableView,
 - (void)autoDeleteToggleChanged:(UISwitch *)sender
 {
     [VZAppSettings.sharedSettings setBool:sender.on forKey:VZAutoDeleteRestoreImageKey];
+}
+
+- (void)autoPauseToggleChanged:(UISwitch *)sender
+{
+    [VZAppSettings.sharedSettings setBool:sender.on forKey:VZAutoPauseOnBackgroundKey];
+}
+
+- (void)ecoPowerToggleChanged:(UISwitch *)sender
+{
+    [VZAppSettings.sharedSettings setBool:sender.on forKey:VZEcoPowerModeKey];
 }
 
 - (void)hudOpacityChanged:(UISlider *)sender

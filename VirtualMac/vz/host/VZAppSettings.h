@@ -34,6 +34,8 @@ FOUNDATION_EXPORT NSString * const VZDebugLoggingKey;
 FOUNDATION_EXPORT NSString * const VZGamepadRelayEnabledKey;
 FOUNDATION_EXPORT NSString * const VZGamepadDestinationKey;
 FOUNDATION_EXPORT NSString * const VZGamepadTransportKey;
+FOUNDATION_EXPORT NSString * const VZAutoPauseOnBackgroundKey;
+FOUNDATION_EXPORT NSString * const VZEcoPowerModeKey;
 FOUNDATION_EXPORT NSString * const VZGamepadTransportVirtioSocket;
 FOUNDATION_EXPORT NSString * const VZGamepadTransportUDP;
 FOUNDATION_EXPORT NSString * const VZDebugLoggingModeOff;

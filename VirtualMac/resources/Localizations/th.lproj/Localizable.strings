@@ -33,6 +33,8 @@
 "Archived Identities" = "ตัวตนที่จัดเก็บ";
 "Audio and Acceleration" = "เสียงและการเร่งความเร็ว";
 "Audio Output" = "สัญญาณเสียงออก";
+"Auto-Pause" = "หยุดชั่วคราวอัตโนมัติ";
+"Auto-Pause When Locked" = "หยุดชั่วคราวอัตโนมัติเมื่อล็อกหน้าจอ";
 "Available macOS Releases" = "รุ่น macOS ที่พร้อมใช้งาน";
 "Available macOS Versions" = "เวอร์ชัน macOS ที่มีให้เลือก";
 "Because OpenGL acceleration requires Virtual Mac guest tools, turning off Virtual Mac guest tools will also turn off OpenGL acceleration. Apps such as Final Cut Pro mostly use Metal, but they check for OpenGL capabilities in order to launch." = "เนื่องจากการเร่งความเร็ว OpenGL ต้องใช้เครื่องมือเกสต์ของ Virtual Mac การปิดเครื่องมือเกสต์จะปิดการเร่งความเร็ว OpenGL ด้วย แอปอย่าง Final Cut Pro ใช้ Metal เป็นหลัก แต่จะตรวจสอบความสามารถของ OpenGL ก่อนเปิด";
@@ -122,6 +124,8 @@
 "Download Xcode" = "ดาวน์โหลด Xcode";
 "Downloading macOS" = "กำลังดาวน์โหลด macOS";
 "Downloads" = "รายการดาวน์โหลด";
+"Eco Power Mode" = "โหมดประหยัดพลังงาน";
+"Eco Power Mode (60 Hz)" = "โหมดประหยัดพลังงาน (60 Hz)";
 "Enable Independent Identity" = "เปิดตัวตนอิสระ";
 "Enable the independent-v1 identity profile for this VM. Guest Tools will guide identity preparation; iCloud and media sign-in are verified separately. Copied ADI identities stay blocked until a new identity is prepared. Disabling adapters preserves account data." = "เปิด independent-v1 สำหรับ VM นี้ Guest Tools จะแนะนำการเตรียมตัวตน การลงชื่อเข้า iCloud และสื่อต้องยืนยันแยกกัน ตัวตน ADI ที่คัดลอกจะถูกบล็อกจนกว่าจะเตรียมใหม่ การปิดยังคงเก็บข้อมูลบัญชี";
 "Enter six hexadecimal octets separated by colons." = "ป้อนเลขฐานสิบหกหกชุดคั่นด้วยเครื่องหมายทวิภาค";

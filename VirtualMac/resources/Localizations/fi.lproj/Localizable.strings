@@ -256,6 +256,7 @@
 "Reset Settings?" = "Nollataanko asetukset?";
 "Resolution" = "Resoluutio";
 "Resources" = "Resurssit";
+"Restart Virtual Mac Guest Tools" = "Käynnistä Virtual Mac Guest Tools uudelleen";
 "Resume" = "Jatka";
 "Save" = "Tallenna";
 "Save a ZIP file containing logs and crash reports." = "Tallenna lokit ja kaatumisraportit sisältävä ZIP-tiedosto.";

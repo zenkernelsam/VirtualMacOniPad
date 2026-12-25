@@ -487,6 +487,8 @@ static NSString *VML(NSString *key)
 @end
 
 static NSXPCConnection *(*vmGuestStoreSignInConnectionFactory)(void);
+static NSTimeInterval vmGuestMediaInterDomainDelaySeconds = 4.0;
+static NSTimeInterval vmGuestMediaRateLimitRetryDelaySeconds = 10.0;
 
 static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
 {
@@ -495,6 +497,34 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     if ([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSUserCancelledError) return YES;
     if ([error.domain isEqualToString:@"AMSErrorDomain"] && error.code == 6) return YES;
     return NO;
+}
+
+static BOOL VMGuestStoreErrorIsRateLimitedDepth(NSError *error, int depth)
+{
+    if (!error || depth > 4) return NO;
+    id statusCode = error.userInfo[@"AMSStatusCode"];
+    if ([statusCode respondsToSelector:@selector(integerValue)] && [statusCode integerValue] == 429) return YES;
+    if ([error.domain isEqualToString:@"AMSErrorDomain"] && error.code == 301) {
+        NSString *desc = error.localizedDescription;
+        NSString *debugDesc = error.userInfo[@"NSDebugDescription"];
+        if ((desc && [desc containsString:@"429"]) || (debugDesc && [debugDesc containsString:@"429"])) return YES;
+    }
+    id underlying = error.userInfo[NSUnderlyingErrorKey];
+    if ([underlying isKindOfClass:NSError.class] &&
+        VMGuestStoreErrorIsRateLimitedDepth((NSError *)underlying, depth + 1)) return YES;
+    id multiple = error.userInfo[@"NSMultipleUnderlyingErrorsKey"];
+    if ([multiple isKindOfClass:NSArray.class]) {
+        for (id item in (NSArray *)multiple) {
+            if ([item isKindOfClass:NSError.class] &&
+                VMGuestStoreErrorIsRateLimitedDepth((NSError *)item, depth + 1)) return YES;
+        }
+    }
+    return NO;
+}
+
+static BOOL VMGuestStoreErrorIsRateLimited(NSError *error)
+{
+    return VMGuestStoreErrorIsRateLimitedDepth(error, 0);
 }
 
 @interface VMGuestToolsDelegate : NSObject <NSApplicationDelegate, NSMenuDelegate>
@@ -1835,6 +1865,7 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
 
 - (void)runUnifiedMediaSignInDomains:(NSArray *)domains
                                index:(NSUInteger)index
+                             attempt:(NSUInteger)attempt
                            activated:(NSMutableArray *)activated
                       primaryAccount:(id)primaryAccount
                           firstError:(NSError *)firstError
@@ -1852,42 +1883,106 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     [activated retain];
     [primaryAccount retain];
     [firstError retain];
-    [self performMediaSignInForMediaType:mediaType
-                                 account:(index == 0 ? nil : primaryAccount)
-                      authenticationType:authType
-                              completion:^(id result, BOOL cancelled, NSError *error) {
-        if (cancelled && index == 0) {
-            if (savedCompletion) savedCompletion(@[], YES, error);
-        } else {
-            id nextAccount = primaryAccount;
-            NSError *nextError = firstError;
-            if (result != nil && error == nil) {
-                [activated addObject:mediaType];
-                if (index == 0 && [result respondsToSelector:sel_registerName("account")]) {
-                    id acct = ((id (*)(id, SEL))objc_msgSend)(result, sel_registerName("account"));
-                    if (acct) nextAccount = acct;
+    void (^executeStep)(void) = ^{
+        [self performMediaSignInForMediaType:mediaType
+                                     account:(index == 0 ? nil : primaryAccount)
+                          authenticationType:authType
+                                  completion:^(id result, BOOL cancelled, NSError *error) {
+            if (cancelled && index == 0) {
+                if (savedCompletion) savedCompletion(@[], YES, error);
+            } else if (index > 0 && attempt == 0 && (result == nil || error != nil) &&
+                       VMGuestStoreErrorIsRateLimited(error)) {
+                fprintf(stderr, "[GuestTools] media-signin domain=%s rate-limited (429), retrying after %.1fs\n",
+                    mediaType.UTF8String ?: "", vmGuestMediaRateLimitRetryDelaySeconds);
+                NSTimeInterval retryDelay = vmGuestMediaRateLimitRetryDelaySeconds;
+                if (retryDelay > 0.0) {
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(retryDelay * NSEC_PER_SEC)),
+                                   dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                        @autoreleasepool {
+                            [self runUnifiedMediaSignInDomains:domains
+                                                         index:index
+                                                       attempt:1
+                                                     activated:activated
+                                                primaryAccount:primaryAccount
+                                                    firstError:firstError
+                                                    completion:savedCompletion];
+                            [firstError release];
+                            [primaryAccount release];
+                            [activated release];
+                            [domains release];
+                            [savedCompletion release];
+                        }
+                    });
+                    return;
                 }
-            } else if (!nextError && error) {
-                nextError = error;
-            }
-            if (index == 0 && (result == nil || error != nil)) {
-                NSArray *snapshot = [[activated copy] autorelease];
-                if (savedCompletion) savedCompletion(snapshot, NO, nextError);
-            } else {
                 [self runUnifiedMediaSignInDomains:domains
-                                             index:index + 1
+                                             index:index
+                                           attempt:1
                                          activated:activated
-                                    primaryAccount:nextAccount
-                                        firstError:nextError
+                                    primaryAccount:primaryAccount
+                                        firstError:firstError
                                         completion:savedCompletion];
+            } else {
+                id nextAccount = primaryAccount;
+                NSError *nextError = firstError;
+                if (result != nil && error == nil) {
+                    [activated addObject:mediaType];
+                    if (index == 0 && [result respondsToSelector:sel_registerName("account")]) {
+                        id acct = ((id (*)(id, SEL))objc_msgSend)(result, sel_registerName("account"));
+                        if (acct) nextAccount = acct;
+                    }
+                } else if (!nextError && error) {
+                    nextError = error;
+                }
+                if (index == 0 && (result == nil || error != nil)) {
+                    NSArray *snapshot = [[activated copy] autorelease];
+                    if (savedCompletion) savedCompletion(snapshot, NO, nextError);
+                } else {
+                    [self runUnifiedMediaSignInDomains:domains
+                                                 index:index + 1
+                                               attempt:0
+                                             activated:activated
+                                        primaryAccount:nextAccount
+                                            firstError:nextError
+                                            completion:savedCompletion];
+                }
             }
-        }
-        [firstError release];
-        [primaryAccount release];
-        [activated release];
-        [domains release];
-        [savedCompletion release];
-    }];
+            [firstError release];
+            [primaryAccount release];
+            [activated release];
+            [domains release];
+            [savedCompletion release];
+        }];
+    };
+    NSTimeInterval paceDelay = (index > 0 && attempt == 0) ? vmGuestMediaInterDomainDelaySeconds : 0.0;
+    if (paceDelay > 0.0) {
+        void (^savedStep)(void) = [executeStep copy];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(paceDelay * NSEC_PER_SEC)),
+                       dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+            @autoreleasepool {
+                savedStep();
+                [savedStep release];
+            }
+        });
+    } else {
+        executeStep();
+    }
+}
+
+- (void)runUnifiedMediaSignInDomains:(NSArray *)domains
+                               index:(NSUInteger)index
+                           activated:(NSMutableArray *)activated
+                      primaryAccount:(id)primaryAccount
+                          firstError:(NSError *)firstError
+                          completion:(void (^)(NSArray *activatedDomains, BOOL cancelled, NSError *firstError))completion
+{
+    [self runUnifiedMediaSignInDomains:domains
+                                 index:index
+                               attempt:0
+                             activated:activated
+                        primaryAccount:primaryAccount
+                            firstError:firstError
+                            completion:completion];
 }
 
 - (void)performUnifiedMediaSignInWithCompletion:(void (^)(NSArray *activatedDomains, BOOL cancelled, NSError *firstError))completion
@@ -2110,6 +2205,7 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
         VML(@"Open Gamepad Script Folder")
         action:@selector(openGamepadScriptFolder:) representedObject:nil];
     [menu addItem:self.gamepadScriptMenuItem];
+    [menu addItem:NSMenuItem.separatorItem];
     self.identityMenuItem = [self itemWithTitle:VML(@"Apple Services Identity")
         action:@selector(showAppleServices:) representedObject:nil];
     [menu addItem:self.identityMenuItem];
@@ -2155,11 +2251,44 @@ static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
     [menu addItem:[self itemWithTitle:VML(@"Report Issue")
         action:@selector(openSupport:) representedObject:
         @"https://nfzerox.github.io/virtual-mac/issues/"]];
+    [menu addItem:NSMenuItem.separatorItem];
+    [menu addItem:[self itemWithTitle:VML(@"Restart Virtual Mac Guest Tools")
+        action:@selector(restartGuestTools:) representedObject:nil]];
     self.statusItem.menu = menu;
     [self updateMenu];
     [self refreshIdentityStatus];
     self.identityStatusTimer = [NSTimer scheduledTimerWithTimeInterval:15.0
         target:self selector:@selector(identityStatusTick:) userInfo:nil repeats:YES];
+}
+
+- (void)applicationWillTerminate:(NSNotification *)notification
+{
+    (void)notification;
+    [self.identityStatusTimer invalidate];
+    self.identityStatusTimer = nil;
+    [self stopIdentityTask:self.identityServer];
+    self.identityServer = nil;
+}
+
+- (void)restartGuestTools:(NSMenuItem *)sender
+{
+    (void)sender;
+    fprintf(stderr, "[GuestTools] restart requested by user\n");
+    [self.identityStatusTimer invalidate];
+    self.identityStatusTimer = nil;
+    [self stopIdentityTask:self.identityServer];
+    self.identityServer = nil;
+    self.identityPort = nil;
+    self.identityToken = nil;
+    NSString *target = [NSString stringWithFormat:@"gui/%u/com.mac.virtual.guest-tools", getuid()];
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    task.launchPath = @"/bin/launchctl";
+    task.arguments = @[@"kickstart", @"-k", target];
+    @try {
+        [task launch];
+    } @catch (NSException *exception) {
+        fprintf(stderr, "[GuestTools] restart kickstart failed: %s\n", exception.reason.UTF8String ?: "");
+    }
 }
 
 - (BOOL)beginGuestToolsInitialization

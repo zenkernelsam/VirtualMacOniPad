@@ -256,6 +256,7 @@
 "Reset Settings?" = "Ayarlar Sıfırlansın mı?";
 "Resolution" = "Çözünürlük";
 "Resources" = "Kaynaklar";
+"Restart Virtual Mac Guest Tools" = "Virtual Mac Guest Tools’u Yeniden Başlat";
 "Resume" = "Sürdür";
 "Save" = "Kaydet";
 "Save a ZIP file containing logs and crash reports." = "Günlükleri ve çökme raporlarını içeren bir ZIP dosyası kaydedin.";

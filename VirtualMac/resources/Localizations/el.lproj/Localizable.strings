@@ -256,6 +256,7 @@
 "Reset Settings?" = "Επαναφορά ρυθμίσεων;";
 "Resolution" = "Ανάλυση";
 "Resources" = "Πόροι";
+"Restart Virtual Mac Guest Tools" = "Επανεκκίνηση του Virtual Mac Guest Tools";
 "Resume" = "Συνέχιση";
 "Save" = "Αποθήκευση";
 "Save a ZIP file containing logs and crash reports." = "Αποθηκεύστε ένα αρχείο ZIP που περιέχει αρχεία καταγραφής και αναφορές κατάρρευσης.";

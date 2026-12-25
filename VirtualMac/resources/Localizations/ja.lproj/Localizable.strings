@@ -256,6 +256,7 @@
 "Reset Settings?" = "設定をリセットしますか？";
 "Resolution" = "解像度";
 "Resources" = "リソース";
+"Restart Virtual Mac Guest Tools" = "Virtual Mac Guest Tools を再起動";
 "Resume" = "再開";
 "Save" = "保存";
 "Save a ZIP file containing logs and crash reports." = "ログとクラッシュレポートを含むZIPファイルを保存します。";

@@ -256,6 +256,7 @@
 "Reset Settings?" = "Ripristinare le impostazioni?";
 "Resolution" = "Risoluzione";
 "Resources" = "Risorse";
+"Restart Virtual Mac Guest Tools" = "Riavvia Virtual Mac Guest Tools";
 "Resume" = "Riprendi";
 "Save" = "Salva";
 "Save a ZIP file containing logs and crash reports." = "Salva un file ZIP contenente registri e resoconti degli arresti anomali.";

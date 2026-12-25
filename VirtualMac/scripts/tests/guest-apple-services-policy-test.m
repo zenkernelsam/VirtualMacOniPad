@@ -213,6 +213,18 @@ static NSMutableArray *fixtureSeenAuthTypes;
         Class resultClass = NSClassFromString(@"AMSAuthenticateResult");
         id result = [((id (*)(id, SEL, id))objc_msgSend)([resultClass alloc], sel_registerName("initWithAccount:"), nil) autorelease];
         resultHandler(result, nil);
+    } else if (fixtureStoreSignInMode == 4) {
+        if ([mediaType hasSuffix:@".itunes"] && fixtureStoreSignInCalls == 2) {
+            NSError *u429 = [NSError errorWithDomain:@"AMSErrorDomain" code:301
+                userInfo:@{@"AMSStatusCode": @429, NSLocalizedDescriptionKey: @"Invalid Status Code"}];
+            NSError *outer = [NSError errorWithDomain:@"AMSErrorDomain" code:100
+                userInfo:@{@"NSMultipleUnderlyingErrorsKey": @[u429]}];
+            resultHandler(nil, outer);
+        } else {
+            Class resultClass = NSClassFromString(@"AMSAuthenticateResult");
+            id result = [((id (*)(id, SEL, id))objc_msgSend)([resultClass alloc], sel_registerName("initWithAccount:"), nil) autorelease];
+            resultHandler(result, nil);
+        }
     } else if (fixtureStoreSignInMode == 1) {
         resultHandler(nil, [NSError errorWithDomain:@"AMSErrorDomain" code:6 userInfo:nil]);
     } else if (fixtureStoreSignInMode == 2) {
@@ -619,6 +631,8 @@ int main(void) { @autoreleasepool {
     [signInListener resume];
     fixtureStoreSignInEndpoint=signInListener.endpoint;
     vmGuestStoreSignInConnectionFactory=VMFixtureStoreSignInConnection;
+    vmGuestMediaInterDomainDelaySeconds=0.01;
+    vmGuestMediaRateLimitRetryDelaySeconds=0.01;
     fixtureSeenMediaTypes=[[NSMutableArray alloc] init];
     fixtureSeenAuthTypes=[[NSMutableArray alloc] init];
     // Mode 0: all 3 media domains succeed (appstore Always=2, itunes SilentPreferred=0, books SilentPreferred=0)
@@ -683,6 +697,26 @@ int main(void) { @autoreleasepool {
         CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC)));
         usleep(100000);
         CHECK(callbacks==1 && activatedCount==0 && !gotCancelled && fixtureStoreSignInCalls==1);
+        dispatch_release(done);
+    }
+    // Mode 4: itunes hits HTTP 429 once -> backs off and retries once -> all 3 succeed
+    [fixtureSeenMediaTypes removeAllObjects]; [fixtureSeenAuthTypes removeAllObjects];
+    fixtureStoreSignInMode=4;
+    fixtureStoreSignInCalls=0;
+    {
+        dispatch_semaphore_t done=dispatch_semaphore_create(0);
+        __block NSUInteger activatedCount=0; __block BOOL gotCancelled=NO; __block BOOL gotErr=NO; __block int callbacks=0;
+        [delegate performUnifiedMediaSignInWithCompletion:^(NSArray *activatedDomains, BOOL cancelled, NSError *firstError) {
+            callbacks++; activatedCount=activatedDomains.count; gotCancelled=cancelled; gotErr=(firstError!=nil); dispatch_semaphore_signal(done);
+        }];
+        CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,5*NSEC_PER_SEC)));
+        usleep(100000);
+        CHECK(callbacks==1 && activatedCount==3 && !gotCancelled && !gotErr && fixtureStoreSignInCalls==4);
+        CHECK(([fixtureSeenMediaTypes isEqual:@[
+            @"com.apple.AppleMediaServices.accountmediatype.appstore",
+            @"com.apple.AppleMediaServices.accountmediatype.itunes",
+            @"com.apple.AppleMediaServices.accountmediatype.itunes",
+            @"com.apple.AppleMediaServices.accountmediatype.books"]]));
         dispatch_release(done);
     }
     // Verify generic native media daemon snapshot/refresh (SIGTERM only, never SIGKILL)

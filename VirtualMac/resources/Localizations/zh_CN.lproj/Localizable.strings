@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@核CPU · %@ GB内存 · %llu GB · %@%@";
 "%@ is not supported" = "不支持%@";
 "%@ is out of video memory. macOS may appear frozen." = "%@显存不足。macOS画面可能卡住。";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@可能会遇到图形和性能问题。建议使用macOS Ventura、macOS Sonoma或macOS Sequoia，以获得最佳体验。\n\n如果透明效果导致显示异常，请前往系统设置 > 辅助功能 > 显示，开启降低透明度。";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@可能会遇到图形和性能问题。建议使用macOS Ventura、macOS Sonoma或macOS Sequoia，以获得最佳体验。\\n\\n如果透明效果导致显示异常，请前往系统设置 > 辅助功能 > 显示，开启降低透明度。";
 "%@ remaining" = "剩余%@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ 已使用预览的候选身份创建。Apple 服务适配器保持关闭，需先准备新的独立 ADI 身份。启动和登录仍待验证；原虚拟机可作为回退。";
-"%@\nState: %@\n%@\n\n" = "%@\n状态：%@\n%@\n\n";
+"%@\nState: %@\n%@\n\n" = "%@\\n状态：%@\\n%@\\n\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,6 +22,8 @@
 "Always On" = "始终开启";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "另一个usbmuxd服务在虚拟DFU设备进入RestoreOS前取得了控制权。请从Sileo卸载usbmuxd后重试。";
 "Another Virtual Mac Is Running" = "另一台虚拟Mac正在运行";
+"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "App Store 登录未完成。请确认媒体身份已准备就绪，然后重试。";
+"App Store sign-in succeeded. Open App Store to use your account." = "App Store 登录成功。请打开 App Store 使用您的账户。";
 "Apple Pencil Pressure" = "Apple Pencil压力";
 "Apple Pencil Pressure and Tilt" = "Apple Pencil压感与倾斜";
 "Apple Service Adapters" = "Apple 服务适配器";
@@ -256,7 +258,7 @@
 "Save" = "保存";
 "Save a ZIP file containing logs and crash reports." = "保存包含日志和崩溃报告的ZIP文件。";
 "Save Diagnostics to Files" = "将诊断信息存储到“文件”";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "屏幕录制在问题发生后才开始，因此没有录下当时的情况。\n\n请继续录制，然后重复导致问题的步骤。此报告再次出现时，请保存诊断，并将屏幕录制和诊断ZIP都附加到Github问题中。";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "屏幕录制在问题发生后才开始，因此没有录下当时的情况。\\n\\n请继续录制，然后重复导致问题的步骤。此报告再次出现时，请保存诊断，并将屏幕录制和诊断ZIP都附加到Github问题中。";
 "Scroll with Two Fingers" = "两指触摸滚动";
 "Scrolling Speed" = "滚动速度";
 "Search" = "搜索";
@@ -272,6 +274,7 @@
 "Show Minor Releases" = "显示次要版本";
 "Show Version Details" = "显示版本详情";
 "Show Virtual Mac Controls" = "显示虚拟Mac控制项";
+"Sign In to App Store…" = "登录 App Store…";
 "Start" = "启动";
 "Start %@" = "启动%@";
 "Start in Recovery" = "在恢复模式中启动";
@@ -368,9 +371,9 @@
 "Width" = "宽度";
 "Window Size" = "窗口大小";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "你也可以使用iMazing或Filza等app，将现有虚拟Mac包复制到/var/mobile/Media/VirtualMac。";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以为此虚拟Mac分配%llu至%lluGB内存，建议分配%lluGB。剩余内存将用于图形处理和iOS。\n\n将内存分配至上限并不一定能提升虚拟Mac的性能，反而可能降低图形性能和系统稳定性。";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以为此虚拟Mac分配%llu至%lluGB内存，建议分配%lluGB。剩余内存将用于图形处理和iPadOS。\n\n将内存分配至上限并不一定能提升虚拟Mac的性能，反而可能降低图形性能和系统稳定性。";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "你可以为此虚拟Mac分配%llu至%llu个处理器核心，建议分配%lu个。\n\n将处理器核心数设为上限并不一定能提升虚拟Mac的性能，因为iOS也需要处理器资源来处理系统任务。";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "你可以为此虚拟Mac分配%llu至%llu个处理器核心，建议分配%lu个。\n\n将处理器核心数设为上限并不一定能提升虚拟Mac的性能，因为iPadOS也需要处理器资源来处理系统任务。";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以为此虚拟Mac分配%llu至%lluGB内存，建议分配%lluGB。剩余内存将用于图形处理和iOS。\\n\\n将内存分配至上限并不一定能提升虚拟Mac的性能，反而可能降低图形性能和系统稳定性。";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "你可以为此虚拟Mac分配%llu至%lluGB内存，建议分配%lluGB。剩余内存将用于图形处理和iPadOS。\\n\\n将内存分配至上限并不一定能提升虚拟Mac的性能，反而可能降低图形性能和系统稳定性。";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "你可以为此虚拟Mac分配%llu至%llu个处理器核心，建议分配%lu个。\\n\\n将处理器核心数设为上限并不一定能提升虚拟Mac的性能，因为iOS也需要处理器资源来处理系统任务。";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "你可以为此虚拟Mac分配%llu至%llu个处理器核心，建议分配%lu个。\\n\\n将处理器核心数设为上限并不一定能提升虚拟Mac的性能，因为iPadOS也需要处理器资源来处理系统任务。";
 "Your changes to this Virtual Mac will not be saved." = "你对此虚拟Mac所做的更改不会被保存。";
 "“%@” and all files stored in it will be permanently deleted." = "“%@”及其中存储的所有文件将被永久删除。";

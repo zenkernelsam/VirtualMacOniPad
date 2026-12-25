@@ -20,12 +20,15 @@ static char vmStoreClientLogPath[PATH_MAX] = "/tmp/virtualmac-store-client-event
 
 static inline BOOL VMStoreResolveUserTempLogPath(const char *filename, char *output, size_t size) {
     if (!filename || !filename[0] || !output || size < 64) return NO;
-    char dir[PATH_MAX] = {0};
+    char dir[PATH_MAX] = {0}, resolved[PATH_MAX] = {0};
     size_t len = confstr(_CS_DARWIN_USER_TEMP_DIR, dir, sizeof(dir));
     if (len == 0 || len >= sizeof(dir) || dir[0] != '/') return NO;
-    size_t actual = strlen(dir);
-    while (actual > 1 && dir[actual - 1] == '/') dir[--actual] = '\0';
-    int written = snprintf(output, size, "%s/%s", dir, filename);
+    const char *base = realpath(dir, resolved) ? resolved : dir;
+    char clean[PATH_MAX] = {0};
+    strlcpy(clean, base, sizeof(clean));
+    size_t actual = strlen(clean);
+    while (actual > 1 && clean[actual - 1] == '/') clean[--actual] = '\0';
+    int written = snprintf(output, size, "%s/%s", clean, filename);
     return written > 0 && (size_t)written < size;
 }
 

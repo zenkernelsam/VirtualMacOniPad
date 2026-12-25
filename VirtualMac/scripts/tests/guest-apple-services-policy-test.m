@@ -187,6 +187,54 @@ static void fixtureFreeIfaddrs(struct ifaddrs *interfaces) { (void)interfaces; }
 - (void)dealloc { [_events release];[super dealloc]; }
 @end
 
+static NSXPCListenerEndpoint *fixtureStoreSignInEndpoint;
+static NSInteger fixtureStoreSignInMode;
+static NSUInteger fixtureStoreSignInCalls;
+
+@interface VMFixtureStoreSignInService : NSObject <VMGuestStoreUIDAuthProxy>
+@end
+@implementation VMFixtureStoreSignInService
+- (void)handleAuthenticateRequest:(id)request
+                    resultHandler:(void (^)(id result, NSError *error))resultHandler {
+    fixtureStoreSignInCalls++;
+    id options = ((id (*)(id, SEL))objc_msgSend)(request, sel_registerName("options"));
+    NSUInteger authType = ((NSUInteger (*)(id, SEL))objc_msgSend)(options, sel_registerName("authenticationType"));
+    BOOL canMakeActive = ((BOOL (*)(id, SEL))objc_msgSend)(options, sel_registerName("canMakeAccountActive"));
+    if (authType != 2 || !canMakeActive) {
+        resultHandler(nil, [NSError errorWithDomain:@"FixtureBadOptions" code:99 userInfo:nil]);
+        return;
+    }
+    if (fixtureStoreSignInMode == 0) {
+        Class resultClass = NSClassFromString(@"AMSAuthenticateResult");
+        id result = [((id (*)(id, SEL, id))objc_msgSend)([resultClass alloc], sel_registerName("initWithAccount:"), nil) autorelease];
+        resultHandler(result, nil);
+    } else if (fixtureStoreSignInMode == 1) {
+        resultHandler(nil, [NSError errorWithDomain:@"AMSErrorDomain" code:6 userInfo:nil]);
+    } else {
+        [[NSXPCConnection currentConnection] invalidate];
+    }
+}
+@end
+
+@interface VMFixtureStoreSignInDelegate : NSObject <NSXPCListenerDelegate>
+@property(nonatomic, retain) VMFixtureStoreSignInService *service;
+@property(nonatomic, retain) NSXPCInterface *exportedInterface;
+@end
+@implementation VMFixtureStoreSignInDelegate
+- (BOOL)listener:(NSXPCListener *)listener shouldAcceptNewConnection:(NSXPCConnection *)connection {
+    (void)listener;
+    connection.exportedInterface = self.exportedInterface;
+    connection.exportedObject = self.service;
+    [connection resume];
+    return YES;
+}
+- (void)dealloc { [_service release]; [_exportedInterface release]; [super dealloc]; }
+@end
+
+static NSXPCConnection *VMFixtureStoreSignInConnection(void) {
+    return [[NSXPCConnection alloc] initWithListenerEndpoint:fixtureStoreSignInEndpoint];
+}
+
 #define CHECK(condition) do { if (!(condition)) { fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #condition); return 1; } } while (0)
 static BOOL store(id token, id enabled) {
     return [@{@"ReadyToken":token, @"AppleServicesEnabled":enabled,
@@ -538,6 +586,45 @@ int main(void) { @autoreleasepool {
     diagnostic.diagnosticPreparing=YES;NSUInteger count=diagnostic.commandCount;
     [diagnostic createAppleServicesDiagnosticReport:nil];CHECK(diagnostic.commandCount==count);
     [diagnostic release];
+    // GuestTools App Store sign-in XPC tests (real AppleMediaServices classes over anonymous NSXPCListener)
+    CHECK(VMGuestStoreErrorIsCancelled([NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorCancelled userInfo:nil]));
+    CHECK(VMGuestStoreErrorIsCancelled([NSError errorWithDomain:@"AMSErrorDomain" code:6 userInfo:nil]));
+    CHECK(!VMGuestStoreErrorIsCancelled([NSError errorWithDomain:@"AMSErrorDomain" code:307 userInfo:nil]));
+    delegate.storeSigningIn=YES;
+    [delegate signInAppStore:nil];
+    CHECK(delegate.storeSigningIn && fixtureStoreSignInCalls==0);
+    delegate.storeSigningIn=NO;
+    id builtReq=[delegate buildAppStoreAuthenticateRequest];
+    CHECK(builtReq!=nil);
+    NSXPCInterface *signInIface=[delegate storeUIDSignInInterface];
+    CHECK(signInIface!=nil);
+    NSXPCListener *signInListener=[NSXPCListener anonymousListener];
+    VMFixtureStoreSignInDelegate *signInDelegate=[VMFixtureStoreSignInDelegate new];
+    signInDelegate.service=[[VMFixtureStoreSignInService new] autorelease];
+    signInDelegate.exportedInterface=signInIface;
+    signInListener.delegate=signInDelegate;
+    [signInListener resume];
+    fixtureStoreSignInEndpoint=signInListener.endpoint;
+    vmGuestStoreSignInConnectionFactory=VMFixtureStoreSignInConnection;
+    for (NSInteger testMode=0; testMode<3; testMode++) {
+        fixtureStoreSignInMode=testMode;
+        dispatch_semaphore_t done=dispatch_semaphore_create(0);
+        __block BOOL gotOK=NO, gotCancelled=NO; __block int callbacks=0;
+        [delegate performAppStoreSignInWithCompletion:^(BOOL ok, BOOL cancelled, NSError *error) {
+            (void)error; callbacks++; gotOK=ok; gotCancelled=cancelled; dispatch_semaphore_signal(done);
+        }];
+        CHECK(!dispatch_semaphore_wait(done,dispatch_time(DISPATCH_TIME_NOW,3*NSEC_PER_SEC)));
+        usleep(100000);
+        CHECK(callbacks==1);
+        if (testMode==0) CHECK(gotOK && !gotCancelled);
+        else if (testMode==1) CHECK(!gotOK && gotCancelled);
+        else CHECK(!gotOK && !gotCancelled);
+        dispatch_release(done);
+    }
+    CHECK(fixtureStoreSignInCalls==3);
+    vmGuestStoreSignInConnectionFactory=NULL;
+    [signInListener invalidate];
+    [signInDelegate release];
     puts("PASS real Guest Tools boot-token initialization, same-boot menu/relaunch preservation, new-token policy and type guards; temporary plist and memory-only preferences.");
     [relaunched release]; [delegate release]; [preferences release]; [fixtureMenu release];
     [fixtureConfiguration release];

@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@ wordt niet ondersteund";
 "%@ is out of video memory. macOS may appear frozen." = "Het videogeheugen van %@ is vol. Het lijkt mogelijk alsof macOS is vastgelopen.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "Bij %@ kunnen prestatie- of grafische problemen optreden. Gebruik macOS Ventura, macOS Sonoma of macOS Sequoia voor de beste ervaring.\n\nAls transparantie-effecten visuele problemen veroorzaken, schakel je Verminder doorzichtigheid in via Systeeminstellingen > Toegankelijkheid > Beeldscherm.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "Bij %@ kunnen prestatie- of grafische problemen optreden. Gebruik macOS Ventura, macOS Sonoma of macOS Sequoia voor de beste ervaring.\\n\\nAls transparantie-effecten visuele problemen veroorzaken, schakel je Verminder doorzichtigheid in via Systeeminstellingen > Toegankelijkheid > Beeldscherm.";
 "%@ remaining" = "Nog %@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ is gemaakt met de bekeken kandidaat. Apple-adapters blijven uit tot een nieuwe onafhankelijke ADI-identiteit is voorbereid. Opstarten en aanmelden zijn niet geverifieerd; de bron-VM blijft voor herstel.";
-"%@\nState: %@\n%@\n\n" = "%@\nStatus: %@\n%@\n\n";
+"%@\nState: %@\n%@\n\n" = "%@\\nStatus: %@\\n%@\\n\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,6 +22,8 @@
 "Always On" = "Altijd aan";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "Een andere usbmuxd-service heeft het virtuele DFU-apparaat overgenomen voordat het RestoreOS bereikte. Verwijder usbmuxd via Sileo en probeer het opnieuw.";
 "Another Virtual Mac Is Running" = "Er wordt al een andere Virtual Mac uitgevoerd";
+"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "Inloggen bij de App Store is niet voltooid. Controleer of de media-identiteit is voorbereid en probeer het opnieuw.";
+"App Store sign-in succeeded. Open App Store to use your account." = "Inloggen bij de App Store is geslaagd. Open de App Store om je account te gebruiken.";
 "Apple Pencil Pressure" = "Apple Pencil-druk";
 "Apple Pencil Pressure and Tilt" = "Druk en kanteling van Apple Pencil";
 "Apple Service Adapters" = "Apple-serviceadapters";
@@ -256,7 +258,7 @@
 "Save" = "Bewaar";
 "Save a ZIP file containing logs and crash reports." = "Bewaar een ZIP-bestand met logbestanden en crashrapporten.";
 "Save Diagnostics to Files" = "Diagnostische gegevens bewaren in Bestanden";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "De schermopname is gestart nadat het probleem optrad en heeft dus niet vastgelegd wat er gebeurde.\n\nBlijf opnemen en herhaal de stappen die het probleem veroorzaakten. Wanneer dit rapport opnieuw verschijnt, bewaar je de diagnostiek en voeg je zowel de schermopname als het diagnostische ZIP-bestand toe aan je Github-probleem.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "De schermopname is gestart nadat het probleem optrad en heeft dus niet vastgelegd wat er gebeurde.\\n\\nBlijf opnemen en herhaal de stappen die het probleem veroorzaakten. Wanneer dit rapport opnieuw verschijnt, bewaar je de diagnostiek en voeg je zowel de schermopname als het diagnostische ZIP-bestand toe aan je Github-probleem.";
 "Scroll with Two Fingers" = "Scrollen met twee vingers";
 "Scrolling Speed" = "Scrollsnelheid";
 "Search" = "Zoeken";
@@ -272,6 +274,7 @@
 "Show Minor Releases" = "Toon kleine versies";
 "Show Version Details" = "Versiedetails tonen";
 "Show Virtual Mac Controls" = "Toon Virtual Mac-regelaars";
+"Sign In to App Store…" = "Log in bij App Store…";
 "Start" = "Start";
 "Start %@" = "Start %@";
 "Start in Recovery" = "Start in herstelmodus";
@@ -368,9 +371,9 @@
 "Width" = "Breedte";
 "Window Size" = "Venstergrootte";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "U kunt ook een bestaande Virtual Mac-bundel naar /var/mobile/Media/VirtualMac kopiëren met een app zoals iMazing of Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "U kunt tussen %llu en %llu GB geheugen toewijzen aan deze virtuele Mac. %llu GB wordt aanbevolen. Het resterende geheugen wordt gebruikt voor grafische verwerking en door iOS.\n\nDe maximale hoeveelheid geheugen toewijzen garandeert geen betere prestaties in Virtual Mac en kan de grafische prestaties en systeemstabiliteit verminderen.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "U kunt tussen %llu en %llu GB geheugen toewijzen aan deze virtuele Mac. %llu GB wordt aanbevolen. Het resterende geheugen wordt gebruikt voor grafische verwerking en door iPadOS.\n\nDe maximale hoeveelheid geheugen toewijzen garandeert geen betere prestaties in Virtual Mac en kan de grafische prestaties en systeemstabiliteit verminderen.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "U kunt tussen %llu en %llu processorcores toewijzen aan deze virtuele Mac. %lu processorcores wordt aanbevolen.\n\nHet maximale aantal processorcores toewijzen garandeert geen betere prestaties in Virtual Mac, omdat iOS ook rekenkracht nodig heeft om systeemtaken te coördineren.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "U kunt tussen %llu en %llu processorcores toewijzen aan deze virtuele Mac. %lu processorcores wordt aanbevolen.\n\nHet maximale aantal processorcores toewijzen garandeert geen betere prestaties in Virtual Mac, omdat iPadOS ook rekenkracht nodig heeft om systeemtaken te coördineren.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "U kunt tussen %llu en %llu GB geheugen toewijzen aan deze virtuele Mac. %llu GB wordt aanbevolen. Het resterende geheugen wordt gebruikt voor grafische verwerking en door iOS.\\n\\nDe maximale hoeveelheid geheugen toewijzen garandeert geen betere prestaties in Virtual Mac en kan de grafische prestaties en systeemstabiliteit verminderen.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "U kunt tussen %llu en %llu GB geheugen toewijzen aan deze virtuele Mac. %llu GB wordt aanbevolen. Het resterende geheugen wordt gebruikt voor grafische verwerking en door iPadOS.\\n\\nDe maximale hoeveelheid geheugen toewijzen garandeert geen betere prestaties in Virtual Mac en kan de grafische prestaties en systeemstabiliteit verminderen.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "U kunt tussen %llu en %llu processorcores toewijzen aan deze virtuele Mac. %lu processorcores wordt aanbevolen.\\n\\nHet maximale aantal processorcores toewijzen garandeert geen betere prestaties in Virtual Mac, omdat iOS ook rekenkracht nodig heeft om systeemtaken te coördineren.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "U kunt tussen %llu en %llu processorcores toewijzen aan deze virtuele Mac. %lu processorcores wordt aanbevolen.\\n\\nHet maximale aantal processorcores toewijzen garandeert geen betere prestaties in Virtual Mac, omdat iPadOS ook rekenkracht nodig heeft om systeemtaken te coördineren.";
 "Your changes to this Virtual Mac will not be saved." = "Uw wijzigingen aan deze Virtual Mac worden niet bewaard.";
 "“%@” and all files stored in it will be permanently deleted." = "‘%@’ en alle daarin bewaarde bestanden worden permanent verwijderd.";

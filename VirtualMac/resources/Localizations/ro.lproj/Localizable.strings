@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@ nu este compatibil";
 "%@ is out of video memory. macOS may appear frozen." = "%@ a rămas fără memorie video. macOS poate părea blocat.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ poate avea probleme de performanță sau grafică. Pentru cea mai bună experiență, utilizați macOS Ventura, macOS Sonoma sau macOS Sequoia.\n\nDacă efectele de transparență provoacă probleme vizuale, activați Reducere transparență în Configurări sistem > Accesibilitate > Afișaj.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ poate avea probleme de performanță sau grafică. Pentru cea mai bună experiență, utilizați macOS Ventura, macOS Sonoma sau macOS Sequoia.\\n\\nDacă efectele de transparență provoacă probleme vizuale, activați Reducere transparență în Configurări sistem > Accesibilitate > Afișaj.";
 "%@ remaining" = "Timp rămas: %@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ a fost creat cu identitatea previzualizată. Adaptoarele Apple rămân dezactivate până la pregătirea unei identități ADI independente noi. Pornirea și autentificarea nu sunt verificate; VM sursă permite revenirea.";
-"%@\nState: %@\n%@\n\n" = "%@\nStato: %@\n%@\n\n";
+"%@\nState: %@\n%@\n\n" = "%@\\nStato: %@\\n%@\\n\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,6 +22,8 @@
 "Always On" = "Întotdeauna activat";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "Un alt serviciu usbmuxd a preluat controlul dispozitivului DFU virtual înainte ca acesta să intre în RestoreOS. Dezinstalați usbmuxd din Sileo și încercați din nou.";
 "Another Virtual Mac Is Running" = "È rulează un altro Mac virtual";
+"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "Autentificarea în App Store nu s-a finalizat. Asigurați-vă că identitatea media este pregătită și încercați din nou.";
+"App Store sign-in succeeded. Open App Store to use your account." = "Autentificarea în App Store a reușit. Deschideți App Store pentru a utiliza contul dvs.";
 "Apple Pencil Pressure" = "Presiunea Apple Pencil";
 "Apple Pencil Pressure and Tilt" = "Presiunea și înclinarea Apple Pencil";
 "Apple Service Adapters" = "Adaptoare pentru servicii Apple";
@@ -256,7 +258,7 @@
 "Save" = "Salvează";
 "Save a ZIP file containing logs and crash reports." = "Salvați un fișier ZIP care conține jurnale și rapoarte de blocare.";
 "Save Diagnostics to Files" = "Salvați diagnosticele în Fișiere";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Înregistrarea ecranului a început după apariția problemei, deci nu a surprins ce s-a întâmplat.\n\nContinuați înregistrarea și repetați pașii care au provocat problema. Când acest raport apare din nou, salvați diagnosticele și atașați atât înregistrarea ecranului, cât și arhiva ZIP de diagnostic la sesizarea de pe Github.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Înregistrarea ecranului a început după apariția problemei, deci nu a surprins ce s-a întâmplat.\\n\\nContinuați înregistrarea și repetați pașii care au provocat problema. Când acest raport apare din nou, salvați diagnosticele și atașați atât înregistrarea ecranului, cât și arhiva ZIP de diagnostic la sesizarea de pe Github.";
 "Scroll with Two Fingers" = "Derulare la atingere cu două degete";
 "Scrolling Speed" = "Viteza derulării";
 "Search" = "Căutare";
@@ -272,6 +274,7 @@
 "Show Minor Releases" = "Afișați versiunile minore";
 "Show Version Details" = "Afișați detaliile versiunii";
 "Show Virtual Mac Controls" = "Afișați controlli di Mac virtual";
+"Sign In to App Store…" = "Autentificare în App Store…";
 "Start" = "Inizia";
 "Start %@" = "Porniți %@";
 "Start in Recovery" = "Porniți in Recupero";
@@ -368,9 +371,9 @@
 "Width" = "Lățime";
 "Window Size" = "Dimensiunea ferestrei";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "Puteți anche copiare un pachetul Mac virtual esistente in /var/mobile/Media/VirtualMac usando un’app come iMazing o Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Puteți aloca între %llu și %llu GB de memorie acestui Mac virtual; se recomandă %llu GB. Memoria rămasă este utilizată pentru procesarea grafică și de iOS.\n\nAlocarea cantității maxime de memorie nu garantează performanțe mai bune în Virtual Mac și poate reduce performanțele grafice și stabilitatea sistemului.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Puteți aloca între %llu și %llu GB de memorie acestui Mac virtual; se recomandă %llu GB. Memoria rămasă este utilizată pentru procesarea grafică și de iPadOS.\n\nAlocarea cantității maxime de memorie nu garantează performanțe mai bune în Virtual Mac și poate reduce performanțele grafice și stabilitatea sistemului.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Puteți aloca între %llu și %llu nuclee de procesor acestui Mac virtual; se recomandă %lu nuclee.\n\nAlocarea numărului maxim de nuclee de procesor nu garantează performanțe mai bune în Virtual Mac, deoarece iOS are nevoie și de putere de procesare pentru a coordona sarcinile de sistem.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Puteți aloca între %llu și %llu nuclee de procesor acestui Mac virtual; se recomandă %lu nuclee.\n\nAlocarea numărului maxim de nuclee de procesor nu garantează performanțe mai bune în Virtual Mac, deoarece iPadOS are nevoie și de putere de procesare pentru a coordona sarcinile de sistem.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Puteți aloca între %llu și %llu GB de memorie acestui Mac virtual; se recomandă %llu GB. Memoria rămasă este utilizată pentru procesarea grafică și de iOS.\\n\\nAlocarea cantității maxime de memorie nu garantează performanțe mai bune în Virtual Mac și poate reduce performanțele grafice și stabilitatea sistemului.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Puteți aloca între %llu și %llu GB de memorie acestui Mac virtual; se recomandă %llu GB. Memoria rămasă este utilizată pentru procesarea grafică și de iPadOS.\\n\\nAlocarea cantității maxime de memorie nu garantează performanțe mai bune în Virtual Mac și poate reduce performanțele grafice și stabilitatea sistemului.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Puteți aloca între %llu și %llu nuclee de procesor acestui Mac virtual; se recomandă %lu nuclee.\\n\\nAlocarea numărului maxim de nuclee de procesor nu garantează performanțe mai bune în Virtual Mac, deoarece iOS are nevoie și de putere de procesare pentru a coordona sarcinile de sistem.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Puteți aloca între %llu și %llu nuclee de procesor acestui Mac virtual; se recomandă %lu nuclee.\\n\\nAlocarea numărului maxim de nuclee de procesor nu garantează performanțe mai bune în Virtual Mac, deoarece iPadOS are nevoie și de putere de procesare pentru a coordona sarcinile de sistem.";
 "Your changes to this Virtual Mac will not be saved." = "Modificările aduse acestui Mac virtual nu vor fi salvate.";
 "“%@” and all files stored in it will be permanently deleted." = "“%@” e tutti i file contenuti vor fi șterse definitiv.";

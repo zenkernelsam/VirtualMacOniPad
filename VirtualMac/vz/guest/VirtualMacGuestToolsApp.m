@@ -1,10 +1,13 @@
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
+#import <objc/message.h>
 #import <dlfcn.h>
 #import <signal.h>
 #import <sys/sysctl.h>
 #import <sys/stat.h>
 #import <libproc.h>
 #include <math.h>
+#include <stdatomic.h>
 
 typedef struct { pid_t pid; struct timeval started; } VMGuestAkdSnapshot;
 static NSString * const VMGuestAkdPath =
@@ -414,6 +417,53 @@ static NSString *VML(NSString *key)
     return [NSBundle.mainBundle localizedStringForKey:key value:key table:nil];
 }
 
+@protocol VMGuestStoreUIDAuthProxy <NSObject>
+- (void)handleAuthenticateRequest:(id)request
+                    resultHandler:(void (^)(id result, NSError *error))resultHandler;
+@end
+
+@interface VMGuestStoreSignInGuard : NSObject {
+@public
+    _Atomic(int) completed;
+}
+@property(nonatomic, retain) NSXPCConnection *connection;
+@property(nonatomic, copy) void (^completion)(BOOL ok, BOOL cancelled, NSError *error);
+@end
+
+@implementation VMGuestStoreSignInGuard
+- (void)finishWithOK:(BOOL)ok cancelled:(BOOL)cancelled error:(NSError *)error
+{
+    if (atomic_exchange(&self->completed, 1) != 0) return;
+    void (^completion)(BOOL, BOOL, NSError *) = [self.completion retain];
+    NSXPCConnection *connection = [self.connection retain];
+    self.completion = nil;
+    self.connection = nil;
+    connection.interruptionHandler = nil;
+    connection.invalidationHandler = nil;
+    if (completion) completion(ok, cancelled, error);
+    [connection invalidate];
+    [connection release];
+    [completion release];
+}
+- (void)dealloc
+{
+    [_connection release];
+    [_completion release];
+    [super dealloc];
+}
+@end
+
+static NSXPCConnection *(*vmGuestStoreSignInConnectionFactory)(void);
+
+static BOOL VMGuestStoreErrorIsCancelled(NSError *error)
+{
+    if (!error) return NO;
+    if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) return YES;
+    if ([error.domain isEqualToString:NSCocoaErrorDomain] && error.code == NSUserCancelledError) return YES;
+    if ([error.domain isEqualToString:@"AMSErrorDomain"] && error.code == 6) return YES;
+    return NO;
+}
+
 @interface VMGuestToolsDelegate : NSObject <NSApplicationDelegate, NSMenuDelegate>
 @property(nonatomic, retain) NSStatusItem *statusItem;
 @property(nonatomic, retain) NSMenuItem *statusMenuItem;
@@ -427,6 +477,7 @@ static NSString *VML(NSString *key)
 @property(nonatomic) BOOL identityStarting;
 @property(nonatomic) BOOL identityPreparing;
 @property(nonatomic) BOOL storePreparing;
+@property(nonatomic) BOOL storeSigningIn;
 @property(nonatomic, copy) NSString *hostRelayToken;
 @property(nonatomic, copy) NSString *hostRelayAddress;
 @property(nonatomic, retain) NSMenuItem *identityMenuItem;
@@ -434,6 +485,7 @@ static NSString *VML(NSString *key)
 @property(nonatomic, retain) NSMenuItem *bridgeStatusItem;
 @property(nonatomic, retain) NSMenuItem *storeMenuItem;
 @property(nonatomic, retain) NSMenuItem *storeStatusItem;
+@property(nonatomic, retain) NSMenuItem *storeSignInMenuItem;
 @property(nonatomic, retain) NSTimer *identityStatusTimer;
 @property(nonatomic, retain) NSDictionary *identityStatus;
 @property(nonatomic) BOOL statusChecking;
@@ -1179,10 +1231,11 @@ static NSString *VML(NSString *key)
 
 - (NSString *)appStoreAgentDiagnosticLogPath
 {
-    char dir[PATH_MAX] = {0};
+    char dir[PATH_MAX] = {0}, resolved[PATH_MAX] = {0};
     size_t len = confstr(_CS_DARWIN_USER_TEMP_DIR, dir, sizeof(dir));
     if (len == 0 || len >= sizeof(dir) || dir[0] != '/') return nil;
-    NSString *base = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:dir length:strlen(dir)];
+    const char *path = realpath(dir, resolved) ? resolved : dir;
+    NSString *base = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:path length:strlen(path)];
     return [base stringByAppendingPathComponent:@"virtualmac-appstoreagent-events.log"];
 }
 
@@ -1630,6 +1683,131 @@ static NSString *VML(NSString *key)
     });
 }
 
+- (NSXPCInterface *)storeUIDSignInInterface
+{
+    Class requestClass = NSClassFromString(@"AMSAuthenticateRequest");
+    Class resultClass = NSClassFromString(@"AMSAuthenticateResult");
+    if (!requestClass || !resultClass) return nil;
+    SEL selector = @selector(handleAuthenticateRequest:resultHandler:);
+    Protocol *nativeProtocol = objc_getProtocol("ASDNotificationCenterDialogObserver");
+    if (!nativeProtocol) nativeProtocol = objc_getProtocol("ISUIService");
+    if (nativeProtocol) {
+        NSXPCInterface *native = [NSXPCInterface interfaceWithProtocol:nativeProtocol];
+        NSSet *arg0 = [native classesForSelector:selector argumentIndex:0 ofReply:NO];
+        NSSet *rep0 = [native classesForSelector:selector argumentIndex:0 ofReply:YES];
+        NSSet *rep1 = [native classesForSelector:selector argumentIndex:1 ofReply:YES];
+        if ([arg0 containsObject:requestClass] && [rep0 containsObject:resultClass] &&
+            [rep1 containsObject:NSError.class])
+            return native;
+    }
+    NSXPCInterface *interface = [NSXPCInterface interfaceWithProtocol:@protocol(VMGuestStoreUIDAuthProxy)];
+    [interface setClasses:[NSSet setWithObject:requestClass]
+              forSelector:selector argumentIndex:0 ofReply:NO];
+    [interface setClasses:[NSSet setWithObject:resultClass]
+              forSelector:selector argumentIndex:0 ofReply:YES];
+    [interface setClasses:[NSSet setWithObject:NSError.class]
+              forSelector:selector argumentIndex:1 ofReply:YES];
+    return interface;
+}
+
+- (id)buildAppStoreAuthenticateRequest
+{
+    dlopen("/System/Library/PrivateFrameworks/AppleMediaServices.framework/AppleMediaServices", RTLD_LAZY | RTLD_LOCAL);
+    dlopen("/System/Library/PrivateFrameworks/StoreFoundation.framework/StoreFoundation", RTLD_LAZY | RTLD_LOCAL);
+    Class optionsClass = NSClassFromString(@"AMSAuthenticateOptions");
+    Class requestClass = NSClassFromString(@"AMSAuthenticateRequest");
+    Class infoClass = NSClassFromString(@"AMSProcessInfo");
+    if (!optionsClass || !requestClass || !infoClass) return nil;
+    id info = ((id (*)(id, SEL))objc_msgSend)((id)infoClass, sel_registerName("currentProcess"));
+    if (info && [info respondsToSelector:sel_registerName("setAccountMediaType:")]) {
+        ((void (*)(id, SEL, id))objc_msgSend)(info, sel_registerName("setAccountMediaType:"),
+            @"com.apple.AppleMediaServices.accountmediatype.appstore");
+    }
+    id options = [[[optionsClass alloc] init] autorelease];
+    if (!options) return nil;
+    if ([options respondsToSelector:sel_registerName("setAuthenticationType:")])
+        ((void (*)(id, SEL, NSUInteger))objc_msgSend)(options, sel_registerName("setAuthenticationType:"), 2);
+    if ([options respondsToSelector:sel_registerName("setCanMakeAccountActive:")])
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(options, sel_registerName("setCanMakeAccountActive:"), YES);
+    if (info && [options respondsToSelector:sel_registerName("setClientInfo:")])
+        ((void (*)(id, SEL, id))objc_msgSend)(options, sel_registerName("setClientInfo:"), info);
+    return [((id (*)(id, SEL, id, id))objc_msgSend)([requestClass alloc],
+        sel_registerName("initWithAccount:options:"), nil, options) autorelease];
+}
+
+- (void)performAppStoreSignInWithCompletion:(void (^)(BOOL ok, BOOL cancelled, NSError *error))completion
+{
+    id request = [self buildAppStoreAuthenticateRequest];
+    NSXPCInterface *interface = [self storeUIDSignInInterface];
+    if (!request || !interface) {
+        if (completion) completion(NO, NO, [NSError errorWithDomain:@"VirtualMacGuestTools" code:1 userInfo:nil]);
+        return;
+    }
+    NSXPCConnection *connection = vmGuestStoreSignInConnectionFactory
+        ? vmGuestStoreSignInConnectionFactory()
+        : [[NSXPCConnection alloc] initWithMachServiceName:@"com.apple.storeuid" options:0];
+    if (!connection) {
+        if (completion) completion(NO, NO, [NSError errorWithDomain:@"VirtualMacGuestTools" code:2 userInfo:nil]);
+        return;
+    }
+    connection.remoteObjectInterface = interface;
+    VMGuestStoreSignInGuard *guard = [[VMGuestStoreSignInGuard alloc] init];
+    atomic_init(&guard->completed, 0);
+    guard.connection = connection;
+    guard.completion = completion;
+    [connection release];
+    connection.interruptionHandler = ^{
+        [guard finishWithOK:NO cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:3 userInfo:nil]];
+    };
+    connection.invalidationHandler = ^{
+        [guard finishWithOK:NO cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:4 userInfo:nil]];
+    };
+    [connection resume];
+    id<VMGuestStoreUIDAuthProxy> proxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        [guard finishWithOK:NO cancelled:VMGuestStoreErrorIsCancelled(error) error:error];
+    }];
+    if (!proxy) {
+        [guard finishWithOK:NO cancelled:NO error:[NSError errorWithDomain:@"VirtualMacGuestTools" code:5 userInfo:nil]];
+        [guard release];
+        return;
+    }
+    [proxy handleAuthenticateRequest:request resultHandler:^(id result, NSError *error) {
+        BOOL ok = (result != nil && error == nil);
+        [guard finishWithOK:ok cancelled:VMGuestStoreErrorIsCancelled(error) error:error];
+    }];
+    [guard release];
+}
+
+- (void)signInAppStore:(NSMenuItem *)sender
+{
+    (void)sender;
+    if (self.identityPreparing || self.identityStarting || self.storePreparing || self.storeSigningIn) return;
+    if (!VMGuestAkdWakeAllowed() || ![self preferenceForKey:VMSEPBridgeKey defaultValue:NO] ||
+        !VMStoreIdentityReady(self.identityStatus)) return;
+    self.storeSigningIn = YES;
+    [self updateMenu];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        @autoreleasepool {
+            [self performAppStoreSignInWithCompletion:^(BOOL ok, BOOL cancelled, NSError *error) {
+                fprintf(stderr, "[GuestTools] appstore-signin ok=%d cancelled=%d code=%ld\n",
+                    ok, cancelled, (long)error.code);
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    self.storeSigningIn = NO;
+                    [self updateMenu];
+                    if (cancelled) return;
+                    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+                    alert.messageText = VML(@"Sign In to App Store…");
+                    alert.informativeText = ok
+                        ? VML(@"App Store sign-in succeeded. Open App Store to use your account.")
+                        : VML(@"App Store sign-in did not complete. Make sure Media Identity is prepared and try again.");
+                    [alert addButtonWithTitle:VML(@"OK")];
+                    [alert runModal];
+                });
+            }];
+        }
+    });
+}
+
 - (NSImage *)statusImageNamed:(NSString *)name
 {
     NSImage *image = [NSImage imageNamed:name];
@@ -1650,9 +1828,15 @@ static NSString *VML(NSString *key)
     self.statusItem.button.image = [self statusImageNamed:enabled
         ? @"vm.laptopcomputer.badge.checkmark" : @"vm.laptopcomputer"];
     self.statusItem.button.imageScaling = NSImageScaleProportionallyDown;
-    self.identityMenuItem.enabled = !self.identityPreparing && !self.identityStarting && !self.storePreparing;
-    self.storeMenuItem.enabled = !self.identityPreparing && !self.identityStarting && !self.storePreparing &&
+    self.identityMenuItem.enabled = !self.identityPreparing && !self.identityStarting &&
+        !self.storePreparing && !self.storeSigningIn;
+    self.storeMenuItem.enabled = !self.identityPreparing && !self.identityStarting &&
+        !self.storePreparing && !self.storeSigningIn &&
         [self preferenceForKey:VMSEPBridgeKey defaultValue:NO];
+    self.storeSignInMenuItem.enabled = !self.identityPreparing && !self.identityStarting &&
+        !self.storePreparing && !self.storeSigningIn &&
+        [self preferenceForKey:VMSEPBridgeKey defaultValue:NO] &&
+        VMStoreIdentityReady(self.identityStatus);
     NSUInteger storeState = VMStoreReadinessState(self.identityStatus, self.storeAdapterLoaded);
     self.storeStatusItem.title = self.storePreparing ? VML(@"Prepare Media Identity") :
         storeState == 2 ? VML(@"Media adapter: loaded; sign-in unverified") :
@@ -1792,6 +1976,9 @@ static NSString *VML(NSString *key)
         action:nil representedObject:nil];
     self.storeStatusItem.enabled = NO;
     [menu addItem:self.storeMenuItem]; [menu addItem:self.storeStatusItem];
+    self.storeSignInMenuItem = [self itemWithTitle:VML(@"Sign In to App Store…")
+        action:@selector(signInAppStore:) representedObject:nil];
+    [menu addItem:self.storeSignInMenuItem];
     self.diagnosticMenuItem = [self itemWithTitle:VML(@"Create Apple Services Diagnostic Report")
         action:@selector(createAppleServicesDiagnosticReport:) representedObject:nil];
     [menu addItem:self.diagnosticMenuItem];

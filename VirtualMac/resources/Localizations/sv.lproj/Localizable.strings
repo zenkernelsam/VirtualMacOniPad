@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@ stöds inte";
 "%@ is out of video memory. macOS may appear frozen." = "%@ har slut på grafikminne. macOS kan se ut att ha hängt sig.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ kan ha prestanda- eller grafikproblem. Använd macOS Ventura, macOS Sonoma eller macOS Sequoia för bästa möjliga upplevelse.\n\nOm genomskinlighetseffekter orsakar visuella problem slår du på Minska genomskinlighet under Systeminställningar > Hjälpmedel > Bildskärm.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ kan ha prestanda- eller grafikproblem. Använd macOS Ventura, macOS Sonoma eller macOS Sequoia för bästa möjliga upplevelse.\\n\\nOm genomskinlighetseffekter orsakar visuella problem slår du på Minska genomskinlighet under Systeminställningar > Hjälpmedel > Bildskärm.";
 "%@ remaining" = "%@ återstår";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ skapades med den förhandsvisade kandidaten. Apple-adaptrar är avstängda tills en ny oberoende ADI-identitet är förberedd. Start och inloggning är overifierade; ursprungs-VM:n finns kvar för återställning.";
-"%@\nState: %@\n%@\n\n" = "%@\nStatus: %@\n%@\n\n";
+"%@\nState: %@\n%@\n\n" = "%@\\nStatus: %@\\n%@\\n\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,6 +22,8 @@
 "Always On" = "Alltid på";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "En annan usbmuxd-tjänst tog kontroll över den virtuella DFU-enheten innan den gick in i RestoreOS. Avinstallera usbmuxd i Sileo och försök igen.";
 "Another Virtual Mac Is Running" = "En annan Virtual Mac körs";
+"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "Inloggningen på App Store slutfördes inte. Kontrollera att medieidentiteten är förberedd och försök igen.";
+"App Store sign-in succeeded. Open App Store to use your account." = "Inloggningen på App Store lyckades. Öppna App Store för att använda ditt konto.";
 "Apple Pencil Pressure" = "Apple Pencil-tryck";
 "Apple Pencil Pressure and Tilt" = "Tryck och lutning med Apple Pencil";
 "Apple Service Adapters" = "Adaptrar för Apple-tjänster";
@@ -256,7 +258,7 @@
 "Save" = "Spara";
 "Save a ZIP file containing logs and crash reports." = "Spara en ZIP-fil som innehåller loggar och kraschrapporter.";
 "Save Diagnostics to Files" = "Spara diagnostik i Filer";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Skärminspelningen startade efter att problemet inträffade och fångade därför inte vad som hände.\n\nFortsätt spela in och upprepa stegen som orsakade problemet. När rapporten visas igen sparar du diagnostiken och bifogar både skärminspelningen och diagnostikens ZIP-fil till Github-ärendet.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Skärminspelningen startade efter att problemet inträffade och fångade därför inte vad som hände.\\n\\nFortsätt spela in och upprepa stegen som orsakade problemet. När rapporten visas igen sparar du diagnostiken och bifogar både skärminspelningen och diagnostikens ZIP-fil till Github-ärendet.";
 "Scroll with Two Fingers" = "Rullning med två fingrar";
 "Scrolling Speed" = "Rullningshastighet";
 "Search" = "Sök";
@@ -272,6 +274,7 @@
 "Show Minor Releases" = "Visa delversioner";
 "Show Version Details" = "Visa versionsdetaljer";
 "Show Virtual Mac Controls" = "Visa Virtual Mac-reglage";
+"Sign In to App Store…" = "Logga in på App Store…";
 "Start" = "Starta";
 "Start %@" = "Starta %@";
 "Start in Recovery" = "Starta i återställning";
@@ -368,9 +371,9 @@
 "Width" = "Bredd";
 "Window Size" = "Fönsterstorlek";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "Du kan också kopiera ett befintligt Virtual Mac-paket till /var/mobile/Media/VirtualMac med en app som iMazing eller Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Du kan tilldela mellan %llu och %llu GB minne till denna virtuella Mac. %llu GB rekommenderas. Det återstående minnet används för grafikbearbetning och av iOS.\n\nAtt tilldela den maximala mängden minne garanterar inte bättre prestanda i Virtual Mac och kan försämra grafikprestandan och systemstabiliteten.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Du kan tilldela mellan %llu och %llu GB minne till denna virtuella Mac. %llu GB rekommenderas. Det återstående minnet används för grafikbearbetning och av iPadOS.\n\nAtt tilldela den maximala mängden minne garanterar inte bättre prestanda i Virtual Mac och kan försämra grafikprestandan och systemstabiliteten.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Du kan tilldela mellan %llu och %llu processorkärnor till denna virtuella Mac. %lu processorkärnor rekommenderas.\n\nAtt tilldela det maximala antalet processorkärnor garanterar inte bättre prestanda i Virtual Mac, eftersom iOS också behöver processorkraft för att samordna systemuppgifter.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Du kan tilldela mellan %llu och %llu processorkärnor till denna virtuella Mac. %lu processorkärnor rekommenderas.\n\nAtt tilldela det maximala antalet processorkärnor garanterar inte bättre prestanda i Virtual Mac, eftersom iPadOS också behöver processorkraft för att samordna systemuppgifter.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Du kan tilldela mellan %llu och %llu GB minne till denna virtuella Mac. %llu GB rekommenderas. Det återstående minnet används för grafikbearbetning och av iOS.\\n\\nAtt tilldela den maximala mängden minne garanterar inte bättre prestanda i Virtual Mac och kan försämra grafikprestandan och systemstabiliteten.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Du kan tilldela mellan %llu och %llu GB minne till denna virtuella Mac. %llu GB rekommenderas. Det återstående minnet används för grafikbearbetning och av iPadOS.\\n\\nAtt tilldela den maximala mängden minne garanterar inte bättre prestanda i Virtual Mac och kan försämra grafikprestandan och systemstabiliteten.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Du kan tilldela mellan %llu och %llu processorkärnor till denna virtuella Mac. %lu processorkärnor rekommenderas.\\n\\nAtt tilldela det maximala antalet processorkärnor garanterar inte bättre prestanda i Virtual Mac, eftersom iOS också behöver processorkraft för att samordna systemuppgifter.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Du kan tilldela mellan %llu och %llu processorkärnor till denna virtuella Mac. %lu processorkärnor rekommenderas.\\n\\nAtt tilldela det maximala antalet processorkärnor garanterar inte bättre prestanda i Virtual Mac, eftersom iPadOS också behöver processorkraft för att samordna systemuppgifter.";
 "Your changes to this Virtual Mac will not be saved." = "Dina ändringar i denna Virtual Mac sparas inte.";
 "“%@” and all files stored in it will be permanently deleted." = "”%@” och alla filer som lagras i den raderas permanent.";

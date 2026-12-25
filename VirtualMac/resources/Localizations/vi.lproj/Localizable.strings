@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@ GB RAM · %llu GB · %@%@";
 "%@ is not supported" = "%@ không được hỗ trợ";
 "%@ is out of video memory. macOS may appear frozen." = "%@ đã hết bộ nhớ video. macOS có thể trông như bị treo.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ có thể gặp vấn đề về hiệu năng hoặc đồ họa. Để có trải nghiệm tốt nhất, hãy dùng macOS Ventura, macOS Sonoma hoặc macOS Sequoia.\n\nNếu hiệu ứng trong suốt gây ra vấn đề hiển thị, hãy bật Giảm độ trong suốt trong Cài đặt hệ thống > Trợ năng > Màn hình.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@ có thể gặp vấn đề về hiệu năng hoặc đồ họa. Để có trải nghiệm tốt nhất, hãy dùng macOS Ventura, macOS Sonoma hoặc macOS Sequoia.\\n\\nNếu hiệu ứng trong suốt gây ra vấn đề hiển thị, hãy bật Giảm độ trong suốt trong Cài đặt hệ thống > Trợ năng > Màn hình.";
 "%@ remaining" = "Còn lại %@";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "%@ đã được tạo với ứng viên xem trước. Bộ điều hợp Apple tắt cho đến khi chuẩn bị danh tính ADI độc lập mới. Khởi động và đăng nhập chưa được xác minh; VM gốc được giữ để khôi phục.";
-"%@\nState: %@\n%@\n\n" = "%@\nTrạng thái: %@\n%@\n\n";
+"%@\nState: %@\n%@\n\n" = "%@\\nTrạng thái: %@\\n%@\\n\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,6 +22,8 @@
 "Always On" = "Luôn bật";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "Một dịch vụ usbmuxd khác đã giành quyền điều khiển thiết bị DFU ảo trước khi thiết bị vào RestoreOS. Hãy gỡ usbmuxd trong Sileo rồi thử lại.";
 "Another Virtual Mac Is Running" = "Một máy Mac ảo khác đang chạy";
+"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "Đăng nhập App Store chưa hoàn tất. Hãy đảm bảo Danh tính Phương tiện đã sẵn sàng rồi thử lại.";
+"App Store sign-in succeeded. Open App Store to use your account." = "Đăng nhập App Store thành công. Mở App Store để sử dụng tài khoản của bạn.";
 "Apple Pencil Pressure" = "Lực nhấn Apple Pencil";
 "Apple Pencil Pressure and Tilt" = "Lực nhấn và độ nghiêng của Apple Pencil";
 "Apple Service Adapters" = "Bộ điều hợp dịch vụ Apple";
@@ -256,7 +258,7 @@
 "Save" = "Lưu";
 "Save a ZIP file containing logs and crash reports." = "Lưu tệp ZIP chứa nhật ký và báo cáo sự cố.";
 "Save Diagnostics to Files" = "Lưu chẩn đoán vào Tệp";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Tính năng ghi màn hình bắt đầu sau khi sự cố xảy ra nên không ghi lại được diễn biến.\n\nHãy tiếp tục ghi rồi lặp lại các bước gây ra sự cố. Khi báo cáo này xuất hiện lại, hãy lưu dữ liệu chẩn đoán và đính kèm cả bản ghi màn hình lẫn tệp ZIP chẩn đoán vào báo cáo trên Github.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "Tính năng ghi màn hình bắt đầu sau khi sự cố xảy ra nên không ghi lại được diễn biến.\\n\\nHãy tiếp tục ghi rồi lặp lại các bước gây ra sự cố. Khi báo cáo này xuất hiện lại, hãy lưu dữ liệu chẩn đoán và đính kèm cả bản ghi màn hình lẫn tệp ZIP chẩn đoán vào báo cáo trên Github.";
 "Scroll with Two Fingers" = "Cuộn cảm ứng bằng hai ngón tay";
 "Scrolling Speed" = "Tốc độ cuộn";
 "Search" = "Tìm kiếm";
@@ -272,6 +274,7 @@
 "Show Minor Releases" = "Hiển thị các bản phát hành phụ";
 "Show Version Details" = "Hiển thị chi tiết phiên bản";
 "Show Virtual Mac Controls" = "Hiển thị nút điều khiển máy Mac ảo";
+"Sign In to App Store…" = "Đăng nhập vào App Store…";
 "Start" = "Khởi động";
 "Start %@" = "Khởi động %@";
 "Start in Recovery" = "Khởi động vào Khôi phục";
@@ -368,9 +371,9 @@
 "Width" = "Chiều rộng";
 "Window Size" = "Kích thước cửa sổ";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "Bạn cũng có thể sao chép một gói máy Mac ảo hiện có vào /var/mobile/Media/VirtualMac bằng ứng dụng như iMazing hoặc Filza.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Bạn có thể phân bổ từ %llu đến %llu GB bộ nhớ cho máy Mac ảo này; mức khuyến nghị là %llu GB. Phần bộ nhớ còn lại được dùng cho xử lý đồ họa và iOS.\n\nPhân bổ mức bộ nhớ tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac và có thể làm giảm hiệu năng đồ họa cũng như độ ổn định của hệ thống.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Bạn có thể phân bổ từ %llu đến %llu GB bộ nhớ cho máy Mac ảo này; mức khuyến nghị là %llu GB. Phần bộ nhớ còn lại được dùng cho xử lý đồ họa và iPadOS.\n\nPhân bổ mức bộ nhớ tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac và có thể làm giảm hiệu năng đồ họa cũng như độ ổn định của hệ thống.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Bạn có thể phân bổ từ %llu đến %llu lõi bộ xử lý cho máy Mac ảo này; mức khuyến nghị là %lu lõi.\n\nPhân bổ số lõi bộ xử lý tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac vì iOS cũng cần năng lực xử lý để điều phối các tác vụ hệ thống.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Bạn có thể phân bổ từ %llu đến %llu lõi bộ xử lý cho máy Mac ảo này; mức khuyến nghị là %lu lõi.\n\nPhân bổ số lõi bộ xử lý tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac vì iPadOS cũng cần năng lực xử lý để điều phối các tác vụ hệ thống.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Bạn có thể phân bổ từ %llu đến %llu GB bộ nhớ cho máy Mac ảo này; mức khuyến nghị là %llu GB. Phần bộ nhớ còn lại được dùng cho xử lý đồ họa và iOS.\\n\\nPhân bổ mức bộ nhớ tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac và có thể làm giảm hiệu năng đồ họa cũng như độ ổn định của hệ thống.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "Bạn có thể phân bổ từ %llu đến %llu GB bộ nhớ cho máy Mac ảo này; mức khuyến nghị là %llu GB. Phần bộ nhớ còn lại được dùng cho xử lý đồ họa và iPadOS.\\n\\nPhân bổ mức bộ nhớ tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac và có thể làm giảm hiệu năng đồ họa cũng như độ ổn định của hệ thống.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "Bạn có thể phân bổ từ %llu đến %llu lõi bộ xử lý cho máy Mac ảo này; mức khuyến nghị là %lu lõi.\\n\\nPhân bổ số lõi bộ xử lý tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac vì iOS cũng cần năng lực xử lý để điều phối các tác vụ hệ thống.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "Bạn có thể phân bổ từ %llu đến %llu lõi bộ xử lý cho máy Mac ảo này; mức khuyến nghị là %lu lõi.\\n\\nPhân bổ số lõi bộ xử lý tối đa không đảm bảo cải thiện hiệu năng trong Virtual Mac vì iPadOS cũng cần năng lực xử lý để điều phối các tác vụ hệ thống.";
 "Your changes to this Virtual Mac will not be saved." = "Các thay đổi của bạn đối với máy Mac ảo này sẽ không được lưu.";
 "“%@” and all files stored in it will be permanently deleted." = "“%@” và tất cả tệp được lưu trong đó sẽ bị xóa vĩnh viễn.";

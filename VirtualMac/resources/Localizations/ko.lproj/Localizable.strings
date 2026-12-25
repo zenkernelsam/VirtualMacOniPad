@@ -3,10 +3,10 @@
 "%@ CPU · %@ GB RAM · %llu GB · %@%@" = "%@ CPU · %@GB RAM · %lluGB · %@%@";
 "%@ is not supported" = "%@은(는) 지원되지 않음";
 "%@ is out of video memory. macOS may appear frozen." = "%@의 비디오 메모리가 부족합니다. macOS가 멈춘 것처럼 보일 수 있습니다.";
-"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@에서 성능 또는 그래픽 문제가 발생할 수 있습니다. 최상의 경험을 위해 macOS Ventura, macOS Sonoma 또는 macOS Sequoia를 사용하십시오.\n\n투명 효과로 화면 문제가 발생하면 시스템 설정 > 손쉬운 사용 > 디스플레이에서 투명도 줄이기를 켜십시오.";
+"%@ may encounter performance or graphical issues. For the best experience, use macOS Ventura, macOS Sonoma, or macOS Sequoia.\n\nIf transparency effects cause visual problems, turn on Reduce Transparency in System Settings > Accessibility > Display." = "%@에서 성능 또는 그래픽 문제가 발생할 수 있습니다. 최상의 경험을 위해 macOS Ventura, macOS Sonoma 또는 macOS Sequoia를 사용하십시오.\\n\\n투명 효과로 화면 문제가 발생하면 시스템 설정 > 손쉬운 사용 > 디스플레이에서 투명도 줄이기를 켜십시오.";
 "%@ remaining" = "%@ 남음";
 "%@ was created with the previewed candidate. Apple service adapters are disabled pending a new independent ADI identity. Boot and sign-in still require verification. The source VM is your rollback." = "미리 본 후보로 %@을(를) 만들었습니다. 새로운 독립 ADI ID를 준비할 때까지 Apple 서비스 어댑터는 비활성화됩니다. 부팅과 로그인은 미검증이며 원본 VM으로 되돌릴 수 있습니다.";
-"%@\nState: %@\n%@\n\n" = "%@\n상태: %@\n%@\n\n";
+"%@\nState: %@\n%@\n\n" = "%@\\n상태: %@\\n%@\\n\\n";
 "1080p" = "1080p";
 "4K Retina" = "4K Retina";
 "5K Retina" = "5K Retina";
@@ -22,6 +22,8 @@
 "Always On" = "항상 켬";
 "Another usbmuxd service took control of the virtual DFU device before it entered RestoreOS. Uninstall usbmuxd from Sileo and try again." = "가상 DFU 기기가 RestoreOS에 진입하기 전에 다른 usbmuxd 서비스가 제어권을 가져갔습니다. Sileo에서 usbmuxd를 제거한 후 다시 시도하십시오.";
 "Another Virtual Mac Is Running" = "다른 가상 Mac이 실행 중입니다";
+"App Store sign-in did not complete. Make sure Media Identity is prepared and try again." = "App Store 로그인을 완료하지 못했습니다. 미디어 ID가 준비되었는지 확인한 후 다시 시도하세요.";
+"App Store sign-in succeeded. Open App Store to use your account." = "App Store에 로그인되었습니다. App Store를 열어 계정을 사용하세요.";
 "Apple Pencil Pressure" = "Apple Pencil 압력";
 "Apple Pencil Pressure and Tilt" = "Apple Pencil 압력 및 기울기";
 "Apple Service Adapters" = "Apple 서비스 어댑터";
@@ -256,7 +258,7 @@
 "Save" = "저장";
 "Save a ZIP file containing logs and crash reports." = "로그와 충돌 보고서가 포함된 ZIP 파일을 저장합니다.";
 "Save Diagnostics to Files" = "진단 정보를 파일에 저장";
-"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "문제가 발생한 후 화면 기록이 시작되어 당시 상황이 기록되지 않았습니다.\n\n기록을 계속한 상태로 문제를 일으킨 단계를 반복하십시오. 이 보고서가 다시 나타나면 진단을 저장하고 화면 기록과 진단 ZIP을 모두 Github 문제에 첨부하십시오.";
+"Screen Recording started after the problem occurred, so it did not capture what happened.\n\nKeep recording, then repeat the steps that caused the problem. When this report appears again, save the diagnostics and attach both the screen recording and diagnostics ZIP to your Github issue." = "문제가 발생한 후 화면 기록이 시작되어 당시 상황이 기록되지 않았습니다.\\n\\n기록을 계속한 상태로 문제를 일으킨 단계를 반복하십시오. 이 보고서가 다시 나타나면 진단을 저장하고 화면 기록과 진단 ZIP을 모두 Github 문제에 첨부하십시오.";
 "Scroll with Two Fingers" = "두 손가락 터치로 스크롤";
 "Scrolling Speed" = "스크롤 속도";
 "Search" = "검색";
@@ -272,6 +274,7 @@
 "Show Minor Releases" = "마이너 릴리스 표시";
 "Show Version Details" = "버전 세부사항 표시";
 "Show Virtual Mac Controls" = "가상 Mac 제어기 표시";
+"Sign In to App Store…" = "App Store에 로그인…";
 "Start" = "시작";
 "Start %@" = "%@ 시작";
 "Start in Recovery" = "복구 모드로 시작";
@@ -368,9 +371,9 @@
 "Width" = "너비";
 "Window Size" = "윈도우 크기";
 "You can also copy an existing Virtual Mac bundle to /var/mobile/Media/VirtualMac using an app such as iMazing or Filza." = "iMazing 또는 Filza와 같은 앱을 사용하여 기존 가상 Mac 번들을 /var/mobile/Media/VirtualMac에 복사할 수도 있습니다.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "이 가상Mac에는 %llu~%lluGB의 메모리를 할당할 수 있으며, 권장 메모리는 %lluGB입니다. 나머지 메모리는 그래픽 처리 및 iOS용으로 사용됩니다.\n\n메모리를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않으며, 그래픽 성능과 시스템 안정성이 저하될 수 있습니다.";
-"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "이 가상Mac에는 %llu~%lluGB의 메모리를 할당할 수 있으며, 권장 메모리는 %lluGB입니다. 나머지 메모리는 그래픽 처리 및 iPadOS용으로 사용됩니다.\n\n메모리를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않으며, 그래픽 성능과 시스템 안정성이 저하될 수 있습니다.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "이 가상Mac에는 %llu~%llu개의 프로세서 코어를 할당할 수 있으며, 권장 코어 수는 %lu개입니다.\n\n프로세서 코어를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않습니다. iOS에도 시스템 작업을 처리할 프로세서 성능이 필요합니다.";
-"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "이 가상Mac에는 %llu~%llu개의 프로세서 코어를 할당할 수 있으며, 권장 코어 수는 %lu개입니다.\n\n프로세서 코어를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않습니다. iPadOS에도 시스템 작업을 처리할 프로세서 성능이 필요합니다.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "이 가상Mac에는 %llu~%lluGB의 메모리를 할당할 수 있으며, 권장 메모리는 %lluGB입니다. 나머지 메모리는 그래픽 처리 및 iOS용으로 사용됩니다.\\n\\n메모리를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않으며, 그래픽 성능과 시스템 안정성이 저하될 수 있습니다.";
+"You can assign between %llu and %llu GB of memory to this Virtual Mac, with %llu GB as the recommendation. The remaining memory is used for graphics processing and iPadOS.\n\nMaxing out memory assignment does not guarantee improved performance in Virtual Mac, and may degrade graphics performance and system stability." = "이 가상Mac에는 %llu~%lluGB의 메모리를 할당할 수 있으며, 권장 메모리는 %lluGB입니다. 나머지 메모리는 그래픽 처리 및 iPadOS용으로 사용됩니다.\\n\\n메모리를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않으며, 그래픽 성능과 시스템 안정성이 저하될 수 있습니다.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iOS also needs processor power to coordinate underlying tasks." = "이 가상Mac에는 %llu~%llu개의 프로세서 코어를 할당할 수 있으며, 권장 코어 수는 %lu개입니다.\\n\\n프로세서 코어를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않습니다. iOS에도 시스템 작업을 처리할 프로세서 성능이 필요합니다.";
+"You can assign between %llu and %llu processor cores to this Virtual Mac, with %lu processor cores as the recommendation.\n\nMaxing out processor core assignment does not guarantee improved performance in Virtual Mac, as iPadOS also needs processor power to coordinate underlying tasks." = "이 가상Mac에는 %llu~%llu개의 프로세서 코어를 할당할 수 있으며, 권장 코어 수는 %lu개입니다.\\n\\n프로세서 코어를 최대로 할당해도 가상Mac의 성능 향상이 보장되지 않습니다. iPadOS에도 시스템 작업을 처리할 프로세서 성능이 필요합니다.";
 "Your changes to this Virtual Mac will not be saved." = "이 가상 Mac의 변경사항이 저장되지 않습니다.";
 "“%@” and all files stored in it will be permanently deleted." = "“%@” 및 그 안에 저장된 모든 파일이 영구적으로 삭제됩니다.";

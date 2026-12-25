@@ -18,6 +18,10 @@ AMSStoreCompat.dylib
 independent-identity-provider
 install-guest-payload.sh
 apply-sep-bridge.sh'
+if test -f "$payload/network-watchdog.sh"; then
+    items="$items
+network-watchdog.sh"
+fi
 if test -d "$payload/Gamepad"; then
     items="$items
 Gamepad"

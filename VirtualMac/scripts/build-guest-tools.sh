@@ -93,9 +93,13 @@ cp "$VZ_BUILD_ROOT/guest-store/AMSStoreCompat.dylib" "$PAYLOAD/Library/VirtualMa
 cp "$VZ_BUILD_ROOT/guest-independent/independent-identity-provider" "$PAYLOAD/Library/VirtualMac/"
 cp "$VZ_REPO_ROOT/vz/guest/install-guest-payload.sh" "$PAYLOAD/Library/VirtualMac/"
 cp "$VZ_REPO_ROOT/vz/guest/apply-sep-bridge.sh" "$PAYLOAD/Library/VirtualMac/"
+cp "$VZ_REPO_ROOT/vz/guest/network-watchdog.sh" "$PAYLOAD/Library/VirtualMac/"
 chmod 755 "$PAYLOAD/Library/VirtualMac/"*.sh
 cp "$OUT/com.mac.virtual.guest-tools.plist" \
     "$PAYLOAD/Library/LaunchAgents/"
+mkdir -p "$PAYLOAD/Library/LaunchDaemons"
+cp "$VZ_REPO_ROOT/vz/guest/com.mac.virtual.network-watchdog.plist" \
+    "$PAYLOAD/Library/LaunchDaemons/"
 mkdir -p "$PAYLOAD/Library/VirtualMac/Gamepad"
 cp "$GAMEPAD_RECEIVER" "$PAYLOAD/Library/VirtualMac/Gamepad/VirtualMacGamepadReceiver"
 cp "$VZ_REPO_ROOT/vz/guest/Start VirtualMac Gamepad.command" \

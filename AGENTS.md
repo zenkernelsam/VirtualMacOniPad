@@ -140,6 +140,14 @@
 - 回归全过（`store-process-policy-test` ASan+UBSan、`guest-apple-services-policy-test` MRC 4 场景三域 XPC + `AMPLibraryAgent` 温和刷新、`appstoreagent-redirect` 9/9、`store-client` 15/15、`ams-store-compat` 28/28 ASan+UBSan、native/diagnostic/sep/install/client、3-arch `AMSStoreCompat`）。完整包 `VirtualMac_1.2.3_3d65a33958.deb`（`2:1.2.3+313.3d65a33958`，22,790,776 bytes，SHA256 `4c2102f75b1e4cd43e1d8532d0766283bd95f7c047765456b2fea557ac340b94`，GuestTools `313-b8ce21edddc3c744`）全部闸门通过（93 platform/min14.5、91 trustcache CDHash、8 strict 签名、57 guest 私有排除、ownership 0 交集），已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 311/308/303 回滚。证据 `.diag/20261225-unified-media-signin/`。
 - **边界声明**：`Music.app`/`TV.app` 进程本体仍为 `LV=1`（`0x12000`），其进程内直调 `AMSAnisette type=2` 与 FairPlay DRM 播放的实际表现待安装 313 后实机验证；当前 VM 仍运行 308，未安装 313，本地 `main` 待用户 `git push origin main`。
 
+### 2026-12-25 Build 315 交付：宿主设置修复 + SEP 探针清理 + 上游/Fork 全量融合（未安装）
+
+- 先打本地保存点 tag `pre-cleanup-build313`（指向 `f35ed1e`），冻结提交 `b907e86e9e`（build 315）：
+  1. 宿主设置修复：`VZVMLibraryViewController.m` 点击 `Enable Independent Identity` 时同步清除 `AppleServicesIdentityResetRequired=@NO`，避免克隆机持续提示准备需求；新建 VM 凭证生成经核对正常。
+  2. 研究探针清理：`SEPBridgeCompat.m` 移除约 310 行已废弃 env-gated 研究探针（`VM_SEP_MEDIA_SIGNIN`、`VM_SEP_STAGE_PASSWORD/EMAIL/BUNDLE_ID`、`VM_SEP_PROBE_CTX/CREDS`、`VM_SEP_DEVID_TEST`、`VM_SEP_FORCE_DEVID`、`ams-probe`），保留全部核心 BAA/SEP relay、`akd` 退守与有界脱敏日志。
+  3. Fork 融合：① `upstream/main` 1.2.4（`ee635ab`）的 `vmmhook.m` `BTAudioHALPlugin` 断线重连防高 CPU 修复（Issue #71）；② `upstream/main` PR #65（`eabdd99`）低延迟 iPad→macOS 游戏手柄转发（`VZGamepadBridge` / `VZGamepadSettingsViewController` / `VirtualMacGamepadReceiver` + 37 语言 381 串通过）；③ `netsflex/main` `ccc9153` 的 `touch_screen_display.inc` 11 寸 iPad 物理尺寸实验补丁（跳过与现有 netsflex Native Touch 冲突的 PR #86；`netsflex/fixes` 为 0 领先）。
+- 重编 `LaunchServicesCompat.dylib`（`build-vmm-compat.sh`）+ App/GuestTools/Gamepad/SEP/AMS，全量回归与包闸门全部通过：`VirtualMac_1.2.3_b907e86e9e.deb`（`2:1.2.3+315.b907e86e9e`，22,790,152 bytes，SHA256 `ac052ea13cf64317f4897b3a9c6f5e34b9dd88f853af6360441e88d80fcc9ee6`，GuestTools `315-f474c03f162c0c13`），93 platform/min14.5、91 trustcache CDHash、8+1 strict 签名（含 `VirtualMacGamepadReceiver`）、59 guest 文件零私有状态、ownership 0 交集，已三处交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 313/311/308/303 回滚。证据 `.diag/20261225-merged-cleanup-build/`；本地 `main` 待用户 `git push origin main`。
+
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 
 1. **取证先行**：改代码前先检索建立事实，禁止盲改。

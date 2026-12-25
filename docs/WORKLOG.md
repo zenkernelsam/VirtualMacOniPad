@@ -1359,3 +1359,15 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 - 全量回归全部通过：更新后的 `store-process-policy-test.c`（ASan+UBSan）、`guest-apple-services-policy-test.m`（MRC，覆盖全 3 域成功 / 首步取消中止 / 部分成功 / 连接失效单次回调 + `AMPLibraryAgent` 温和刷新）、`test-appstoreagent-redirect.py` 9/9、`test-store-client-compat.py` 15/15、`test-ams-store-compat.py` 28/28（ASan+UBSan）、native XPC/AMS、diagnostic log、SEP exit scope、install/client 与 3-arch `AMSStoreCompat.dylib`。
 - 完整包 `VirtualMac_1.2.3_3d65a33958.deb`（`2:1.2.3+313.3d65a33958`，`22,790,776` bytes，SHA256 `4c2102f75b1e4cd43e1d8532d0766283bd95f7c047765456b2fea557ac340b94`，GuestTools `313-b8ce21edddc3c744`）全量闸门通过（93 Mach-O platform=2 minos=14.5、91/91 trustcache CDHash、8/8 strict 签名、57 guest 私有排除、`package-ownership-test` 交集 0，新 `AMSStoreCompat` 与 `GuestTools` 均区别于 311 且匹配新编字节），已三处逐字节交付（repo release、飞牛本地、iPad File Provider `501:501`/`0644` via `192.168.64.1`），保留 311/308/303 回滚。证据 `.diag/20261225-unified-media-signin/`。
 - **实机边界如实标注**：当前 VM 仍运行 308（未安装 313），`Music.app`/`TV.app` 进程本体仍为 `LV=1`，大一统登录对 `itunes`/`books` 账户激活及 `Music`/`TV` 播放 DRM 的实际表现待用户安装 313 后实机验收。
+
+
+### 2026-12-25 14:21 Build 315 交付：宿主设置修复 + SEP 废弃探针清理 + 上游 1.2.4 / Gamepad / netsflex 触控尺寸融合
+
+- 按用户确认全套落地，先打本地保存点 tag `pre-cleanup-build313`（`f35ed1e`），随后冻结提交 `b907e86e9ebe2e924d4cdd1497e270ca8251e684`（Build 315）：
+  1. **宿主 Apple 服务设置修复**：`VirtualMac/vz/host/VZVMLibraryViewController.m` 在 `Enable Independent Identity` 时同步写 `AppleServicesIdentityResetRequired = @NO`；核验新建 VM 时 `MachineIdentifier` / `HardwareModel` / `AuxiliaryStorage` 与 `independent-v1` 完全匹配；
+  2. **研究探针清理**：`VirtualMac/vz/guest/SEPBridgeCompat.m` 移除 310 行已废弃的 env-gated 研究探针（`VM_SEP_MEDIA_SIGNIN`、`VM_SEP_STAGE_PASSWORD/EMAIL/BUNDLE_ID`、`VM_SEP_PROBE_CTX/CREDS`、`VM_SEP_DEVID_TEST`、`VM_SEP_FORCE_DEVID`、`ams-probe`），保留全部核心 BAA/SEP 桥、`akd` 退守、独立 Anisette 与有界脱敏日志；
+  3. **上游与 Fork 融合**：
+     - `upstream/main` 1.2.4（`ee635ab`）：`vmmhook.m` 合入 `BTAudioHALPlugin` 断线重连死循环防护（Issue #71）；（`publishReady` 已含、`VZGuestTools.m` 保留更严格的 Build 289 升级保护）；
+     - `upstream/main` PR #65（`eabdd99`）：合入低延迟 iPad→macOS 游戏手柄转发（`VZGamepadBridge` / `VZGamepadSettingsViewController` / `VirtualMacGamepadReceiver` / `Start VirtualMac Gamepad.command` / `install-guest-payload.sh` 原子安装 + strict 校验 + 37 语言 `Open Gamepad Script Folder` 本地化，381 UI 串全过）；
+     - `netsflex/main`（`ccc9153`）：`touch_screen_display.inc` 合入 11 寸 iPad 物理尺寸与 `Built-In` 属性（`netsflex/fixes` 为 0 领先，PR #86 因与现有 netsflex Native Touch 重复跳过）。
+- 重编 `LaunchServicesCompat.dylib`（`build-vmm-compat.sh`）+ App/GuestTools/Gamepad/SEP/AMS，全量回归通过；完整包 `VirtualMac_1.2.3_b907e86e9e.deb`（`2:1.2.3+315.b907e86e9e`，`22,790,152` bytes，SHA256 `ac052ea13cf64317f4897b3a9c6f5e34b9dd88f853af6360441e88d80fcc9ee6`，GuestTools `315-f474c03f162c0c13`）全量闸门通过（93 Mach-O platform=2 minos=14.5、91/91 trustcache CDHash、8+1 strict 签名、59 guest 文件零私有状态、`package-ownership-test` 交集 0），已三处逐字节交付至 `VirtualMac/build/release/`、飞牛本地目录与 iPad File Provider 目录（`501:501` `0644`，via `192.168.64.1`），保留 313/311/308/303 回滚。证据 `.diag/20261225-merged-cleanup-build/`。

@@ -128,7 +128,8 @@ static BOOL gApplicationInBackground;
 static int gLockStateNotifyToken = -1;
 static int gBlankedScreenNotifyToken = -1;
 static VZPowerStateMachine gPowerStateMachine;
-static UIBackgroundTaskIdentifier gAutoPauseBackgroundTask = UIBackgroundTaskInvalid;
+static BOOL gAutoPauseBackgroundTaskActive;
+static UIBackgroundTaskIdentifier gAutoPauseBackgroundTask;
 static void endAutoPauseBackgroundTask(void);
 static void applyEcoPowerMode(BOOL eco);
 static void updateDisplayPresentationState(BOOL force);
@@ -4759,21 +4760,27 @@ static BOOL vmCanResumeNow(void) {
 }
 
 static void endAutoPauseBackgroundTask(void) {
-    if (gAutoPauseBackgroundTask != UIBackgroundTaskInvalid) {
+    if (gAutoPauseBackgroundTaskActive) {
         UIBackgroundTaskIdentifier task = gAutoPauseBackgroundTask;
+        gAutoPauseBackgroundTaskActive = NO;
         gAutoPauseBackgroundTask = UIBackgroundTaskInvalid;
-        [UIApplication.sharedApplication endBackgroundTask:task];
+        if (task != UIBackgroundTaskInvalid)
+            [UIApplication.sharedApplication endBackgroundTask:task];
     }
 }
 
 static void beginAutoPauseBackgroundTask(void) {
-    if (gAutoPauseBackgroundTask != UIBackgroundTaskInvalid)
+    if (gAutoPauseBackgroundTaskActive)
         return;
-    gAutoPauseBackgroundTask = [UIApplication.sharedApplication
+    UIBackgroundTaskIdentifier task = [UIApplication.sharedApplication
         beginBackgroundTaskWithName:@"VirtualMacAutoPause"
                   expirationHandler:^{
         endAutoPauseBackgroundTask();
     }];
+    if (task != UIBackgroundTaskInvalid) {
+        gAutoPauseBackgroundTask = task;
+        gAutoPauseBackgroundTaskActive = YES;
+    }
 }
 
 static void executePowerLifecycleAction(VZPowerAction action);

@@ -176,7 +176,13 @@
 
 - **根因破案**：实测 `AMSBag`（`Accounts` profile）发现苹果服务端根据 `AMSProcessInfo.bundleIdentifier` 分流：`com.apple.AppStore` / `com.apple.Music` → `https://auth.itunes.apple.com/auth/v1/native`（`HTTP 200`），而 `com.mac.virtual.guest-tools` 等第三方 bundle ID → `https://auth.itunes.apple.com/auth/v1/native/fast`（固定 `HTTP 429`）。实机在 Build 324 上用 `com.apple.Music` 经原生 `com.apple.storeuid` 实测 `itunes` 域一次返回 `RESULT: ok=1 err=(none)`！
 - **冻结提交 `8cbe883f66`**（build 326）：`VirtualMacGuestToolsApp.m` 的 `buildMediaAuthenticateRequestForMediaType:` 改为按域使用标准第一方 `AMSProcessInfo`（`appstore` → `com.apple.AppStore`、`itunes` → `com.apple.Music`、`books` → `com.apple.iBooksX`）；`guest-apple-services-policy-test.m` 补齐三域 `bundleIdentifier` 断言，全量回归通过。
-- **完整包 `VirtualMac_1.2.3_8cbe883f66.deb`**（`2:1.2.3+326.8cbe883f66`，22,814,056 bytes，SHA256 `39cbb6889047e2618f3d3eb293eb2b2b18da19892b0d165e23e9ae475e9c43d4`，GuestTools `326-956810813b4afdb8`）闸门全通（93 platform/min14.5、91 trustcache CDHash、strict 签名、61 guest 文件零私有状态、ownership 0 交集、包内 `SEPBridgeCompat.dylib` 管道 `git version` 实测通过），已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 324/322/319/317/315/313/311/308/303 回滚。证据 `.diag/20261225-media-bundleid-429-fix-build/`；当前 VM 运行 324。
+- **完整包 `VirtualMac_1.2.3_8cbe883f66.deb`**（`2:1.2.3+326.8cbe883f66`，22,814,056 bytes，SHA256 `39cbb6889047e2618f3d3eb293eb2b2b18da19892b0d165e23e9ae475e9c43d4`，GuestTools `326-956810813b4afdb8`）已安装并实机全项验收通过（Host/Guest 一致、iCloud Ready、App Store / Music / TV / Books 全通、GitHub Desktop 正常、Eco 模式开机自动应用 `VMM nice=12`、PR #75 看门狗运行中）。
+
+### 2026-12-26 Build 329 交付：合盖/锁屏过夜保活修复（`UIBackgroundModes=audio` + 自动暂停后台任务保护，未安装）
+
+- **过夜被杀根因实锤**：分析 iPad 昨晚 02:52–11:45 共 8 份 `JetsamEvent`：`VirtualMac(pid=69866)` 全程处于 `states=[suspended], prio=30, 0MB`（未死，但刚锁屏即因缺少 `UIBackgroundModes=audio` 被 RunningBoard 冻结，导致持有 10.5GB 内存的 VMM XPC 子进程被系统回收）。
+- **冻结提交 `86da873bd7`**（基于 `8a16e8e`，build 329）：① `VirtualMac/vz/host/VirtualMac-Info.plist` 新增 `UIBackgroundModes = [audio]`（保留分屏多任务，不加 `UIRequiresFullScreen`）；② `VirtualMac/vz/host/VirtualMacApp.m` 为锁屏 2.5s 防抖 + `pauseWithCompletionHandler:` 全程加上 `beginBackgroundTaskWithName:@"VirtualMacAutoPause"` 保护，防止暂停过程被系统半途冻结。
+- **完整包 `VirtualMac_1.2.3_86da873bd7.deb`**（`2:1.2.3+329.86da873bd7`，22,815,204 bytes，SHA256 `b1a326dc1e3e939b404ab60daade6625f19653a4aafe77147037660cec99a447`，GuestTools `329-45006c4488eeaea6`）闸门全通（93 platform/min14.5、91 trustcache CDHash、strict 签名、61 guest 文件零私有状态、ownership 0 交集、包内 `Info.plist` 实证 `UIBackgroundModes=["audio"]`），已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 326/303 回滚。证据 `.diag/20261226-background-audio-keepalive-build/`；当前 VM 运行 326。
 
 ## 1. 十条行为准则（load-bearing，逐条遵守）
 

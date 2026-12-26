@@ -1392,4 +1392,8 @@ echo <pw> | sudo -S killall -9 akd appleaccountd adid
 
 ### 2026-12-25 Build 326 — 彻底根治 `itunes` 域 `HTTP 429`（Apple Music / TV 登录实机打通）
 - `AMSBag` 实证：第三方 `bundleIdentifier`（`com.mac.virtual.guest-tools`）被苹果分流至 `/auth/v1/native/fast`（固定 429），改为标准第一方 `com.apple.AppStore` / `com.apple.Music` / `com.apple.iBooksX` 后回到 `/auth/v1/native`（200）；Build 324 实机用 `com.apple.Music` 经 `com.apple.storeuid` 验证 `itunes` 域直接返回 `RESULT: ok=1 err=(none)`。
-- 冻结提交 `8cbe883f66`（build 326）：更新 `VirtualMacGuestToolsApp.m` 与 `guest-apple-services-policy-test.m`；全量回归与包闸门全通，`VirtualMac_1.2.3_8cbe883f66.deb`（`2:1.2.3+326.8cbe883f66`，`22,814,056` bytes，SHA256 `39cbb6889047e2618f3d3eb293eb2b2b18da19892b0d165e23e9ae475e9c43d4`，GuestTools `326-956810813b4afdb8`）已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 324/322/319/317/315/313/311/308/303 回滚。证据 `.diag/20261225-media-bundleid-429-fix-build/`。
+- 冻结提交 `8cbe883f66`（build 326）：更新 `VirtualMacGuestToolsApp.m` 与 `guest-apple-services-policy-test.m`；已安装并实机全项验收通过（iCloud / App Store / Music / TV / Books / GitHub Desktop / Eco 模式 / PR #75 看门狗全绿）。
+
+### 2026-12-26 Build 329 — 合盖/锁屏过夜保活修复（`UIBackgroundModes=audio` + 自动暂停后台任务保护，未安装）
+- 分析昨晚 02:52–11:45 共 8 份 `JetsamEvent` 定位根因：缺少 `UIBackgroundModes=audio` 导致合盖锁屏瞬间 `VirtualMac(pid=69866)` 被 RunningBoard 冻结为 `states=[suspended], prio=30`，VMM XPC 子进程随即被回收。
+- 冻结提交 `86da873bd7`（build 329）：`VirtualMac-Info.plist` 新增 `UIBackgroundModes = [audio]`；`VirtualMacApp.m` 为锁屏自动暂停窗口新增 `beginBackgroundTaskWithName:` 保护；全量回归与包闸门全通，`VirtualMac_1.2.3_86da873bd7.deb`（`2:1.2.3+329.86da873bd7`，`22,815,204` bytes，SHA256 `b1a326dc1e3e939b404ab60daade6625f19653a4aafe77147037660cec99a447`，GuestTools `329-45006c4488eeaea6`）已三处逐字节交付（repo release / 飞牛本地 / iPad File Provider `501:501` `0644` via `192.168.64.1`），保留 326/303 回滚。证据 `.diag/20261226-background-audio-keepalive-build/`。

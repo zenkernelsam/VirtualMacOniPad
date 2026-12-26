@@ -128,6 +128,8 @@ static BOOL gApplicationInBackground;
 static int gLockStateNotifyToken = -1;
 static int gBlankedScreenNotifyToken = -1;
 static VZPowerStateMachine gPowerStateMachine;
+static UIBackgroundTaskIdentifier gAutoPauseBackgroundTask = UIBackgroundTaskInvalid;
+static void endAutoPauseBackgroundTask(void);
 static void applyEcoPowerMode(BOOL eco);
 static void updateDisplayPresentationState(BOOL force);
 static void installLockedScreenSuppression(void);
@@ -4516,6 +4518,7 @@ static void VZWriteInstallationAttempt(NSString *attemptPath, NSString *state,
     __atomic_store_n(&gDisplayPresentationSuppressed, 0u, __ATOMIC_RELEASE);
     VZSetNSViewFrameRequestsSuppressed(NO);
     VZPowerStateMachineReset(&gPowerStateMachine);
+    endAutoPauseBackgroundTask();
     [gFramebufferView release];
     gFramebufferView = nil;
     [gVirtualMachine release];
@@ -4755,12 +4758,31 @@ static BOOL vmCanResumeNow(void) {
     return ((BOOL(*)(id, SEL))objc_msgSend)(gVirtualMachine, S("canResume"));
 }
 
+static void endAutoPauseBackgroundTask(void) {
+    if (gAutoPauseBackgroundTask != UIBackgroundTaskInvalid) {
+        UIBackgroundTaskIdentifier task = gAutoPauseBackgroundTask;
+        gAutoPauseBackgroundTask = UIBackgroundTaskInvalid;
+        [UIApplication.sharedApplication endBackgroundTask:task];
+    }
+}
+
+static void beginAutoPauseBackgroundTask(void) {
+    if (gAutoPauseBackgroundTask != UIBackgroundTaskInvalid)
+        return;
+    gAutoPauseBackgroundTask = [UIApplication.sharedApplication
+        beginBackgroundTaskWithName:@"VirtualMacAutoPause"
+                  expirationHandler:^{
+        endAutoPauseBackgroundTask();
+    }];
+}
+
 static void executePowerLifecycleAction(VZPowerAction action);
 
 static void performVMPauseNow(uint64_t gen) {
     id vm = [gVirtualMachine retain];
     if (!vm || ![vm respondsToSelector:S("pauseWithCompletionHandler:")]) {
         [vm release];
+        endAutoPauseBackgroundTask();
         VZPowerStateMachineOnPauseCompleted(&gPowerStateMachine, gen, false, false);
         return;
     }
@@ -4772,6 +4794,8 @@ static void performVMPauseNow(uint64_t gen) {
                    ok, error ? error.localizedDescription.UTF8String : "(none)");
             VZPowerAction next = VZPowerStateMachineOnPauseCompleted(
                 &gPowerStateMachine, gen, ok, vmCanResumeNow());
+            if (next != VZPowerActionResumeNow)
+                endAutoPauseBackgroundTask();
             executePowerLifecycleAction(next);
             [vm release];
         });
@@ -4809,16 +4833,23 @@ static void performVMResumeNow(uint64_t gen) {
 static void executePowerLifecycleAction(VZPowerAction action) {
     uint64_t gen = gPowerStateMachine.generation;
     if (action == VZPowerActionSchedulePause) {
+        beginAutoPauseBackgroundTask();
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             BOOL autoPause = [VZAppSettings.sharedSettings boolForKey:VZAutoPauseOnBackgroundKey];
             VZPowerAction next = VZPowerStateMachineOnGraceTimerFired(
                 &gPowerStateMachine, gen, autoPause, displayIsUnavailable(), vmCanPauseNow());
+            if (next == VZPowerActionNone)
+                endAutoPauseBackgroundTask();
             executePowerLifecycleAction(next);
         });
+    } else if (action == VZPowerActionCancelScheduledPause) {
+        endAutoPauseBackgroundTask();
     } else if (action == VZPowerActionPauseNow) {
+        beginAutoPauseBackgroundTask();
         performVMPauseNow(gen);
     } else if (action == VZPowerActionResumeNow) {
+        endAutoPauseBackgroundTask();
         performVMResumeNow(gen);
     }
 }
